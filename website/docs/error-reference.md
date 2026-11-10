@@ -1490,6 +1490,10 @@ To control which packages may import your package at all, rather than which of i
 
 `package_private!` is for constants. To make a method package-private, use `package_private` (or `package_private_class_method`) instead.
 
+## 4035
+
+<!-- TODO(jez) docs -->
+
 ## 5001
 
 Sorbet cannot resolve references to dynamic constants. The common case occurs when a constant is dynamically referenced through the singleton class of `self`:

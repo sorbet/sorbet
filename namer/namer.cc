@@ -1527,6 +1527,42 @@ private:
         return false;
     }
 
+    // Whether this is a package or a namespace on the path to a subpackage where an owning package's
+    // `imported_by_nested_packages!` shouldn't take effect, e.g. because it's not marked or because
+    // a nested package is missing the import.
+    bool isRestrictedPackageNamespace(core::Context ctx, core::packages::MangledName namespacePackage,
+                                      core::ClassOrModuleRef packageRegistryOwner) {
+        if (!namespacePackage.exists() || !packageRegistryOwner.exists()) {
+            return false;
+        }
+        auto &ownerInfo = ctx.state.packageDB().getPackageInfo(namespacePackage);
+        return ownerInfo.exists() && ownerInfo.hasSubPackages && !ownerInfo.importedByNestedPackagesSatisfied();
+    }
+
+    // The same as `isRestrictedPackageNamespace`, but check whether we own the package namespace first.
+    bool isOwnRestrictedPackageNamespace(core::Context ctx, core::ClassOrModuleRef symbol) {
+        if (this->package == nullptr) {
+            return false;
+        }
+        auto data = symbol.data(ctx);
+        if (data->package != this->package->mangledName()) {
+            // Attempts to re-open a namespace we don't own are reported elsewhere.
+            return false;
+        }
+        return isRestrictedPackageNamespace(ctx, data->package, data->packageRegistryOwner);
+    }
+
+    void reportPackageNamespaceDefinitionError(core::MutableContext ctx, const core::FoundClass &klass,
+                                               core::ClassOrModuleRef symbol) {
+        if (auto e = ctx.beginError(klass.declLoc, core::errors::Namer::PackageNamespaceDefinition)) {
+            auto namespaceName = symbol.show(ctx);
+            auto data = symbol.data(ctx);
+            auto &ownerInfo = ctx.state.packageDB().getPackageInfo(data->package);
+            ownerInfo.explainSubpackageNamespaceError(ctx, e, namespaceName, "be a `class`", data->packageRegistryOwner,
+                                                      namespaceName, "make it a `module`");
+        }
+    }
+
     bool shouldMangleStaticFieldDefinition(core::MutableContext ctx, core::ClassOrModuleRef owner,
                                            const core::FoundStaticField &staticField) {
         if (isMangledNamespace(ctx, owner)) {
@@ -1655,6 +1691,10 @@ private:
             }
         }
         ENFORCE(symbol.exists());
+
+        if (klass.classKind == core::FoundClass::Kind::Class && isOwnRestrictedPackageNamespace(ctx, symbol)) {
+            reportPackageNamespaceDefinitionError(ctx, klass, symbol);
+        }
 
         const bool isUnknown = klass.classKind == core::FoundClass::Kind::Unknown;
         const bool isModule = klass.classKind == core::FoundClass::Kind::Module;
