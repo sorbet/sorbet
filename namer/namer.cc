@@ -54,6 +54,10 @@ using PackageMangledStaticFieldKey = tuple<core::FileRef, core::ClassOrModuleRef
 // PackageMangledStaticFieldKey → owner::mangledName
 using PackageMangledStaticFields = UnorderedMap<PackageMangledStaticFieldKey, core::FieldRef>;
 
+bool isBehaviorlessModule(core::FoundClass::Kind kind, bool definesBehavior) {
+    return kind != core::FoundClass::Kind::Class && !definesBehavior;
+}
+
 core::ClassOrModuleRef methodOwner(core::Context ctx, core::SymbolRef owner, bool isSelfMethod) {
     ENFORCE(owner.exists() && owner != core::Symbols::todo());
     auto enclosingClass = owner.enclosingClass(ctx);
@@ -1556,10 +1560,18 @@ private:
                                                core::ClassOrModuleRef symbol) {
         if (auto e = ctx.beginError(klass.declLoc, core::errors::Namer::PackageNamespaceDefinition)) {
             auto namespaceName = symbol.show(ctx);
+            auto isClass = klass.classKind == core::FoundClass::Kind::Class;
+            auto restriction = isClass ? (klass.definesBehavior ? "be a `class` that defines behavior" : "be a `class`")
+                                       : "define behavior";
+            auto alternative =
+                klass.definesBehavior
+                    ? (isClass ? "make it a `module` and move its behavior onto a constant nested inside it"
+                               : "move its behavior onto a constant nested inside it")
+                    : "make it a `module`";
             auto data = symbol.data(ctx);
             auto &ownerInfo = ctx.state.packageDB().getPackageInfo(data->package);
-            ownerInfo.explainSubpackageNamespaceError(ctx, e, namespaceName, "be a `class`", data->packageRegistryOwner,
-                                                      namespaceName, "make it a `module`");
+            ownerInfo.explainSubpackageNamespaceError(ctx, e, namespaceName, restriction, data->packageRegistryOwner,
+                                                      namespaceName, alternative);
         }
     }
 
@@ -1692,7 +1704,8 @@ private:
         }
         ENFORCE(symbol.exists());
 
-        if (klass.classKind == core::FoundClass::Kind::Class && isOwnRestrictedPackageNamespace(ctx, symbol)) {
+        if (!isBehaviorlessModule(klass.classKind, klass.definesBehavior) &&
+            isOwnRestrictedPackageNamespace(ctx, symbol)) {
             reportPackageNamespaceDefinitionError(ctx, klass, symbol);
         }
 
