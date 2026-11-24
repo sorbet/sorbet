@@ -77,7 +77,7 @@ public:
     void mergeOlder(const LSPFileUpdates &older);
 
     /**
-     * Returns a copy of this LSPFileUpdates object. Does not handle deepCopying `updatedGS`.
+     * Returns a copy of this LSPFileUpdates object, without `fastPathFiles` or `canceledSlowPath`.
      */
     LSPFileUpdates copy() const;
 
