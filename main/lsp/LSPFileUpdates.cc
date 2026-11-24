@@ -178,8 +178,8 @@ LSPFileUpdates::fastPathFilesToTypecheck(const core::GlobalState &gs, const LSPC
             // One of two things could be true:
             // - We're running on the indexer thread via commitEdit to decide typecheckingPath,
             //   which only cares about how many extra files there are, not what they are.
-            // - We're running on the indexer thread via canPreempt to decide whether preemption
-            //   is possible, which also only cares about the count.
+            // - We're running on the indexer thread via provisionalTypecheckingPath to predict
+            //   whether a queued edit can preempt, which also only cares about the count.
             //
             // Neither cares about the full file list, so let's early exit.
             return result;
