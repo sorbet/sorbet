@@ -102,10 +102,10 @@ LSPFileUpdates::fastPathFilesToTypecheck(const core::GlobalState &gs, const LSPC
             continue;
         }
 
-        // When run from the indexer, the old file will actually have been evicted from the GlobalState so that the new
-        // file can be given to the pipeline to be indexed (and thus have the new hashes computed), so that the
-        // `updatedFile` and `fref.data(gs)` actually are the same File object. For this case, we have to find the old
-        // File's hashes in `evictedFiles`.
+        // When called from `LSPIndexer::commitEdit`, the old file will actually have been evicted from the GlobalState
+        // so that the new file can be given to the pipeline to be indexed (and thus have the new hashes computed), so
+        // that the `updatedFile` and `fref.data(gs)` actually are the same File object. For this case, we have to find
+        // the old File's hashes in `evictedFiles`.
         //
         // When called from `LSPIndexer::provisionalTypecheckingPath` (to predict a queued edit's path), the old file
         // will not yet have been evicted, so `updatedFile` represents the new File, and the thing in GlobalState is the
