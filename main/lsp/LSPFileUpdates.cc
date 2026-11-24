@@ -107,10 +107,9 @@ LSPFileUpdates::fastPathFilesToTypecheck(const core::GlobalState &gs, const LSPC
         // `updatedFile` and `fref.data(gs)` actually are the same File object. For this case, we have to find the old
         // File's hashes in `evictedFiles`.
         //
-        // When run from the typechecker, the old file will not yet have been evicted before
-        // fastPathFilesToTypecheck is called (it will be evicted later on that thread, right
-        // before calling into the pipeline). On that thread, `updatedFile` represents the new
-        // File, and the thing in GlobalState is the old File.
+        // When called from `LSPIndexer::provisionalTypecheckingPath` (to predict a queued edit's path), the old file
+        // will not yet have been evicted, so `updatedFile` represents the new File, and the thing in GlobalState is the
+        // old File.
         const auto &oldLocalSymbolTableHashes = evictedFiles.empty()
                                                     ? fref.data(gs).getFileHash()->localSymbolTableHashes
                                                     : evictedFiles.at(fref)->getFileHash()->localSymbolTableHashes;
