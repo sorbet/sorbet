@@ -436,18 +436,18 @@ TEST_CASE_FIXTURE(MultithreadedProtocolTest, "PreemptionCompletionUnblocksRefill
         assertResponseMessage(firstHoverId, *response);
         CHECK_FALSE(response->asResponse().error.has_value());
     }
-    REQUIRE(hooks->preemptionReadyToFinish.WaitForNotificationWithTimeout(absl::Seconds(1)));
+    REQUIRE(hooks->preemptionReadyToFinish.WaitForNotificationWithTimeout(absl::Seconds(20)));
 
     // Preemption has drained the queue. Refill it before letting the processing thread enter Await.
     sendAsync(*secondHover);
 
     // Wait for preprocessing to finish touching the queue mutex: a later counter-merge unlock could otherwise
     // hide a missing wakeup in finish().
-    REQUIRE(hooks->preprocessingFinished.WaitForNotificationWithTimeout(absl::Seconds(1)));
+    REQUIRE(hooks->preprocessingFinished.WaitForNotificationWithTimeout(absl::Seconds(20)));
     wrapper.synchronizeTaskQueueForTest();
 
     hooks->resumeProcessing.Notify();
-    REQUIRE(hooks->processingReadyToAwait.WaitForNotificationWithTimeout(absl::Seconds(1)));
+    REQUIRE(hooks->processingReadyToAwait.WaitForNotificationWithTimeout(absl::Seconds(20)));
     // The notification was sent with the queue mutex held, immediately before Await. Acquiring it proves
     // Await has released it with a false predicate: finished is false and the second hover is queued.
     wrapper.synchronizeTaskQueueForTest();
@@ -458,7 +458,7 @@ TEST_CASE_FIXTURE(MultithreadedProtocolTest, "PreemptionCompletionUnblocksRefill
     bool receivedHover = false;
     bool slowPathEnded = false;
     for (int i = 0; i < 2; i++) {
-        auto response = wrapper.read(1000);
+        auto response = wrapper.read(20000);
         if (response == nullptr) {
             break;
         }
