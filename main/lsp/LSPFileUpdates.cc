@@ -28,7 +28,6 @@ void LSPFileUpdates::mergeOlder(const LSPFileUpdates &older) {
         this->updatedFileRefs.push_back(fref);
         this->updatedFiles.push_back(older.updatedFiles[ix]);
     }
-    typecheckingPath = TypecheckingPath::Slow;
 }
 
 LSPFileUpdates LSPFileUpdates::copy() const {

@@ -405,8 +405,10 @@ unique_ptr<LSPFileUpdates> LSPIndexer::commitEdit(SorbetWorkspaceEditParams &edi
     switch (update.typecheckingPath) {
         case TypecheckingPath::Fast: {
             // Edit takes the fast path. Merge with this edit so we can reverse it if the slow path gets canceled.
+            // The merged updates still describe the pending slow path, so they keep its typechecking path.
             auto merged = update.copy();
             merged.mergeOlder(pendingTypecheckUpdates);
+            merged.typecheckingPath = pendingTypecheckUpdates.typecheckingPath;
             pendingTypecheckUpdates = move(merged);
             if (!update.canceledSlowPath) {
                 // If a slow path is running, this update preempted.

@@ -70,7 +70,9 @@ public:
     /**
      * Merges the given (and older) LSPFileUpdates object into this LSPFileUpdates object.
      *
-     * Resets `getTypecheckingPath`.
+     * Merges the updated files and the counters, but not the typechecking path: `typecheckingPath` and
+     * `fastPathFiles` are left as they were on this object. A caller whose merged files might need a different path
+     * has to decide it again, as `LSPIndexer::commitEdit` does when an edit cancels a slow path.
      */
     void mergeOlder(const LSPFileUpdates &older);
 
