@@ -70,6 +70,12 @@ llvm_toolchain(
         "darwin-x86_64": "auto",
     },
     llvm_version = "22.1.3",
+    # Makes debug info for compiled objects not depend on absolute paths
+    # Works even on macOS, e.g. no `PWD=/proc/self/cwd` trick.
+    # (Useful for worktree-heavy development.)
+    extra_compile_flags = {
+        "": ["-fdebug-compilation-dir=."],
+    },
 )
 
 load("@llvm_toolchain_22_1_3//:toolchains.bzl", "llvm_register_toolchains")
