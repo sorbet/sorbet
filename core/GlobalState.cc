@@ -2130,8 +2130,8 @@ unique_ptr<GlobalState> GlobalState::deepCopyGlobalState(bool keepId) const {
 unique_ptr<GlobalState> GlobalState::copyForIndexThread(
     const bool packagerEnabled, const vector<string> &extraPackageFilesDirectorySlashPrefixes,
     const vector<string> &allowRelaxedPackagerChecksFor, const vector<string> &updateVisibilityFor,
-    const vector<string> &packagerLayers, string errorHint, packages::GenPackagesMode genPackagesMode,
-    bool allowRelaxingTestVisibility, bool packageAttributedErrors) const {
+    const vector<string> &packagerLayers, string errorHint, string descendantsRegistryFilename,
+    packages::GenPackagesMode genPackagesMode, bool allowRelaxingTestVisibility, bool packageAttributedErrors) const {
     ENFORCE(fileTableFrozen);
     auto result = make_unique<GlobalState>(this->errorQueue, this->epochManager);
 
@@ -2154,8 +2154,8 @@ unique_ptr<GlobalState> GlobalState::copyForIndexThread(
         core::UnfreezeNameTable unfreezeToEnterPackagerOptionsGS(*result);
         core::packages::UnfreezePackages unfreezeToEnterPackagerOptionsPackageDB = result->unfreezePackages();
         result->setPackagerOptions(extraPackageFilesDirectorySlashPrefixes, allowRelaxedPackagerChecksFor,
-                                   updateVisibilityFor, packagerLayers, errorHint, genPackagesMode,
-                                   allowRelaxingTestVisibility, packageAttributedErrors);
+                                   updateVisibilityFor, packagerLayers, errorHint, descendantsRegistryFilename,
+                                   genPackagesMode, allowRelaxingTestVisibility, packageAttributedErrors);
     }
 
     return result;
@@ -2164,8 +2164,8 @@ unique_ptr<GlobalState> GlobalState::copyForIndexThread(
 unique_ptr<GlobalState> GlobalState::copyForLSPTypechecker(
     const bool packagerEnabled, const vector<string> &extraPackageFilesDirectorySlashPrefixes,
     const vector<string> &allowRelaxedPackagerChecksFor, const vector<string> &updateVisibilityFor,
-    const vector<string> &packagerLayers, string errorHint, packages::GenPackagesMode genPackagesMode,
-    bool allowRelaxingTestVisibility) const {
+    const vector<string> &packagerLayers, string errorHint, string descendantsRegistryFilename,
+    packages::GenPackagesMode genPackagesMode, bool allowRelaxingTestVisibility) const {
     auto result = make_unique<GlobalState>(this->errorQueue, this->epochManager);
 
     result->initEmpty();
@@ -2182,20 +2182,18 @@ unique_ptr<GlobalState> GlobalState::copyForLSPTypechecker(
         core::UnfreezeNameTable unfreezeToEnterPackagerOptionsGS(*result);
         core::packages::UnfreezePackages unfreezeToEnterPackagerOptionsPackageDB = result->unfreezePackages();
         result->setPackagerOptions(extraPackageFilesDirectorySlashPrefixes, allowRelaxedPackagerChecksFor,
-                                   updateVisibilityFor, packagerLayers, errorHint, genPackagesMode,
-                                   allowRelaxingTestVisibility, packageAttributedErrors);
+                                   updateVisibilityFor, packagerLayers, errorHint, descendantsRegistryFilename,
+                                   genPackagesMode, allowRelaxingTestVisibility, packageAttributedErrors);
     }
 
     return result;
 }
 
-unique_ptr<GlobalState> GlobalState::copyForSlowPath(const vector<string> &extraPackageFilesDirectorySlashPrefixes,
-                                                     const vector<string> &allowRelaxedPackagerChecksFor,
-                                                     const vector<string> &updateVisibilityFor,
-                                                     const vector<string> &packagerLayers, string errorHint,
-                                                     packages::GenPackagesMode genPackagesMode,
-                                                     bool allowRelaxingTestVisibility, bool packageAttributedErrors,
-                                                     core::packages::Stratum toStratum) const {
+unique_ptr<GlobalState> GlobalState::copyForSlowPath(
+    const vector<string> &extraPackageFilesDirectorySlashPrefixes, const vector<string> &allowRelaxedPackagerChecksFor,
+    const vector<string> &updateVisibilityFor, const vector<string> &packagerLayers, string errorHint,
+    string descendantsRegistryFilename, packages::GenPackagesMode genPackagesMode, bool allowRelaxingTestVisibility,
+    bool packageAttributedErrors, core::packages::Stratum toStratum) const {
     Timer timeit(this->tracer(), "copyForSlowPath");
 
     auto result = make_unique<GlobalState>(this->errorQueue, this->epochManager);
@@ -2229,8 +2227,8 @@ unique_ptr<GlobalState> GlobalState::copyForSlowPath(const vector<string> &extra
             core::UnfreezeNameTable unfreezeToEnterPackagerOptionsGS(*result);
             core::packages::UnfreezePackages unfreezeToEnterPackagerOptionsPackageDB = result->unfreezePackages();
             result->setPackagerOptions(extraPackageFilesDirectorySlashPrefixes, allowRelaxedPackagerChecksFor,
-                                       updateVisibilityFor, packagerLayers, errorHint, genPackagesMode,
-                                       allowRelaxingTestVisibility, packageAttributedErrors);
+                                       updateVisibilityFor, packagerLayers, errorHint, descendantsRegistryFilename,
+                                       genPackagesMode, allowRelaxingTestVisibility, packageAttributedErrors);
         }
 
         result->copySymbolTableFrom(*this, toStratum);
@@ -2477,8 +2475,9 @@ packages::PackageDB &GlobalState::packageDB() {
 void GlobalState::setPackagerOptions(const vector<string> &extraPackageFilesDirectorySlashPrefixes,
                                      const vector<string> &allowRelaxedPackagerChecksFor,
                                      const vector<string> &updateVisibilityFor, const vector<string> &packagerLayers,
-                                     string errorHint, packages::GenPackagesMode genPackagesMode,
-                                     bool allowRelaxingTestVisibility, bool packageAttributedErrors) {
+                                     string errorHint, string descendantsRegistryFilename,
+                                     packages::GenPackagesMode genPackagesMode, bool allowRelaxingTestVisibility,
+                                     bool packageAttributedErrors) {
     ENFORCE_NO_TIMER(!packageDB_.frozen);
 
     packageDB_.enabled_ = true;
@@ -2491,6 +2490,7 @@ void GlobalState::setPackagerOptions(const vector<string> &extraPackageFilesDire
     absl::c_transform(packagerLayers, std::back_inserter(packageDB_.layers_),
                       [this](const auto &layer) { return enterNameUTF8(layer); });
     packageDB_.errorHint_ = errorHint;
+    packageDB_.descendantsRegistryFilename_ = descendantsRegistryFilename;
 }
 
 packages::UnfreezePackages GlobalState::unfreezePackages() {
