@@ -278,13 +278,14 @@ void LSPIndexer::transferInitializeState(InitializedTask &task) {
     // typechecker's file tables in sync, so that a `core::FileRef` means the same file in both.
     auto enableGenPackagesAllowRelaxingTestVisibility = false;
     auto typecheckerGS = std::exchange(
-        this->gs, this->gs->copyForLSPTypechecker(
-                      this->config->opts.cacheSensitiveOptions.sorbetPackages,
-                      this->config->opts.extraPackageFilesDirectorySlashPrefixes,
-                      this->config->opts.allowRelaxedPackagerChecksFor, this->config->opts.updateVisibilityFor,
-                      this->config->opts.packagerLayers, this->config->opts.sorbetPackagesHint,
-                      this->config->opts.descendantsRegistryFilename, core::packages::GenPackagesMode::Disabled,
-                      enableGenPackagesAllowRelaxingTestVisibility));
+        this->gs,
+        this->gs->copyForLSPTypechecker(
+            this->config->opts.cacheSensitiveOptions.sorbetPackages,
+            this->config->opts.extraPackageFilesDirectorySlashPrefixes,
+            this->config->opts.allowRelaxedPackagerChecksFor, this->config->opts.updateVisibilityFor,
+            this->config->opts.packagerLayers, this->config->opts.sorbetPackagesHint,
+            this->config->opts.descendantsRegistryFilename, this->config->opts.descendantsRegistryIgnoreTrackingInTests,
+            core::packages::GenPackagesMode::Disabled, enableGenPackagesAllowRelaxingTestVisibility));
 
     task.setGlobalState(std::move(typecheckerGS));
     task.setSessionCache(std::move(this->sessionCache));
