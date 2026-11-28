@@ -91,6 +91,8 @@ public:
         return this->packageAttributedErrors_;
     }
 
+    // The name of the file in each package that must contain its `T::Descendants.register` calls.
+    std::string_view descendantsRegistryFilename() const;
     absl::Span<const std::string> extraPackageFilesDirectorySlashPrefixes() const;
     // Possible layers for packages to be in. The layers are ordered lowest to highest.
     // Ie. {'util', 'app'} means that code in `app` can call code in `util`, but code in `util` cannot call code in
@@ -128,6 +130,7 @@ private:
     bool packageAttributedErrors_ = false;
     std::vector<std::string> extraPackageFilesDirectorySlashPrefixes_;
     std::string errorHint_;
+    std::string descendantsRegistryFilename_;
     std::vector<std::string> allowRelaxedPackagerChecksFor_;
     UnorderedSet<MangledName> packagesWithRelaxedChecks_;
     std::vector<std::string> updateVisibilityFor_;
