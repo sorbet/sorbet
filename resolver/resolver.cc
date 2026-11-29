@@ -1506,12 +1506,10 @@ private:
             auto id = ast::cast_tree<ast::ConstantLit>(arg);
 
             if (id == nullptr || !id->symbol().exists()) {
-                if (auto e = gs.beginError(core::Loc(todo.file, send->loc),
-                                           core::errors::Resolver::InvalidMixinDeclaration)) {
-                    e.setHeader("Argument to `{}` must be statically resolvable to a module", send->fun.show(gs));
-                }
+                // Unresolved constants already report 5002, and non-constant arguments report a type error.
                 continue;
             }
+
             auto idLoc = core::Loc(todo.file, id->loc());
             if (!id->symbol().isClassOrModule()) {
                 if (auto e = gs.beginError(idLoc, core::errors::Resolver::InvalidMixinDeclaration)) {
