@@ -32,6 +32,9 @@ class PackageDB final {
     friend class UnfreezePackages;
 
 public:
+    // The default for `--descendants-registry-filename`.
+    static constexpr std::string_view DEFAULT_DESCENDANTS_REGISTRY_FILENAME = "__descendants.rbi";
+
     // If `sym` is a `T::Enum` value, the enum class it belongs to. Otherwise, `noSymbol`.
     static core::SymbolRef getEnumClassForEnumValue(const core::GlobalState &gs, core::SymbolRef sym);
 
@@ -137,7 +140,7 @@ private:
     std::vector<std::string> extraPackageFilesDirectorySlashDeprecatedPrefixes_;
     std::vector<std::string> extraPackageFilesDirectorySlashPrefixes_;
     std::string errorHint_;
-    std::string descendantsRegistryFilename_;
+    std::string descendantsRegistryFilename_ = std::string(DEFAULT_DESCENDANTS_REGISTRY_FILENAME);
     bool descendantsRegistryIgnoreTrackingInTests_ = false;
     std::vector<std::string> allowRelaxedPackagerChecksFor_;
     UnorderedSet<MangledName> packagesWithRelaxedChecks_;

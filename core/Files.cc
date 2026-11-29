@@ -227,6 +227,10 @@ bool File::isPackage(const GlobalState &gs) const {
     return hasPackageRbPath() && gs.packageDB().enabled();
 }
 
+bool File::hasDescendantsRegistryPath(const GlobalState &gs) const {
+    return FileOps::getFileName(path()) == gs.packageDB().descendantsRegistryFilename();
+}
+
 bool File::isOpenInClient() const {
     return this->flags.isOpenInClient;
 }

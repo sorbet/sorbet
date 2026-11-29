@@ -3527,10 +3527,10 @@ class ResolveTypeMembersAndFieldsWalk {
                                        TrackedDescendantRegistrations &registrations) {
         const auto *send = todo.send;
         const auto loc = core::Loc(todo.file, send->loc);
-        const auto registryFilename = gs.packageDB().descendantsRegistryFilename();
-        if (FileOps::getFileName(todo.file.data(gs).path()) != registryFilename) {
+        if (!todo.file.data(gs).hasDescendantsRegistryPath(gs)) {
             if (auto e = gs.beginError(loc, core::errors::Resolver::InvalidDescendantRegistration)) {
-                e.setHeader("`{}` can only be called in a file named `{}`", send->fun.show(gs), registryFilename);
+                e.setHeader("`{}` can only be called in a file named `{}`", send->fun.show(gs),
+                            gs.packageDB().descendantsRegistryFilename());
             }
             return;
         }
