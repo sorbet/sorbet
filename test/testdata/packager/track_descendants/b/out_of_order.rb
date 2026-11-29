@@ -4,7 +4,7 @@
 # defined before its superclass.
 module Root::B
   class OutOfOrderGrandChild < OutOfOrderChild; end
-# ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ error: add `Root::B::OutOfOrderGrandChild => "test/testdata/packager/track_descendants/b/out_of_order.rb"` to T::Descendants.register(Root::B::OutOfOrderChild, ...) in `__descendants.rbi` in this package
+# ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ error: `Root::B::OutOfOrderGrandChild` is a descendant of tracked class or module `Root::B::OutOfOrderChild` but isn't registered
 
   class OutOfOrderChild < OutOfOrderParent; end
 
@@ -12,7 +12,7 @@ module Root::B
 
   # Same, but through modules.
   class OutOfOrderIncluder
-# ^^^^^^^^^^^^^^^^^^^^^^^^ error: add `Root::B::OutOfOrderIncluder => "test/testdata/packager/track_descendants/b/out_of_order.rb"` to T::Descendants.register(Root::B::OutOfOrderDeepMixin, ...) in `__descendants.rbi` in this package
+# ^^^^^^^^^^^^^^^^^^^^^^^^ error: `Root::B::OutOfOrderIncluder` is a descendant of tracked class or module `Root::B::OutOfOrderDeepMixin` but isn't registered
     include OutOfOrderDeepMixin
   end
 

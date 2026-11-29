@@ -1,4 +1,6 @@
-b/unregistered.rb:3: add `B::Unregistered => "b/unregistered.rb"` to T::Descendants.register(A::Parent, ...) in `__descendants.rbi` in this package https://srb.help/5087
+b/unregistered.rb:3: `B::Unregistered` is a descendant of tracked class or module `A::Parent` but isn't registered https://srb.help/5087
      3 |class B::Unregistered < A::Parent
         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  Note:
+    add `B::Unregistered => "b/unregistered.rb"` to T::Descendants.register(A::Parent, ...) in `__descendants.rbi` in this package
 Errors: 1

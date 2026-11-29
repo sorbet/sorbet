@@ -43,11 +43,11 @@ module Root::B
   end
 
   class Unregistered < Root::A::Parent; end
-# ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ error: add `Root::B::Unregistered => "test/testdata/packager/track_descendants/b/b.rb"` to T::Descendants.register(Root::A::Parent, ...) in `__descendants.rbi` in this package
+# ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ error: `Root::B::Unregistered` is a descendant of tracked class or module `Root::A::Parent` but isn't registered
 
   # Registered, but against the wrong superclass.
   class WrongSuperclass < Child; end
-# ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ error: add `Root::B::WrongSuperclass => "test/testdata/packager/track_descendants/b/b.rb"` to T::Descendants.register(Root::B::Child, ...) in `__descendants.rbi` in this package
+# ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ error: `Root::B::WrongSuperclass` is a descendant of tracked class or module `Root::B::Child` but isn't registered
 
   # Not a descendant of a tracked class, so it doesn't need to be registered.
   class Plain < Root::A::Untracked; end

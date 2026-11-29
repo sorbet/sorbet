@@ -120,15 +120,13 @@ LSPIndexer::computeTypecheckingPath(const vector<shared_ptr<core::File>> &change
         // working in `__package.rb` since every edit causes a slow path.
         // Note: We don't use File::isPackage because we have not necessarily set the packager options on initialGS yet
         if (this->config->opts.cacheSensitiveOptions.sorbetPackages) {
-            if (oldFile.hasPackageRbPath() &&
-                oldFile.sourceHash() != f->sourceHash()) {
+            if (oldFile.hasPackageRbPath() && oldFile.sourceHash() != f->sourceHash()) {
                 logger.debug("Taking slow path because {} is a package file", f->path());
                 prodCategoryCounterInc("lsp.slow_path_reason", "package_file");
                 timeit.setTag("path_chosen", "slow");
                 return result;
             }
-            if (oldFile.hasDescendantsRegistryPath(*gs) &&
-                oldFile.sourceHash() != f->sourceHash()) {
+            if (oldFile.hasDescendantsRegistryPath(*gs) && oldFile.sourceHash() != f->sourceHash()) {
                 logger.debug("Taking slow path because {} is a descendants registry file", f->path());
                 prodCategoryCounterInc("lsp.slow_path_reason", "descendants_registry_file");
                 timeit.setTag("path_chosen", "slow");
