@@ -3176,7 +3176,7 @@ class A::Parent
 end
 
 # -- b/child.rb --
-class B::Child < A::Parent # error: add `B::Child => "b/child.rb"` to T::Descendants.register(A::Parent, ...) ...
+class B::Child < A::Parent # error: `B::Child` is a descendant of tracked class or module `A::Parent` but isn't registered
 end
 
 # -- b/other.rb --
@@ -3190,7 +3190,7 @@ T::Descendants.register(A::Parent, {
 })
 ```
 
-The error message contains the exact hash entry to add, either to the existing registration for that ancestor in the package or to a new one.
+The error includes a note with the exact hash entry to add, either to the existing registration for that ancestor in the package or to a new one.
 
 With `--descendants-registry-ignore-tracking-in-tests`, descendants defined in test files (files in a `/test/` directory) don't need to be registered, although registering them is still allowed. See also [4035](#4035).
 
