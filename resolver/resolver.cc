@@ -4315,9 +4315,11 @@ public:
                     }
 
                     if (auto e = gs.beginError(subclassLoc, core::errors::Resolver::UntrackedDescendant)) {
-                        e.setHeader("add `{} => \"{}\"` to T::Descendants.register({}, ...) in `{}` in this package",
-                                    subclass.show(gs), trackedDescendantPath(gs, subclassLoc.file().data(gs).path()),
-                                    superclass.show(gs), gs.packageDB().descendantsRegistryFilename());
+                        e.setHeader("`{}` is a descendant of tracked class or module `{}` but isn't registered",
+                                    subclass.show(gs), superclass.show(gs));
+                        e.addErrorNote("add `{} => \"{}\"` to T::Descendants.register({}, ...) in `{}` in this package",
+                                       subclass.show(gs), trackedDescendantPath(gs, subclassLoc.file().data(gs).path()),
+                                       superclass.show(gs), gs.packageDB().descendantsRegistryFilename());
                     }
                 }
             }
