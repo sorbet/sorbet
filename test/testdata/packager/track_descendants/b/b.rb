@@ -19,6 +19,12 @@ module Root::B
     include Root::A::Mixin
   end
 
+  # Same, but `Root::A::Mixin` is included further up the superclass chain (by `Includer`, the superclass of
+  # `GrandIncluder`), so it only needs to be registered against `GrandIncluder`.
+  class DeepRedundantIncluder < GrandIncluder
+    include Root::A::Mixin
+  end
+
   # A `T::Enum` that includes a tracked module must itself be registered, but it isn't tracked: its values, which are
   # represented as subclasses of the enum, don't need to be registered.
   class TrackedEnum < T::Enum
