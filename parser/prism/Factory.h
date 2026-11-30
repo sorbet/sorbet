@@ -127,6 +127,7 @@ public:
 
     pm_node_list_t emptyNodeList() const;
     pm_node_list_t nodeListWithCapacity(size_t capacity) const;
+    void appendNode(pm_node_list_t &list, pm_node_t *node) const;
 
 private:
     pm_node_list_t copyNodesToList(absl::Span<pm_node_t *> nodes) const;

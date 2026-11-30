@@ -601,4 +601,8 @@ pm_node_list_t Factory::nodeListWithCapacity(size_t capacity) const {
     return {.size = 0, .capacity = capacity, .nodes = nodes};
 }
 
+void Factory::appendNode(pm_node_list_t &list, pm_node_t *node) const {
+    pm_node_list_append(&list, node);
+}
+
 } // namespace sorbet::parser::Prism
