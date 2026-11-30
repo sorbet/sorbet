@@ -194,18 +194,18 @@ void maybeInsertExtendTHelpers(pm_node_t *body, core::LocOffsets loc, const pars
     pm_node_t *selfNode = prism.Self(loc);
     pm_node_t *extendCall = prism.Call1(loc, selfNode, "extend"sv, tHelpers);
 
-    pm_node_list_append(&statements->body, extendCall);
+    prism.appendNode(statements->body, extendCall);
 }
 
 /**
  * Inserts the helpers into the body.
  */
-void insertHelpers(pm_node_t *body, absl::Span<pm_node_t *const> helpers) {
+void insertHelpers(pm_node_t *body, absl::Span<pm_node_t *const> helpers, const parser::Prism::Factory &prism) {
     auto *statements = down_cast_nonnull<pm_statements_node_t>(body);
     ENFORCE(statements != nullptr);
 
     for (auto *helper : helpers) {
-        pm_node_list_append(&statements->body, helper);
+        prism.appendNode(statements->body, helper);
     }
 }
 
@@ -327,7 +327,7 @@ void SigsRewriter::insertTypeParams(pm_node_t *node, pm_node_t *body) {
     auto *statements = down_cast_nonnull<pm_statements_node_t>(body);
 
     for (auto *typeParam : typeParams) {
-        pm_node_list_append(&statements->body, typeParam);
+        prism.appendNode(statements->body, typeParam);
     }
 }
 
@@ -525,7 +525,7 @@ pm_node_t *SigsRewriter::rewriteBody(pm_node_t *node) {
                 if (auto signatures = signaturesForNode(stmt)) {
                     // Add all signatures
                     for (auto sig : *signatures) {
-                        pm_node_list_append(&statements->body, sig);
+                        prism.appendNode(statements->body, sig);
                     }
                 }
             }
@@ -533,7 +533,7 @@ pm_node_t *SigsRewriter::rewriteBody(pm_node_t *node) {
             rewriteNode(stmt);
 
             // Add the rewritten statement
-            pm_node_list_append(&statements->body, stmt);
+            prism.appendNode(statements->body, stmt);
         }
 
         // Free the old list structure (not the nodes themselves, as they were moved)
@@ -567,7 +567,7 @@ void SigsRewriter::processClassBody(pm_node_t *node, pm_node_t *&body, absl::Spa
     body = maybeWrapBody(body, loc, parser);
     if (!helpers.empty()) {
         maybeInsertExtendTHelpers(body, loc, parser, ctx, prism);
-        insertHelpers(body, helpers);
+        insertHelpers(body, helpers, prism);
     }
 
     insertTypeParams(node, body);
