@@ -900,9 +900,7 @@ int realmain(int argc, char *argv[]) {
             pipeline::printUntypedBlames(*gs, untypedBlames, opts);
         }
 
-        if (sessionCache) {
-            sessionCache->commitCopy(*logger, opts);
-        }
+        cache::SessionCache::commitAndConsume(move(sessionCache), *logger, opts);
     }
 
 #ifdef SORBET_REALMAIN_MIN
