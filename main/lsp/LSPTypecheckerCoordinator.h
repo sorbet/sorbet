@@ -97,7 +97,7 @@ public:
                                                                      LSPIndexer &indexer);
 
     /**
-     * Attempts to cancel the scheduled preeemption task. Returns true if it succeeds, or false if the task has or will
+     * Attempts to cancel the scheduled preemption task. Returns true if it succeeds, or false if the task has or will
      * run.
      */
     bool tryCancelPreemption(std::shared_ptr<core::lsp::PreemptionTask> &preemptTask);
