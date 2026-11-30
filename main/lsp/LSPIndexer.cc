@@ -274,9 +274,8 @@ LSPIndexer::provisionalTypecheckingPath(const vector<shared_ptr<core::File>> &ch
 
 void LSPIndexer::transferInitializeState(InitializedTask &task) {
     ENFORCE(this->config->opts.genPackagesMode == core::packages::GenPackagesMode::Disabled);
-    // Copying the global state here means that we snapshot before any files have been loaded. That means that the
-    // indexer and typechecker's file tables will almost immediately diverge, but that's not an issue as we don't share
-    // `core::FileRef` values between the two.
+    // Copying the global state here means that we snapshot before any files have been loaded. We keep the indexer and
+    // typechecker's file tables in sync, so that a `core::FileRef` means the same file in both.
     auto enableGenPackagesAllowRelaxingTestVisibility = false;
     auto typecheckerGS = std::exchange(
         this->gs, this->gs->copyForLSPTypechecker(
