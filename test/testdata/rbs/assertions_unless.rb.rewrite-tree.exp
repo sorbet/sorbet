@@ -17,7 +17,7 @@ class <emptyTree><<C <root>>> < (::<todo sym>)
   if <emptyTree>::<C ARGV>.empty?()
     <cast:cast>(<emptyTree>::<C ARGV>.shift(), <todo sym>, <emptyTree>::<C String>)
   else
-    <emptyTree>
+    nil
   end
 
   if <emptyTree>::<C ARGV>.empty?()
@@ -40,7 +40,7 @@ class <emptyTree><<C <root>>> < (::<todo sym>)
   unless6 = if <emptyTree>::<C ARGV>.empty?()
     <cast:cast>(<emptyTree>::<C ARGV>.shift(), <todo sym>, <emptyTree>::<C String>)
   else
-    <emptyTree>
+    nil
   end
 
   <emptyTree>::<C T>.reveal_type(unless6)
@@ -62,8 +62,8 @@ class <emptyTree><<C <root>>> < (::<todo sym>)
   <emptyTree>::<C T>.reveal_type(unless8)
 
   unless9 = if <cast:cast>(<emptyTree>::<C ARGV>.empty?(), <todo sym>, <emptyTree>::<C Integer>)
-    <emptyTree>
+    nil
   else
-    <emptyTree>
+    nil
   end
 end

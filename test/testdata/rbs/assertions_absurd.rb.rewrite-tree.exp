@@ -295,10 +295,10 @@ class <emptyTree><<C <root>>> < (::<todo sym>)
 
   def absurd_not_reached_on_global_var<<todo method>>(&<blk>)
     if <emptyTree>::<C TrueClass>.===($some_global)
-      <emptyTree>
+      nil
     else
       if <emptyTree>::<C FalseClass>.===($some_global)
-        <emptyTree>
+        nil
       else
         begin
           <self>.raise()
@@ -344,10 +344,10 @@ class <emptyTree><<C <root>>> < (::<todo sym>)
 
   def after_empty_branch<<todo method>>(x, &<blk>)
     if x.is_a?(<emptyTree>::<C Integer>)
-      <emptyTree>
+      nil
     else
       if x.is_a?(<emptyTree>::<C String>)
-        <emptyTree>
+        nil
       else
         begin
           <self>.raise()
@@ -365,7 +365,7 @@ class <emptyTree><<C <root>>> < (::<todo sym>)
     <self>.puts(x)
   rescue <emptyTree>::<C ArgumentError> => <rescueTemp>$2
     if <emptyTree>::<C Integer>.===(x)
-      <emptyTree>
+      nil
     else
       begin
         <self>.raise()
@@ -390,9 +390,9 @@ class <emptyTree><<C <root>>> < (::<todo sym>)
 
   def standalone_absurd<<todo method>>(x, &<blk>)
     if <emptyTree>::<C Integer>.===(x)
-      <emptyTree>
+      nil
     else
-      <emptyTree>
+      nil
     end
   end
 
@@ -453,10 +453,10 @@ class <emptyTree><<C <root>>> < (::<todo sym>)
 
   def raise_with_arguments<<todo method>>(x, &<blk>)
     if <emptyTree>::<C Integer>.===(x)
-      <emptyTree>
+      nil
     else
       if <emptyTree>::<C String>.===(x)
-        <emptyTree>
+        nil
       else
         begin
           <self>.raise(<emptyTree>::<C ArgumentError>, ::<Magic>.<string-interpolate>("Unexpected: ", x))
@@ -472,10 +472,10 @@ class <emptyTree><<C <root>>> < (::<todo sym>)
 
   def raise_unresolved_constant<<todo method>>(x, &<blk>)
     if <emptyTree>::<C Integer>.===(x)
-      <emptyTree>
+      nil
     else
       if <emptyTree>::<C String>.===(x)
-        <emptyTree>
+        nil
       else
         begin
           <self>.raise(<emptyTree>::<C DoesNotExist>)
@@ -491,10 +491,10 @@ class <emptyTree><<C <root>>> < (::<todo sym>)
 
   def raise_signature_is_checked<<todo method>>(x, &<blk>)
     if <emptyTree>::<C Integer>.===(x)
-      <emptyTree>
+      nil
     else
       if <emptyTree>::<C String>.===(x)
-        <emptyTree>
+        nil
       else
         begin
           <self>.raise(42)
@@ -567,10 +567,10 @@ class <emptyTree><<C <root>>> < (::<todo sym>)
 
     def absurd_not_reached_on_class_var<<todo method>>(&<blk>)
       if <emptyTree>::<C TrueClass>.===(@@some_class_var)
-        <emptyTree>
+        nil
       else
         if <emptyTree>::<C FalseClass>.===(@@some_class_var)
-          <emptyTree>
+          nil
         else
           begin
             <self>.raise()
@@ -601,10 +601,10 @@ class <emptyTree><<C <root>>> < (::<todo sym>)
 
     def absurd_not_reached_on_instance_var<<todo method>>(&<blk>)
       if <emptyTree>::<C TrueClass>.===(@some_instance_var)
-        <emptyTree>
+        nil
       else
         if <emptyTree>::<C FalseClass>.===(@some_instance_var)
-          <emptyTree>
+          nil
         else
           begin
             <self>.raise()

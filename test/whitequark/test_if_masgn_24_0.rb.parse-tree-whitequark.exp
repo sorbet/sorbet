@@ -4,4 +4,5 @@ s(:if,
       s(:mlhs,
         s(:lvasgn, :a),
         s(:lvasgn, :b)),
-      s(:lvar, :foo))), nil, nil)
+      s(:lvar, :foo))),
+  s(:empty_else), nil)
