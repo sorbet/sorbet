@@ -49,6 +49,8 @@ T::Descendants.register(
 # ^^^^^^^^^^^^^^^^^^^^^^ error: `Root::B::GrandIncluder` must only be a direct descendant of `Root::A::Mixin`
   Root::B::RedundantIncluder => "test/testdata/packager/track_descendants/b/b.rb",
 # ^^^^^^^^^^^^^^^^^^^^^^^^^^ error: `Root::B::RedundantIncluder` must only be a direct descendant of `Root::A::Mixin`
+  Root::B::DeepRedundantIncluder => "test/testdata/packager/track_descendants/b/b.rb",
+# ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ error: `Root::B::DeepRedundantIncluder` must only be a direct descendant of `Root::A::Mixin`
   Root::B::IndirectIncluder => "test/testdata/packager/track_descendants/b/b.rb",
 # ^^^^^^^^^^^^^^^^^^^^^^^^^ error: `Root::B::IndirectIncluder` must only be a direct descendant of `Root::A::Mixin`
   Root::B::BothIncluder => "test/testdata/packager/track_descendants/b/b.rb",
@@ -60,6 +62,7 @@ T::Descendants.register(Root::B::Includer, {
   Root::B::GrandIncluder => "test/testdata/packager/track_descendants/b/b.rb",
   Root::B::RedundantIncluder => "test/testdata/packager/track_descendants/b/b.rb",
 })
+T::Descendants.register(Root::B::GrandIncluder, {Root::B::DeepRedundantIncluder => "test/testdata/packager/track_descendants/b/b.rb"})
 T::Descendants.register(Root::B::SubMixin, {
   Root::B::IndirectIncluder => "test/testdata/packager/track_descendants/b/b.rb",
   Root::B::BothIncluder => "test/testdata/packager/track_descendants/b/b.rb",
