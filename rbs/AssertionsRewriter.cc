@@ -382,16 +382,6 @@ bool AssertionsRewriter::hasConsumedComment(core::LocOffsets loc) {
 }
 
 /**
- * Helper to convert Prism location to core::LocOffsets.
- */
-core::LocOffsets AssertionsRewriter::translateLocation(pm_location_t location) {
-    const uint8_t *sourceStart = (const uint8_t *)ctx.file.data(ctx).source().data();
-    uint32_t start = static_cast<uint32_t>(location.start - sourceStart);
-    uint32_t end = static_cast<uint32_t>(location.end - sourceStart);
-    return core::LocOffsets{start, end};
-}
-
-/**
  * Get the RBS comment for the given Prism node.
  *
  * Returns `nullopt` if no comment is found or if the comment was already consumed.
@@ -481,7 +471,7 @@ pm_node_t *AssertionsRewriter::insertCast(pm_node_t *node, optional<pair<pm_node
     // The type node's location points to where the type appears in the comment (e.g., "String"
     // in "#: as String"). This means the resulting T.cast/T.let/etc call will have the location
     // of the type, not the expression being wrapped.
-    auto typeLoc = translateLocation(type->location);
+    auto typeLoc = parser.translateLocation(type->location);
 
     switch (kind) {
         case InlineComment::Kind::LET:
@@ -516,7 +506,7 @@ pm_node_t *AssertionsRewriter::insertCast(pm_node_t *node, optional<pair<pm_node
             }
 
             pm_node_t *body[] = {node, prism.TAbsurd(typeLoc, type)};
-            return prism.StatementsNode(translateLocation(node->location).join(typeLoc), absl::MakeSpan(body));
+            return prism.StatementsNode(parser.translateLocation(node->location).join(typeLoc), absl::MakeSpan(body));
         }
         case InlineComment::Kind::BIND:
             if (auto e = ctx.beginIndexerError(typeLoc, core::errors::Rewriter::RBSUnsupported)) {
@@ -538,14 +528,14 @@ pm_node_t *AssertionsRewriter::replaceSyntheticBind(pm_node_t *node) {
 
     if (!pair) {
         // We already raised an error while parsing the comment, so we just bind to `T.untyped`
-        auto loc = translateLocation(node->location);
+        auto loc = parser.translateLocation(node->location);
         return prism.TBindSelf(loc, prism.TUntyped(loc));
     }
 
     auto [type, kind] = *pair;
     ENFORCE(kind == InlineComment::Kind::BIND, "Invalid inline comment for synthetic bind");
 
-    auto typeLoc = translateLocation(type->location);
+    auto typeLoc = parser.translateLocation(type->location);
 
     return prism.TBindSelf(typeLoc, type);
 }
@@ -594,7 +584,8 @@ void AssertionsRewriter::rewriteNodesAsArray(pm_node_t *node, pm_node_list_t &no
         if (nodes.size > 1) {
             auto nodeSpan = absl::MakeSpan(nodes.nodes, nodes.size);
             // Get location spanning from first to last node
-            auto loc = translateLocation(nodeSpan.front()->location).join(translateLocation(nodeSpan.back()->location));
+            auto loc = parser.translateLocation(nodeSpan.front()->location)
+                           .join(parser.translateLocation(nodeSpan.back()->location));
 
             auto arr = prism.Array(loc, nodeSpan);
             arr = rewriteNode(arr);
