@@ -168,9 +168,12 @@ ParentLinearizationInformation computeClassLinearization(core::GlobalState &gs, 
     ENFORCE_NO_TIMER(ofClass.exists());
     auto data = ofClass.data(gs);
     if (!data->flags.isLinearizationComputed) {
+        // We should not virally track subclasses of T::Enums in the descendants registry.
+        bool isEnum = data->superClass().exists() && data->superClass() == core::Symbols::T_Enum();
+
         if (data->superClass().exists()) {
             computeClassLinearization(gs, data->superClass());
-            if (!data->flags.isTrackedSuperclass && data->superClass().data(gs)->flags.isTrackedSuperclass) {
+            if (!isEnum && !data->flags.isTrackedSuperclass && data->superClass().data(gs)->flags.isTrackedSuperclass) {
                 data->flags.isTrackedSuperclass = true;
             }
         }
@@ -181,6 +184,7 @@ ParentLinearizationInformation computeClassLinearization(core::GlobalState &gs, 
         }
         const auto currentMixins = data->mixins();
         InlinedVector<core::ClassOrModuleRef, 4> newMixins;
+
         for (auto mixin : currentMixins) {
             ENFORCE_NO_TIMER(mixin != core::Symbols::PlaceholderMixin(), "Resolver failed to replace all placeholders");
             if (mixin == data->superClass()) {
@@ -192,7 +196,7 @@ ParentLinearizationInformation computeClassLinearization(core::GlobalState &gs, 
                 continue;
             }
             ParentLinearizationInformation mixinLinearization = computeClassLinearization(gs, mixin);
-            if (!data->flags.isTrackedSuperclass && mixin.data(gs)->flags.isTrackedSuperclass) {
+            if (!isEnum && !data->flags.isTrackedSuperclass && mixin.data(gs)->flags.isTrackedSuperclass) {
                 data->flags.isTrackedSuperclass = true;
             }
 
