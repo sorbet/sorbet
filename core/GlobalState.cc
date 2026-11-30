@@ -2406,6 +2406,15 @@ void GlobalState::markNameTableAsCached() {
     names.uniqueNamesWritten_ = names.uniqueNames.size();
 }
 
+void GlobalState::resetNameTableCacheState() {
+    kvstoreUuid = 0;
+    auto &names = *this->nameTable;
+    names.nameTableDiffCount = 0;
+    names.utf8NamesWritten_ = 0;
+    names.constantNamesWritten_ = 0;
+    names.uniqueNamesWritten_ = 0;
+}
+
 void GlobalState::setNameTableDiffCount(uint32_t count) {
     nameTable->nameTableDiffCount = count;
 }

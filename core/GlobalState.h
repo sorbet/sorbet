@@ -605,6 +605,11 @@ public:
     }
     void markNameTableAsCached();
 
+    // Forget the cached name-table prefix so the next cache write stores the whole name table.
+    // NOTE: this should always be paired with clearing the destination kvstore, as any trees that remain may reference
+    // a different name table.
+    void resetNameTableCacheState();
+
     uint32_t getNameTableDiffCount() const {
         return this->nameTable->getNameTableDiffCount();
     }

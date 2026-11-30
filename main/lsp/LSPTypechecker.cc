@@ -99,18 +99,6 @@ void LSPTypechecker::initialize(TaskQueue &queue, unique_ptr<core::GlobalState> 
         ErrorEpoch epoch(*errorReporter, updates.epoch, isIncremental, {});
         auto errorFlusher = make_shared<ErrorFlusherLSP>(updates.epoch, errorReporter);
 
-        // Since the global state has its name table loaded from the kvstore before the session cache copy is made,
-        // there is a small window where another process could write the cache while the session copy is being made.
-        // This is a fallback that ensures that we don't accidentally use a kvstore that doesn't match our name table.
-        // TODO(trevor): switching to always using a session cache would mean that we could initialize the name table
-        // from the copy, which would remove the window where we might end up with a cache that differs from our name
-        // table.
-        auto kvstore = cache::ownIfUnchanged(*this->gs, OwnedKeyValueStore::abort(this->openSessionCache()));
-        if (!kvstore) {
-            this->sessionCache.reset();
-        }
-        // Indexing opens its own handle to the session cache.
-        kvstore.reset();
         auto [committed, _startingStratum] = runSlowPath(updates, workers, errorFlusher, SlowPathMode::Init);
         ENFORCE(committed);
         epoch.committed = true;

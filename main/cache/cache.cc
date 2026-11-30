@@ -313,8 +313,8 @@ void SessionCache::reapOldCaches(const options::Options &opts) {
     }
 }
 
-unique_ptr<SessionCache> SessionCache::make(unique_ptr<const OwnedKeyValueStore> kvstore, ::spdlog::logger &logger,
-                                            const options::Options &opts) {
+unique_ptr<SessionCache> SessionCache::make(unique_ptr<const OwnedKeyValueStore> kvstore, core::GlobalState &gs,
+                                            shared_ptr<::spdlog::logger> logger, const options::Options &opts) {
     if (kvstore == nullptr || opts.cacheDir.empty()) {
         return nullptr;
     }
@@ -332,7 +332,21 @@ unique_ptr<SessionCache> SessionCache::make(unique_ptr<const OwnedKeyValueStore>
     OwnedKeyValueStore::abort(std::move(kvstore));
 
     // Explicit construction because the constructor is private.
-    return unique_ptr<SessionCache>(new SessionCache{std::move(path)});
+    auto sessionCache = unique_ptr<SessionCache>(new SessionCache{std::move(path)});
+    auto copy = sessionCache->open(logger, opts);
+    if (copy == nullptr) [[unlikely]] {
+        ENFORCE(false, "Session cache directory disappeared");
+        return nullptr;
+    }
+
+    // copyTo releases the original transaction, so another writer may have changed the shared cache before copying.
+    if (kvstoreChangedSinceGsCreation(gs, copy)) {
+        OwnedKeyValueStore::clear(std::move(copy));
+        prodCounterInc("session_cache.cleared");
+        gs.resetNameTableCacheState();
+    }
+
+    return sessionCache;
 }
 
 string_view SessionCache::kvstorePath() const {

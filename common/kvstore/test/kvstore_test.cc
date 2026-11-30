@@ -105,6 +105,49 @@ TEST_CASE("kvstore") {
         }
     }
 
+    SUBCASE("ClearsOnlyCurrentFlavor") {
+        bool commitWrites = true;
+        SUBCASE("Commit subsequent writes") {}
+        SUBCASE("Abort subsequent writes") {
+            commitWrites = false;
+        }
+
+        for (const auto &flavor : {"vanilla", "chocolate"}) {
+            auto kvstore = make_unique<KeyValueStore>(logger, "1", directory, flavor, maxSize);
+            auto owned = make_unique<OwnedKeyValueStore>(move(kvstore));
+            owned->writeString("old", "before");
+            OwnedKeyValueStore::bestEffortCommit(*logger, move(owned));
+        }
+
+        {
+            auto kvstore = make_unique<KeyValueStore>(logger, "1", directory, "vanilla", maxSize);
+            auto owned = make_unique<OwnedKeyValueStore>(move(kvstore));
+            kvstore = OwnedKeyValueStore::clear(move(owned));
+            owned = make_unique<OwnedKeyValueStore>(move(kvstore));
+            CHECK_FALSE(owned->readString("old").has_value());
+            owned->writeString("new", "after");
+            if (commitWrites) {
+                OwnedKeyValueStore::bestEffortCommit(*logger, move(owned));
+            }
+        }
+        {
+            auto kvstore = make_unique<KeyValueStore>(logger, "1", directory, "vanilla", maxSize);
+            auto owned = make_unique<OwnedKeyValueStore>(move(kvstore));
+            CHECK_FALSE(owned->readString("old").has_value());
+            if (commitWrites) {
+                // This also checks that re-owning restored the version metadata needed when reopening the database.
+                CHECK_EQ(owned->readString("new"), "after");
+            } else {
+                CHECK_FALSE(owned->readString("new").has_value());
+            }
+        }
+        {
+            auto kvstore = make_unique<KeyValueStore>(logger, "1", directory, "chocolate", maxSize);
+            auto owned = make_unique<OwnedKeyValueStore>(move(kvstore));
+            CHECK_EQ(owned->readString("old"), "before");
+        }
+    }
+
     SUBCASE("CannotCreateTwoKvstores") {
         auto kvstore1 = make_unique<KeyValueStore>(logger, "1", directory, "vanilla", maxSize);
         CHECK_THROWS_AS((void)make_unique<KeyValueStore>(logger, "1", directory, "vanilla", maxSize),
