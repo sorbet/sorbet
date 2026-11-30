@@ -91,7 +91,7 @@ public:
      * task.
      *
      * Does not block. It is the responsibility of the caller to properly block. Should only be used in one place
-     * in `protocol.cc`.
+     * in `LSPLoop::runLSP`.
      */
     std::shared_ptr<core::lsp::PreemptionTask> trySchedulePreemption(absl::Notification &finished, TaskQueue &taskQueue,
                                                                      LSPIndexer &indexer);
