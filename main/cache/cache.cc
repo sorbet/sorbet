@@ -365,6 +365,17 @@ unique_ptr<OwnedKeyValueStore> SessionCache::open(shared_ptr<::spdlog::logger> l
 }
 
 void SessionCache::commitCopy(spdlog::logger &logger, const options::Options &opts) const {
+    this->commit(logger, opts, /* moveCache */ false);
+}
+
+void SessionCache::commitAndConsume(unique_ptr<SessionCache> sessionCache, spdlog::logger &logger,
+                                    const options::Options &opts) {
+    if (sessionCache) {
+        sessionCache->commit(logger, opts, /* moveCache */ true);
+    }
+}
+
+void SessionCache::commit(spdlog::logger &logger, const options::Options &opts, bool moveCache) const {
     if (opts.cacheDir.empty()) {
         return;
     }
@@ -383,13 +394,18 @@ void SessionCache::commitCopy(spdlog::logger &logger, const options::Options &op
     }
 
     auto sourceDb = fmt::format("{}/data.mdb", this->path);
-    auto stagedCopy = fmt::format("{}/data.mdb.staging", opts.cacheDir);
+    string stagedCopy;
     absl::Cleanup cleanup = [&stagedCopy] { ::unlink(stagedCopy.c_str()); };
 
-    error_code ec;
-    if (!std::filesystem::copy_file(sourceDb, stagedCopy, filesystem::copy_options::overwrite_existing, ec)) {
-        prodCounterInc("cache.publish_failed");
-        return;
+    if (moveCache) {
+        stagedCopy = sourceDb;
+    } else {
+        stagedCopy = fmt::format("{}/data.mdb.staging", opts.cacheDir);
+        error_code ec;
+        if (!std::filesystem::copy_file(sourceDb, stagedCopy, filesystem::copy_options::overwrite_existing, ec)) {
+            prodCounterInc("cache.publish_failed");
+            return;
+        }
     }
 
     filesystem::rename(stagedCopy, fmt::format("{}/data.mdb", opts.cacheDir));
