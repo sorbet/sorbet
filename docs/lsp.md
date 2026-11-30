@@ -56,11 +56,11 @@ typechecker makes a copy of its file table to send back to the indexer thread.
 > default to the slow path.
 
 The copy of the file table that's made in the `LSPTypechecker::initialize`
-method is moved to an `IndexerInitializationTask`. The typechecker places the task
-at the front of the queue, and unblocks the main thread again. When the main
-thread wakes up and processes that event, the `IndexerInitializationTask::index`
-hook will move the file table entries into the `GlobalState` in the
-`LSPIndexer` instance.
+method is moved to an `IndexerInitializationTask`. The typechecker places the
+task at the front of the queue, and unblocks the main thread again. When the
+main thread wakes up and processes that event, the
+`IndexerInitializationTask::index` hook will move the file table entries into
+the `GlobalState` in the `LSPIndexer` instance.
 
 ## Slow Path
 
