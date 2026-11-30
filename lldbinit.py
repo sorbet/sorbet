@@ -30,7 +30,7 @@ import os
 project_root = os.path.dirname(os.path.realpath(__file__))
 # Bazel names its convenience symlinks after the directory containing the
 # workspace, which isn't `sorbet` in a worktree or a renamed checkout.
-bazel_symlink = "bazel-%s" % os.path.basename(project_root)
+bazel_symlink = f"bazel-{os.path.basename(project_root)}"
 if not(os.path.isdir(os.path.join(project_root, bazel_symlink))):
     bazel_symlink = "bazel-sorbet"
 bazel_workspace = os.path.realpath(os.path.join(project_root, bazel_symlink))
@@ -40,26 +40,32 @@ bazel_workspace = os.path.realpath(os.path.join(project_root, bazel_symlink))
 # `<output_base>/external`, which has all of them.
 external_path = os.path.join(os.path.dirname(os.path.dirname(bazel_workspace)), "external")
 
-# It seems like macOS builds get absolute paths in the debug info.
+# Builds record paths relative to the execroot (see `extra_compile_flags` in
+# WORKSPACE), which lldb resolves against its own working directory. Mapping
+# them makes them work from anywhere; lldb matches the `.` prefix against any
+# relative path. `external` has to come first, because lldb uses the first
+# mapping whose prefix matches and the checkout has no `external` directory.
 #
-# Linux builds with PWD=/proc/self/cwd, which lldb then resolves against its
-# own PWD, not the build sandbox, so we need to map them to the real path
-# (inside the bazel workspace).
-#
-# It's safe for macOS to see an extra mapping here, it will just never be used.
+# The other mappings are for binaries built before that: macOS builds used to
+# record absolute execroot paths, and Linux builds `/proc/self/cwd`, which lldb
+# resolves against its own working directory.
 #
 # NOTE: settings set replaces the full array setting, so we have to pass
 # everything we want in a single command. We could consider changing this to
 # e.g. `append` if we wanted something more robust, but there are edge cases
 # there, too.
-source_map_command = 'settings set -- target.source-map "%s" "%s" /proc/self/cwd/external "%s"' % (
-    bazel_workspace, project_root, external_path
+source_map_command = (
+    "settings set -- target.source-map"
+    f' external "{external_path}"'
+    f' . "{project_root}"'
+    f' "{bazel_workspace}" "{project_root}"'
+    f' /proc/self/cwd/external "{external_path}"'
 )
 
 if not(os.path.isdir(bazel_workspace)):
     print("You need to compile Sorbet first before loading this file")
 else:
-    print("(lldb) %s" % source_map_command)
+    print(f"(lldb) {source_map_command}")
     ci = lldb.debugger.GetCommandInterpreter()
     res = lldb.SBCommandReturnObject()
     ci.HandleCommand(source_map_command, res)
@@ -75,6 +81,6 @@ def cmd_bazelsourcemap(debugger, command, result, dict):
     # Loading this file already applies the source map. This command applies it
     # again, e.g. after something else has changed target.source-map.
     ci = debugger.GetCommandInterpreter()
-    print('(lldb) %s' % source_map_command)
+    print(f"(lldb) {source_map_command}")
     ci.HandleCommand(source_map_command, result)
 

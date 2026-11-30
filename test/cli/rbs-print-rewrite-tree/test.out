@@ -22,6 +22,7 @@
         |   |           +-- delimiter_loc: (2,8)-(2,10) = "::"
         |   |           +-- name_loc: (2,10)-(2,13) = "Sig"
         |   +-- closing_loc: nil
+        |   +-- equal_loc: nil
         |   +-- block: nil
         +-- @ CallNode (location: (4,2)-(4,12))
         |   +-- CallNodeFlags: nil
@@ -47,6 +48,7 @@
         |   +-- opening_loc: (4,2)-(4,2) = ""
         |   +-- arguments: nil
         |   +-- closing_loc: (4,2)-(4,2) = ""
+        |   +-- equal_loc: nil
         |   +-- block:
         |       @ BlockNode (location: (4,0)-(4,12))
         |       +-- locals: []
@@ -67,6 +69,7 @@
         |       |   |       +-- @ ConstantReadNode (location: (4,6)-(4,12))
         |       |   |           +-- name: :String
         |       |   +-- closing_loc: (4,6)-(4,6) = ""
+        |       |   +-- equal_loc: nil
         |       |   +-- block: nil
         |       +-- opening_loc: (0,0)-(0,0) = ""
         |       +-- closing_loc: (0,0)-(0,0) = ""
@@ -110,10 +113,12 @@
             |           |   |       |   +-- opening_loc: nil
             |           |   |       |   +-- arguments: nil
             |           |   |       |   +-- closing_loc: nil
+            |           |   |       |   +-- equal_loc: nil
             |           |   |       |   +-- block: nil
             |           |   |       +-- @ ConstantReadNode (location: (6,20)-(6,26))
             |           |   |           +-- name: :String
             |           |   +-- closing_loc: (6,20)-(6,20) = ""
+            |           |   +-- equal_loc: nil
             |           |   +-- block: nil
             |           +-- operator_loc: (6,4)-(6,5) = "="
             +-- locals: [:x]
