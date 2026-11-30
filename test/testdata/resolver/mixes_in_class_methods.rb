@@ -47,7 +47,7 @@ module Bad4
   extend T::Sig
   extend T::Helpers
 
-  mixes_in_class_methods(0) # error: must be statically resolvable to a module
+  mixes_in_class_methods(0)
   #                      ^ error: Expected `T::Module[T.anything]` but found `Integer(0)`
 end
 

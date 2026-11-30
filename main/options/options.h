@@ -156,6 +156,9 @@ struct Options {
     int autogenVersion = 0;
     bool uniquelyDefinedBehavior = false;
     std::string sorbetPackagesHint = "";
+    std::string descendantsRegistryFilename =
+        std::string(core::packages::PackageDB::DEFAULT_DESCENDANTS_REGISTRY_FILENAME);
+    bool descendantsRegistryIgnoreTrackingInTests = false;
     std::vector<std::string> extraPackageFilesDirectorySlashDeprecatedPrefixes;
     std::vector<std::string> extraPackageFilesDirectorySlashPrefixes;
     std::vector<std::string> allowRelaxedPackagerChecksFor;

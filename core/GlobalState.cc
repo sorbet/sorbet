@@ -168,8 +168,14 @@ ParentLinearizationInformation computeClassLinearization(core::GlobalState &gs, 
     ENFORCE_NO_TIMER(ofClass.exists());
     auto data = ofClass.data(gs);
     if (!data->flags.isLinearizationComputed) {
+        // We should not virally track subclasses of T::Enums in the descendants registry.
+        bool isEnum = data->superClass().exists() && data->superClass() == core::Symbols::T_Enum();
+
         if (data->superClass().exists()) {
             computeClassLinearization(gs, data->superClass());
+            if (!isEnum && !data->flags.isTrackedSuperclass && data->superClass().data(gs)->flags.isTrackedSuperclass) {
+                data->flags.isTrackedSuperclass = true;
+            }
         }
         InlinedVector<core::ClassOrModuleRef, 4> currentMixinsOrig;
         if constexpr (!debug_mode) {
@@ -178,6 +184,7 @@ ParentLinearizationInformation computeClassLinearization(core::GlobalState &gs, 
         }
         const auto currentMixins = data->mixins();
         InlinedVector<core::ClassOrModuleRef, 4> newMixins;
+
         for (auto mixin : currentMixins) {
             ENFORCE_NO_TIMER(mixin != core::Symbols::PlaceholderMixin(), "Resolver failed to replace all placeholders");
             if (mixin == data->superClass()) {
@@ -189,6 +196,9 @@ ParentLinearizationInformation computeClassLinearization(core::GlobalState &gs, 
                 continue;
             }
             ParentLinearizationInformation mixinLinearization = computeClassLinearization(gs, mixin);
+            if (!isEnum && !data->flags.isTrackedSuperclass && mixin.data(gs)->flags.isTrackedSuperclass) {
+                data->flags.isTrackedSuperclass = true;
+            }
 
             if (!mixin.data(gs)->flags.isModule) {
                 // insert all transitive parents of class to bring methods back.
@@ -914,6 +924,10 @@ void GlobalState::initEmpty() {
 
     field = enterFieldSymbol(Loc::none(), Symbols::Magic_UntypedSource(), core::Names::Constants::LoadYieldParams());
     ENFORCE_NO_TIMER(field == Symbols::Magic_UntypedSource_LoadYieldParams());
+
+    klass = enterClassOrModuleSymbol(Loc::none(), Symbols::T(), core::Names::Constants::Descendants());
+    klass.data(*this)->setIsModule(true);
+    ENFORCE_NO_TIMER(klass == Symbols::T_Descendants());
 
     int reservedCount = 0;
 
@@ -2116,6 +2130,7 @@ unique_ptr<GlobalState> GlobalState::copyForIndexThread(
     const bool packagerEnabled, const vector<string> &extraPackageFilesDirectorySlashDeprecatedPrefixes,
     const vector<string> &extraPackageFilesDirectorySlashPrefixes, const vector<string> &allowRelaxedPackagerChecksFor,
     const vector<string> &updateVisibilityFor, const vector<string> &packagerLayers, string errorHint,
+    string descendantsRegistryFilename, bool descendantsRegistryIgnoreTrackingInTests,
     packages::GenPackagesMode genPackagesMode, bool allowRelaxingTestVisibility, bool packageAttributedErrors) const {
     ENFORCE(fileTableFrozen);
     auto result = make_unique<GlobalState>(this->errorQueue, this->epochManager);
@@ -2140,7 +2155,8 @@ unique_ptr<GlobalState> GlobalState::copyForIndexThread(
         core::packages::UnfreezePackages unfreezeToEnterPackagerOptionsPackageDB = result->unfreezePackages();
         result->setPackagerOptions(extraPackageFilesDirectorySlashDeprecatedPrefixes,
                                    extraPackageFilesDirectorySlashPrefixes, allowRelaxedPackagerChecksFor,
-                                   updateVisibilityFor, packagerLayers, errorHint, genPackagesMode,
+                                   updateVisibilityFor, packagerLayers, errorHint, descendantsRegistryFilename,
+                                   descendantsRegistryIgnoreTrackingInTests, genPackagesMode,
                                    allowRelaxingTestVisibility, packageAttributedErrors);
     }
 
@@ -2151,6 +2167,7 @@ unique_ptr<GlobalState> GlobalState::copyForLSPTypechecker(
     const bool packagerEnabled, const vector<string> &extraPackageFilesDirectorySlashDeprecatedPrefixes,
     const vector<string> &extraPackageFilesDirectorySlashPrefixes, const vector<string> &allowRelaxedPackagerChecksFor,
     const vector<string> &updateVisibilityFor, const vector<string> &packagerLayers, string errorHint,
+    string descendantsRegistryFilename, bool descendantsRegistryIgnoreTrackingInTests,
     packages::GenPackagesMode genPackagesMode, bool allowRelaxingTestVisibility) const {
     auto result = make_unique<GlobalState>(this->errorQueue, this->epochManager);
 
@@ -2169,7 +2186,8 @@ unique_ptr<GlobalState> GlobalState::copyForLSPTypechecker(
         core::packages::UnfreezePackages unfreezeToEnterPackagerOptionsPackageDB = result->unfreezePackages();
         result->setPackagerOptions(extraPackageFilesDirectorySlashDeprecatedPrefixes,
                                    extraPackageFilesDirectorySlashPrefixes, allowRelaxedPackagerChecksFor,
-                                   updateVisibilityFor, packagerLayers, errorHint, genPackagesMode,
+                                   updateVisibilityFor, packagerLayers, errorHint, descendantsRegistryFilename,
+                                   descendantsRegistryIgnoreTrackingInTests, genPackagesMode,
                                    allowRelaxingTestVisibility, packageAttributedErrors);
     }
 
@@ -2180,6 +2198,7 @@ unique_ptr<GlobalState> GlobalState::copyForSlowPath(
     const vector<string> &extraPackageFilesDirectorySlashDeprecatedPrefixes,
     const vector<string> &extraPackageFilesDirectorySlashPrefixes, const vector<string> &allowRelaxedPackagerChecksFor,
     const vector<string> &updateVisibilityFor, const vector<string> &packagerLayers, string errorHint,
+    string descendantsRegistryFilename, bool descendantsRegistryIgnoreTrackingInTests,
     packages::GenPackagesMode genPackagesMode, bool allowRelaxingTestVisibility, bool packageAttributedErrors,
     core::packages::Stratum toStratum) const {
     Timer timeit(this->tracer(), "copyForSlowPath");
@@ -2216,7 +2235,8 @@ unique_ptr<GlobalState> GlobalState::copyForSlowPath(
             core::packages::UnfreezePackages unfreezeToEnterPackagerOptionsPackageDB = result->unfreezePackages();
             result->setPackagerOptions(extraPackageFilesDirectorySlashDeprecatedPrefixes,
                                        extraPackageFilesDirectorySlashPrefixes, allowRelaxedPackagerChecksFor,
-                                       updateVisibilityFor, packagerLayers, errorHint, genPackagesMode,
+                                       updateVisibilityFor, packagerLayers, errorHint, descendantsRegistryFilename,
+                                       descendantsRegistryIgnoreTrackingInTests, genPackagesMode,
                                        allowRelaxingTestVisibility, packageAttributedErrors);
         }
 
@@ -2456,8 +2476,10 @@ void GlobalState::setPackagerOptions(const vector<string> &extraPackageFilesDire
                                      const vector<string> &extraPackageFilesDirectorySlashPrefixes,
                                      const vector<string> &allowRelaxedPackagerChecksFor,
                                      const vector<string> &updateVisibilityFor, const vector<string> &packagerLayers,
-                                     string errorHint, packages::GenPackagesMode genPackagesMode,
-                                     bool allowRelaxingTestVisibility, bool packageAttributedErrors) {
+                                     string errorHint, string descendantsRegistryFilename,
+                                     bool descendantsRegistryIgnoreTrackingInTests,
+                                     packages::GenPackagesMode genPackagesMode, bool allowRelaxingTestVisibility,
+                                     bool packageAttributedErrors) {
     ENFORCE_NO_TIMER(!packageDB_.frozen);
 
     packageDB_.enabled_ = true;
@@ -2471,6 +2493,8 @@ void GlobalState::setPackagerOptions(const vector<string> &extraPackageFilesDire
     absl::c_transform(packagerLayers, std::back_inserter(packageDB_.layers_),
                       [this](const auto &layer) { return enterNameUTF8(layer); });
     packageDB_.errorHint_ = errorHint;
+    packageDB_.descendantsRegistryFilename_ = descendantsRegistryFilename;
+    packageDB_.descendantsRegistryIgnoreTrackingInTests_ = descendantsRegistryIgnoreTrackingInTests;
 }
 
 packages::UnfreezePackages GlobalState::unfreezePackages() {
