@@ -1,12 +1,16 @@
 No errors! Great job.
             types.input.files.kvstore.miss :              8
            types.input.files.kvstore.write :              8
+                     cache.publish_success :              1
 No errors! Great job.
              types.input.files.kvstore.hit :              8
            types.input.files.kvstore.write :              0
+                     cache.publish_success :              1
 No errors! Great job.
             types.input.files.kvstore.miss :              8
            types.input.files.kvstore.write :              8
+                     cache.publish_success :              1
 No errors! Great job.
              types.input.files.kvstore.hit :              8
            types.input.files.kvstore.write :              0
+                     cache.publish_success :              1

@@ -575,6 +575,9 @@ int realmain(int argc, char *argv[]) {
         }
 #endif
     } else {
+        auto sessionCache = cache::SessionCache::make(move(kvstore), *gs, logger, opts);
+        kvstore = sessionCache ? sessionCache->open(logger, opts) : nullptr;
+
         Timer timeall(*logger, "wall_time");
         if constexpr (sorbet::is_release_build) {
             if (opts.statsdTagRevision) {
@@ -898,6 +901,12 @@ int realmain(int argc, char *argv[]) {
         auto untypedBlames = getAndClearHistogram("untyped.blames");
         if constexpr (sorbet::track_untyped_blame_mode) {
             pipeline::printUntypedBlames(*gs, untypedBlames, opts);
+        }
+
+        // Close the session's database handle before publishing, including in package-directed mode.
+        kvstore.reset();
+        if (sessionCache) {
+            sessionCache->commit(*logger, opts);
         }
     }
 
