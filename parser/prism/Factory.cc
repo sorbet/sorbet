@@ -182,6 +182,7 @@ pm_call_node_t *Factory::createCallNode(pm_node_t *receiver, pm_constant_id_t me
                              .opening_loc = tinyLoc,
                              .arguments = down_cast_nonnull<pm_arguments_node_t>(arguments),
                              .closing_loc = tinyLoc,
+                             .equal_loc = {.start = nullptr, .end = nullptr},
                              .block = block};
 
     return call;

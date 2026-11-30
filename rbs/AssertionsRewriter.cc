@@ -237,6 +237,7 @@ pm_node_t *deepCopyGenericTypeNode(parser::Prism::Parser &parser, pm_node_t *nod
                                      .arguments = down_cast_nonnull<pm_arguments_node_t>(
                                          deepCopyGenericTypeNode(parser, up_cast(original->arguments))),
                                      .closing_loc = original->closing_loc,
+                                     .equal_loc = original->equal_loc,
                                      .block = deepCopyGenericTypeNode(parser, original->block)};
 
             return up_cast(copy);
