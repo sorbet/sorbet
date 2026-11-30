@@ -658,6 +658,14 @@ ast::ExpressionPtr Desugarer::desugarConditionalSend(core::LocOffsets location, 
                                                      Lambda &&body) {
     ENFORCE(receiver != nullptr, "Conditional sends should always have a receiver.");
 
+    if (preserveConcreteSyntax) {
+        // Keep the receiver in its source position and distinguish safe navigation
+        // from an ordinary send when refactoring compares expressions.
+        auto methodName =
+            ctx.state.freshNameUnique(core::UniqueNameKind::DesugarCsend, translateConstantName(methodNameID), 1);
+        return body(desugar(receiver), location, methodName, translateLoc(methodNamePrismLoc));
+    }
+
     auto loc0 = location.copyWithZeroLength();
 
     // Create the temporary local variable before desugaring the receiver,
@@ -1245,6 +1253,11 @@ ast::ExpressionPtr Desugarer::desugarOpAssignSend(core::LocOffsets location, ast
     auto sendLoc = s->loc;
     auto recvLoc = s->recv.loc();
     auto [tempRecv, stats, numPosArgs, readArgs, assgnArgs] = copyArgsForOpAsgn(s);
+    auto assignmentFun = s->fun;
+    if (assignmentFun.hasUniqueNameKind(ctx, core::UniqueNameKind::DesugarCsend)) {
+        assignmentFun = assignmentFun.dataUnique(ctx)->original;
+    }
+    assignmentFun = assignmentFun.addEq(ctx);
 
     if constexpr (Kind == OpAssignKind::And || Kind == OpAssignKind::Or) {
         auto numPosAssgnArgs = numPosArgs + 1;
@@ -1253,7 +1266,7 @@ ast::ExpressionPtr Desugarer::desugarOpAssignSend(core::LocOffsets location, ast
             MK::Send(sendLoc, MK::Local(recvLoc, tempRecv), s->fun, s->funLoc, numPosArgs, move(readArgs), s->flags);
         auto tempResult = nextUniqueName(s->fun);
         stats.emplace_back(MK::Assign(sendLoc, tempResult, move(cond)));
-        auto body = MK::Send(location, MK::Local(recvLoc, tempRecv), s->fun.addEq(ctx), s->funLoc, numPosAssgnArgs,
+        auto body = MK::Send(location, MK::Local(recvLoc, tempRecv), assignmentFun, s->funLoc, numPosAssgnArgs,
                              move(assgnArgs), s->flags);
         auto elsep = MK::Local(sendLoc, tempResult);
         ExpressionPtr iff;
@@ -1279,7 +1292,7 @@ ast::ExpressionPtr Desugarer::desugarOpAssignSend(core::LocOffsets location, ast
         auto numPosAssgnArgs = numPosArgs + 1;
 
         // Create the assignment operation: obj.method=(newValue) or obj[]=(index, newValue)
-        auto res = MK::Send(location, MK::Local(recvLoc, tempRecv), s->fun.addEq(ctx), s->funLoc, numPosAssgnArgs,
+        auto res = MK::Send(location, MK::Local(recvLoc, tempRecv), assignmentFun, s->funLoc, numPosAssgnArgs,
                             move(assgnArgs), s->flags);
 
         return MK::InsSeq(location, move(stats), move(res));
