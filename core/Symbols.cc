@@ -148,7 +148,7 @@ bool ClassOrModule::transitivelyDerivesFromModule(const GlobalState &gs, ClassOr
             return true;
         }
     }
-    if (this->superClass().exists() && this->superClass().data(gs)->isPresentInMixins(sym)) {
+    if (this->superClass().exists() && this->superClass().data(gs)->derivesFrom(gs, sym)) {
         return true;
     }
 
