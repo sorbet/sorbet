@@ -90,6 +90,6 @@ module Bad3
   extend T::Helpers
 
   module ClassMethods; end
-  mixes_in_class_methods(ClassMethods, 0)
+  mixes_in_class_methods(ClassMethods, 0) # error: must be statically resolvable to a module
   #                                    ^ error: Expected `T::Module[T.anything]` but found `Integer(0)`
 end
