@@ -216,6 +216,15 @@ template <typename PrismNode> PrismNode *down_cast(pm_node_t *anyNode) {
     return nullptr;
 }
 
+inline bool isNoKeywordsParameter(pm_node_t *node) {
+    if (isa_node<pm_no_keywords_parameter_node_t>(node)) {
+        return true;
+    }
+
+    auto *errorRecovery = down_cast<pm_error_recovery_node_t>(node);
+    return errorRecovery != nullptr && isa_node<pm_no_keywords_parameter_node_t>(errorRecovery->unexpected);
+}
+
 // Take a pointer to a type-erased `pm_node_t` and down-cast it to a pointer of a specific Prism node "subclass".
 // In debug builds, this helper checks the node's type before casting, to ensure it's casted correctly.
 template <typename PrismNode> PrismNode *down_cast_nonnull(pm_node_t *anyNode) {
