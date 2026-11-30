@@ -567,7 +567,7 @@ void Desugarer::flattenKwargs(pm_keyword_hash_node *kwargsHashNode, Container &d
         // Special handling for symbol keys with trailing colon (like `a: 1` instead of `:a => 1`)
         if (auto *symbolNode = down_cast<pm_symbol_node>(assoc->key)) {
             // If opening_loc is null, the symbol has a trailing colon syntax (e.g., `k5:` not `:k5 =>`)
-            if (!locationProvided(symbolNode->opening_loc)) {
+            if (!locationProvided(symbolNode->opening_loc) && locationProvided(symbolNode->base.location)) {
                 auto [symbolContent, _] = translateSymbol(symbolNode);
 
                 // For shorthand kwargs like `foo(k5:)` where the value is implicit, keep the colon in the location
@@ -4862,7 +4862,7 @@ ast::ExpressionPtr Desugarer::desugarKeyValuePairs(core::LocOffsets loc, pm_node
                 //              ^^^
                 //         call(k6:)      # 10-13 Keyword argument
                 //              ^^
-                if (!locationProvided(symbolNode->opening_loc)) {
+                if (!locationProvided(symbolNode->opening_loc) && locationProvided(symbolNode->base.location)) {
                     core::LocOffsets symbolLoc;
                     if (auto *implicitNode = down_cast<pm_implicit_node>(pair->value)) {
                         if (auto *callNode = down_cast<pm_call_node>(implicitNode->value)) {
