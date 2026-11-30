@@ -19,6 +19,17 @@ module Root::B
     include Root::A::Mixin
   end
 
+  # A `T::Enum` that includes a tracked module must itself be registered, but it isn't tracked: its values, which are
+  # represented as subclasses of the enum, don't need to be registered.
+  class TrackedEnum < T::Enum
+    include Root::A::Mixin
+
+    enums do
+      First = new
+      Second = new
+    end
+  end
+
   module SubMixin
     include Root::A::Mixin
   end

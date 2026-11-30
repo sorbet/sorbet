@@ -41,6 +41,7 @@ T::Descendants.register(Root::B::Child, {Root::B::GrandChild => "./test/testdata
 T::Descendants.register(
   Root::A::Mixin,
   Root::B::Includer => "test/testdata/packager/track_descendants/b/b.rb",
+  Root::B::TrackedEnum => "test/testdata/packager/track_descendants/b/b.rb",
   Root::B::SubMixin => "test/testdata/packager/track_descendants/b/b.rb",
   Root::B::OutOfOrderSubMixin => "test/testdata/packager/track_descendants/b/out_of_order.rb",
   # Only direct descendants may be registered, whether they're indirect through a superclass or through a module.
