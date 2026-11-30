@@ -47,8 +47,6 @@ private:
     bool hasConsumedComment(core::LocOffsets loc);
     std::optional<InlineComment> commentForNode(pm_node_t *node);
 
-    core::LocOffsets translateLocation(pm_location_t location);
-
     void rewriteStatements(pm_statements_node_t *stmts);
     pm_node_t *rewriteNode(pm_node_t *tree);
     pm_node_t *rewriteNullableNode(pm_node_t *tree);
