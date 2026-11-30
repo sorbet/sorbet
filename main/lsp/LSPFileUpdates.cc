@@ -189,15 +189,4 @@ LSPFileUpdates::fastPathFilesToTypecheck(const core::GlobalState &gs, const LSPC
     return result;
 }
 
-namespace {
-const UnorderedMap<core::FileRef, shared_ptr<core::File>> EMPTY_CONST_MAP;
-
-}
-
-LSPFileUpdates::FastPathFilesToTypecheckResult
-LSPFileUpdates::fastPathFilesToTypecheck(const core::GlobalState &gs, const LSPConfiguration &config,
-                                         const vector<shared_ptr<core::File>> &updatedFiles) {
-    return fastPathFilesToTypecheck(gs, config, updatedFiles, EMPTY_CONST_MAP);
-}
-
 } // namespace sorbet::realmain::lsp
