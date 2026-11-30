@@ -62,6 +62,12 @@ llvm_toolchain(
     alternative_llvm_sources = [
         "https://github.com/sorbet/llvm-project/releases/download/llvmorg-{llvm_version}/{basename}",
     ],
+    # Makes debug info for compiled objects not depend on absolute paths
+    # Works even on macOS, e.g. no `PWD=/proc/self/cwd` trick.
+    # (Useful for worktree-heavy development.)
+    extra_compile_flags = {
+        "": ["-fdebug-compilation-dir=."],
+    },
     # TODO(jez) Switch back to LLVM 22's lld once this is fixed:
     # https://github.com/llvm/llvm-project/issues/224309
     # "auto" uses xcrun to find ld on macOS; Linux keeps using the bundled lld.
@@ -70,12 +76,6 @@ llvm_toolchain(
         "darwin-x86_64": "auto",
     },
     llvm_version = "22.1.3",
-    # Makes debug info for compiled objects not depend on absolute paths
-    # Works even on macOS, e.g. no `PWD=/proc/self/cwd` trick.
-    # (Useful for worktree-heavy development.)
-    extra_compile_flags = {
-        "": ["-fdebug-compilation-dir=."],
-    },
 )
 
 load("@llvm_toolchain_22_1_3//:toolchains.bzl", "llvm_register_toolchains")
