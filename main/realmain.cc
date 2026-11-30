@@ -901,7 +901,7 @@ int realmain(int argc, char *argv[]) {
         }
 
         if (sessionCache) {
-            sessionCache->commit(*logger, opts);
+            sessionCache->commitCopy(*logger, opts);
         }
     }
 

@@ -563,7 +563,7 @@ TEST_CASE_FIXTURE(CacheProtocolTest, "CopyCacheAfterInit") {
         auto originalData = FileOps::read(sharedDataPath);
         absl::Notification finished;
         auto publisher = runInAThread("cache-publisher", [&]() {
-            CHECK_NOTHROW(sessionCache->commit(*logger, *opts));
+            CHECK_NOTHROW(sessionCache->commitCopy(*logger, *opts));
             finished.Notify();
         });
         CHECK(finished.WaitForNotificationWithTimeout(absl::Seconds(5)));
@@ -572,7 +572,7 @@ TEST_CASE_FIXTURE(CacheProtocolTest, "CopyCacheAfterInit") {
         publisher.reset();
         CHECK_FALSE(FileOps::exists(fmt::format("{}/data.mdb.staging", opts->cacheDir)));
     }
-    sessionCache->commit(*logger, *opts);
+    sessionCache->commitCopy(*logger, *opts);
 
     // The staged copy of the kvstore should have been moved over the old db at this point.
     CHECK_FALSE(FileOps::exists(fmt::format("{}/data.mdb.staging", opts->cacheDir)));

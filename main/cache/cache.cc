@@ -364,7 +364,7 @@ unique_ptr<OwnedKeyValueStore> SessionCache::open(shared_ptr<::spdlog::logger> l
     return make_unique<OwnedKeyValueStore>(openCache(std::move(logger), this->path, opts));
 }
 
-void SessionCache::commit(spdlog::logger &logger, const options::Options &opts) const {
+void SessionCache::commitCopy(spdlog::logger &logger, const options::Options &opts) const {
     if (opts.cacheDir.empty()) {
         return;
     }

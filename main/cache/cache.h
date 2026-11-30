@@ -81,7 +81,7 @@ public:
     // Attempts a nonblocking exclusive lock on the shared cache before replacement.
     // Does nothing if caching is disabled or the session cache is gone. Skips publication if lock acquisition fails,
     // incrementing cache.publish_failed. Throws on other failures.
-    void commit(::spdlog::logger &logger, const options::Options &opts) const;
+    void commitCopy(::spdlog::logger &logger, const options::Options &opts) const;
 };
 
 } // namespace sorbet::realmain::cache
