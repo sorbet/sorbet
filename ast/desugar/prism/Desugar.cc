@@ -21,6 +21,7 @@ using sorbet::parser::Prism::down_cast;
 using sorbet::parser::Prism::down_cast_nonnull;
 using sorbet::parser::Prism::isa_node;
 using sorbet::parser::Prism::isa_node_nullable;
+using sorbet::parser::Prism::isNoKeywordsParameter;
 using sorbet::parser::Prism::Parser;
 using sorbet::parser::Prism::ParseResult;
 using sorbet::parser::Prism::up_cast;
@@ -3949,7 +3950,7 @@ Desugarer::desugarParametersNode(pm_parameters_node *paramsNode, core::LocOffset
         // If invalid code tries to use more than one `**nil` (like `def foo(**nil, **nil)`),
         // Prism will report an error, but still place the excess `**nil` nodes in `posts` list (never the others like
         // `requireds` or `optionals`), which we need to skip here and when converting RBS method signatures.
-        if (!isa_node<pm_no_keywords_parameter_node>(prismNode)) {
+        if (!isNoKeywordsParameter(prismNode)) {
             paramsStore.emplace_back(desugar(prismNode));
         }
     }
