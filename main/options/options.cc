@@ -687,13 +687,6 @@ buildOptions(const vector<pipeline::semantic_extension::SemanticExtensionProvide
     options.add_options(section)("sorbet-packages-hint-message",
                                  "Add <message> as an additional error note in every packaging-related error",
                                  cxxopts::value<string>()->default_value(""), "<message>");
-    options.add_options(section)(
-        "extra-package-files-directory-prefix-slash-deprecated",
-        "Extra parent directories which contain package files. Files are associated to a "
-        "package using slash munging conventions. That is, files in "
-        "<dir>/Project/Foo_bar/ belong to Project::FooBar. This is deprecated in favor of "
-        "--extra-package-files-directory-prefix-slash since the paths are more readable (repeatable)",
-        cxxopts::value<vector<string>>(), "<dir>[,<dir>...]");
     options.add_options(section)("extra-package-files-directory-prefix-slash",
                                  "Extra parent directories which contain package files. Files are associated to a "
                                  "package using a package's namespace join by slashes. That is, files in "
@@ -1346,19 +1339,6 @@ void readOptions(Options &opts,
             // --store-state builds Sorbet's payload, whose files belong to no package.
             logger->error("--store-state can't be combined with --sorbet-packages");
             throw EarlyReturnWithCode(1);
-        }
-
-        if (raw.count("extra-package-files-directory-prefix-slash-deprecated")) {
-            for (const string &dirName :
-                 raw["extra-package-files-directory-prefix-slash-deprecated"].as<vector<string>>()) {
-                if (dirName.back() != '/') {
-                    logger->error(
-                        "--extra-package-files-directory-prefix-slash-deprecated directory path must have slash "
-                        "(/) at the end");
-                    throw EarlyReturnWithCode(1);
-                }
-                opts.extraPackageFilesDirectorySlashDeprecatedPrefixes.emplace_back(dirName);
-            }
         }
 
         if (raw.count("extra-package-files-directory-prefix-slash")) {

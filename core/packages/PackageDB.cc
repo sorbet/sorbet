@@ -160,10 +160,6 @@ const bool PackageDB::enforceLayering() const {
     return !layers_.empty();
 }
 
-absl::Span<const string> PackageDB::extraPackageFilesDirectorySlashDeprecatedPrefixes() const {
-    return absl::MakeSpan(extraPackageFilesDirectorySlashDeprecatedPrefixes_);
-}
-
 absl::Span<const string> PackageDB::extraPackageFilesDirectorySlashPrefixes() const {
     return absl::MakeSpan(extraPackageFilesDirectorySlashPrefixes_);
 }
@@ -217,8 +213,6 @@ PackageDB PackageDB::deepCopy() const {
     result.enabled_ = this->enabled_;
     result.genPackagesMode_ = this->genPackagesMode_;
     result.allowRelaxingTestVisibility_ = this->allowRelaxingTestVisibility_;
-    result.extraPackageFilesDirectorySlashDeprecatedPrefixes_ =
-        this->extraPackageFilesDirectorySlashDeprecatedPrefixes_;
     result.extraPackageFilesDirectorySlashPrefixes_ = this->extraPackageFilesDirectorySlashPrefixes_;
     // This assumes that the GlobalState this PackageDB is getting copied into also has these
     // interned layer NameRefs at the same IDs as the current PackageDB.

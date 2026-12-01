@@ -891,44 +891,14 @@ vector<core::NameRef> fullyQualifiedNameFromMangledName(const core::GlobalState 
 
 void populatePackagePathPrefixes(core::MutableContext ctx, core::packages::PackageInfo &info) {
     auto &gs = ctx.state;
-    auto extraPackageFilesDirectorySlashDeprecatedPrefixes =
-        gs.packageDB().extraPackageFilesDirectorySlashDeprecatedPrefixes();
     auto extraPackageFilesDirectorySlashPrefixes = gs.packageDB().extraPackageFilesDirectorySlashPrefixes();
 
-    const auto numPrefixes =
-        extraPackageFilesDirectorySlashDeprecatedPrefixes.size() + extraPackageFilesDirectorySlashPrefixes.size() + 1;
+    const auto numPrefixes = extraPackageFilesDirectorySlashPrefixes.size() + 1;
     info.packagePathPrefixes.reserve(numPrefixes);
     auto packageFilePath = ctx.file.data(gs).path();
     info.packagePathPrefixes.emplace_back(packageFilePath.substr(0, packageFilePath.find_last_of('/') + 1));
     auto fullName = fullyQualifiedNameFromMangledName(gs, info.mangledName_.owner);
-    const auto shortName = absl::StrJoin(fullName, "_", core::packages::NameFormatter(gs));
     const auto slashDirName = absl::StrJoin(fullName, "/", core::packages::NameFormatter(gs)) + "/";
-    const string_view dirNameFromShortName = shortName;
-
-    for (const string &prefix : extraPackageFilesDirectorySlashDeprecatedPrefixes) {
-        // project/Foo_bar -- convert camel-case to snake-case and munge with slash
-        string additionalDirPath;
-        additionalDirPath.reserve(prefix.size() + 2 * dirNameFromShortName.length() + 1);
-        additionalDirPath += prefix;
-        for (int i = 0; i < dirNameFromShortName.length(); i++) {
-            if (dirNameFromShortName[i] == '_') {
-                additionalDirPath.push_back('/');
-            } else if (i == 0 || dirNameFromShortName[i - 1] == '_') {
-                // Capitalizing first letter in each directory name to avoid conflicts with ignored directories,
-                // which tend to be all lower case
-                additionalDirPath.push_back(std::toupper(dirNameFromShortName[i]));
-            } else {
-                if (isupper(dirNameFromShortName[i])) {
-                    additionalDirPath.push_back('_'); // snake-case munging
-                }
-
-                additionalDirPath.push_back(std::tolower(dirNameFromShortName[i]));
-            }
-        }
-        additionalDirPath.push_back('/');
-
-        info.packagePathPrefixes.emplace_back(std::move(additionalDirPath));
-    }
 
     for (const string &prefix : extraPackageFilesDirectorySlashPrefixes) {
         // Project/FooBar -- each constant name is a file or directory name
