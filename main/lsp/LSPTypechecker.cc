@@ -878,7 +878,10 @@ pair<bool, core::packages::Stratum> LSPTypechecker::runSlowPath(LSPFileUpdates &
     gs->lspQuery = core::lsp::Query::noQuery();
 
     if (committed) {
-        prodCategoryCounterInc("lsp.updates", "slowpath");
+        // We only increment the counter for non-initialization (cancelable) slow path runs.
+        if (cancelable) {
+            prodCategoryCounterInc("lsp.updates", "slowpath");
+        }
         timeit.setTag("canceled", "false");
         // No need to keep around cancelation state!
         cancellationUndoState = nullptr;
