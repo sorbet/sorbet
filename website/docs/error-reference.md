@@ -3166,7 +3166,7 @@ end
 
 A class or module marked with `track_descendants!` requires every class or module that directly inherits from it (or includes it) to be registered with `T::Descendants.register`. Like [sealed classes](sealed.md), this lets the codebase know the complete set of descendants of a class, but without requiring them all to be defined in the same file. Unlike `sealed!`, descendants may be defined in any package.
 
-Each package registers its descendants of a given class or module with a single `T::Descendants.register` call in the package's `__descendants.rbi` file. (The file name can be changed with `--descendants-registry-filename`.) The call takes the tracked ancestor and a hash literal mapping each descendant to the file where it is defined:
+Each package registers its descendants of a given class or module with a single `T::Descendants.register` call in the package's `__descendants.rbi` file. (The file name can be changed with `--descendants-registry-filename`.) The call takes the tracked ancestor, whether that ancestor is a `:class` or a `:module`, and a hash literal mapping each descendant to the file where it is defined. Abstract descendants (those marked `abstract!` or `interface!`, other than `T::Enum` subclasses) are registered as `["<path>", :abstract]`:
 
 ```ruby
 # -- a/parent.rb --
@@ -3181,12 +3181,14 @@ end
 
 # -- b/other.rb --
 class B::Other < A::Parent
+  extend T::Helpers
+  abstract!
 end
 
 # -- b/__descendants.rbi --
-T::Descendants.register(A::Parent, {
+T::Descendants.register(A::Parent, :class, {
   B::Child => "b/child.rb", # fixes the error
-  B::Other => "b/other.rb",
+  B::Other => ["b/other.rb", :abstract],
 })
 ```
 
@@ -3194,7 +3196,7 @@ The error includes a note with the exact hash entry to add, either to the existi
 
 With `--descendants-registry-ignore-tracking-in-tests`, descendants defined in test files (files in a `/test/` directory) don't need to be registered, although registering them is still allowed. See also [4035](#4035).
 
-Descendants of a tracked class or module are themselves tracked, and must be registered against their **direct** parent. For example, if `B::GrandChild < B::Child`, the registration must be `T::Descendants.register(B::Child, {B::GrandChild => ...})`, not part of the registration for `A::Parent`.
+Descendants of a tracked class or module are themselves tracked, and must be registered against their **direct** parent. For example, if `B::GrandChild < B::Child`, the registration must be `T::Descendants.register(B::Child, :class, {B::GrandChild => ...})`, not part of the registration for `A::Parent`.
 
 ## 5088
 
@@ -3203,12 +3205,13 @@ Descendants of a tracked class or module are themselves tracked, and must be reg
 A call to `T::Descendants.register` (see [5087](#5087)) is invalid. A valid registration:
 
 - appears in a file named `__descendants.rbi` (or the name given by `--descendants-registry-filename`),
-- has exactly two positional arguments, with no keyword arguments or block,
+- has exactly three positional arguments, with no keyword arguments or block,
 - has a constant literal for the first argument that resolves to a class or module (the tracked ancestor),
-- has a hash literal for the second argument, where:
+- has `:class` or `:module` for the second argument, matching what the tracked ancestor is,
+- has a hash literal for the third argument, where:
   - each key is a constant literal that resolves to a class or module that descends from the tracked ancestor directly, and not also through another of its ancestors (in which case it must be registered against that ancestor instead),
   - each key is defined in the same package as the registration (a package cannot register descendants defined in other packages, including its parent package or its subpackages), and
-  - each value is a string literal naming the file where that key is defined,
+  - each value is a string literal naming the file where that key is defined, or, if the key is abstract (marked `abstract!` or `interface!`) and isn't a `T::Enum` subclass, an array `["<path>", :abstract]`,
   - no key is registered more than once, and
 - is the only registration for that ancestor in its package.
 
@@ -3216,15 +3219,18 @@ The file path is compared against the path that Sorbet shows for that file in er
 
 ```ruby
 # -- b/__descendants.rbi --
-T::Descendants.register(A::Parent, {
+T::Descendants.register(A::Parent, :class, {
   B::Child.itself => "...",       # error: not a constant literal
   B::Unrelated => "...",          # error: not a descendant of `A::Parent`
   C::Child => "c/child.rb",       # error: `C::Child` is defined in another package
   B::Child => "b/other.rb",       # error: `B::Child` is defined in `b/child.rb`
   B::GrandChild => "b/child.rb",  # error: must only be a direct descendant of `A::Parent`
   B::Child => "b/child.rb",       # error: `B::Child` is already registered in this call
+  B::Abstract => "b/abstract.rb", # error: `B::Abstract` is abstract, so it must be registered as `["b/abstract.rb", :abstract]`
+  B::Other => ["b/other.rb", :abstract], # error: `B::Other` isn't abstract, so it must not be marked `:abstract`
 })
-T::Descendants.register(A::Parent, {B::Other => "b/other.rb"}) # error: `A::Parent` is already registered in this package
+T::Descendants.register(A::Parent, :class, {B::Other => "b/other.rb"}) # error: `A::Parent` is already registered in this package
+T::Descendants.register(A::Mixin, :class, {})                          # error: `A::Mixin` is a module, not a class
 ```
 
 ## 6001

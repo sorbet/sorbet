@@ -1,6 +1,18 @@
+b/unregistered_abstract.rb:3: `B::UnregisteredAbstract` is a descendant of tracked class or module `A::Parent` but isn't registered https://srb.help/5087
+     3 |class B::UnregisteredAbstract < A::Parent
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  Note:
+    add `B::UnregisteredAbstract => ["b/unregistered_abstract.rb", :abstract]` to T::Descendants.register(A::Parent, :class, ...) in `__descendants.rbi` in this package
+
+b/unregistered_includer.rb:3: `B::UnregisteredIncluder` is a descendant of tracked class or module `A::Mixin` but isn't registered https://srb.help/5087
+     3 |class B::UnregisteredIncluder
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  Note:
+    add `B::UnregisteredIncluder => "b/unregistered_includer.rb"` to T::Descendants.register(A::Mixin, :module, ...) in `__descendants.rbi` in this package
+
 b/unregistered.rb:3: `B::Unregistered` is a descendant of tracked class or module `A::Parent` but isn't registered https://srb.help/5087
      3 |class B::Unregistered < A::Parent
         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   Note:
-    add `B::Unregistered => "b/unregistered.rb"` to T::Descendants.register(A::Parent, ...) in `__descendants.rbi` in this package
-Errors: 1
+    add `B::Unregistered => "b/unregistered.rb"` to T::Descendants.register(A::Parent, :class, ...) in `__descendants.rbi` in this package
+Errors: 3

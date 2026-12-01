@@ -1,3 +1,3 @@
 # typed: strict
 
-T::Descendants.register(Root::Parent, {})
+T::Descendants.register(Root::Parent, :class, {})

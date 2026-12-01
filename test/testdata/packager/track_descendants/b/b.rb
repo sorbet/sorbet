@@ -66,8 +66,21 @@ module Root::B
   class WrongSuperclass < Child; end
 # ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ error: `Root::B::WrongSuperclass` is a descendant of tracked class or module `Root::B::Child` but isn't registered
 
+  # Abstract descendants must be registered with `:abstract`.
+  class AbstractChild < Root::A::Parent
+    extend T::Helpers
+    abstract!
+  end
+
+  # So must abstract modules (which includes interfaces).
+  module InterfaceMixin
+    extend T::Helpers
+    interface!
+    include Root::A::Mixin
+  end
+
   # Not a descendant of a tracked class, so it doesn't need to be registered.
   class Plain < Root::A::Untracked; end
 end
 
-T::Descendants.register(Root::A::Untracked, {Root::B::Plain => "test/testdata/packager/track_descendants/b/b.rb"}) # error: `register` can only be called in a file named `__descendants.rbi`
+T::Descendants.register(Root::A::Untracked, :class, {Root::B::Plain => "test/testdata/packager/track_descendants/b/b.rb"}) # error: `register` can only be called in a file named `__descendants.rbi`

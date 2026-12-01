@@ -34,6 +34,41 @@ core::ClassOrModuleRef registeredClassOrModule(const core::GlobalState &gs, cons
     return sym.asClassOrModuleRef();
 }
 
+// A parsed value from the hash passed to `T::Descendants.register`: either `"path"` or `["path", :abstract]`.
+struct RegisteredFile {
+    const ast::Literal *path;
+    bool isAbstract;
+};
+
+optional<RegisteredFile> parseRegisteredFile(const ast::ExpressionPtr &value) {
+    if (const auto path = ast::cast_tree<ast::Literal>(value); path != nullptr && path->isString()) {
+        return RegisteredFile{path, false};
+    }
+
+    const auto array = ast::cast_tree<ast::Array>(value);
+    if (array == nullptr || array->elems.size() != 2) {
+        return nullopt;
+    }
+    const auto path = ast::cast_tree<ast::Literal>(array->elems[0]);
+    const auto marker = ast::cast_tree<ast::Literal>(array->elems[1]);
+    if (path == nullptr || !path->isString() || marker == nullptr || !marker->isSymbol() ||
+        marker->asSymbol() != core::Names::abstract()) {
+        return nullopt;
+    }
+    return RegisteredFile{path, true};
+}
+
+// Whether `sym` must be marked `:abstract` when registered. `T::Enum` subclasses are abstract, but aren't marked.
+bool mustBeMarkedAbstract(const core::GlobalState &gs, core::ClassOrModuleRef sym) {
+    const auto data = sym.data(gs);
+    return data->flags.isAbstract && data->superClass() != core::Symbols::T_Enum();
+}
+
+// The kind argument to `T::Descendants.register` that matches `sym`.
+core::NameRef registeredKind(const core::GlobalState &gs, core::ClassOrModuleRef sym) {
+    return sym.data(gs)->isModule() ? core::Names::module_() : core::Names::class_();
+}
+
 } // namespace
 
 void resolveTrackDescendant(core::GlobalState &gs, const ResolveTrackDescendantItem &todo,
@@ -59,12 +94,34 @@ void resolveTrackDescendant(core::GlobalState &gs, const ResolveTrackDescendantI
         return;
     }
 
-    const auto &subclassesArg = send->getPosArg(1);
+    const auto &kindArg = send->getPosArg(1);
+    const auto kindLoc = core::Loc(todo.file, kindArg.loc());
+    const auto kindLit = ast::cast_tree<ast::Literal>(kindArg);
+    if (kindLit == nullptr || !kindLit->isSymbol() ||
+        (kindLit->asSymbol() != core::Names::class_() && kindLit->asSymbol() != core::Names::module_())) {
+        if (auto e = gs.beginError(kindLoc, core::errors::Resolver::InvalidDescendantRegistration)) {
+            e.setHeader("Expected `{}` or `{}` as the second argument to `{}`", ":class", ":module",
+                        send->fun.show(gs));
+        }
+        return;
+    }
+    const auto expectedKind = registeredKind(gs, superclassSym);
+    if (kindLit->asSymbol() != expectedKind) {
+        // Still register the subclasses in this call, so that they don't also report errors.
+        if (auto e = gs.beginError(kindLoc, core::errors::Resolver::InvalidDescendantRegistration)) {
+            e.setHeader("`{}` is a {}, not a {}", superclassSym.show(gs), expectedKind.show(gs),
+                        kindLit->asSymbol().show(gs));
+            e.replaceWith(fmt::format("Replace with `:{}`", expectedKind.show(gs)), kindLoc, ":{}",
+                          expectedKind.show(gs));
+        }
+    }
+
+    const auto &subclassesArg = send->getPosArg(2);
     const auto subclasses = ast::cast_tree<ast::Hash>(subclassesArg);
     if (subclasses == nullptr) {
         const auto subclassesLoc = core::Loc(todo.file, subclassesArg.loc());
         if (auto e = gs.beginError(subclassesLoc, core::errors::Resolver::InvalidDescendantRegistration)) {
-            e.setHeader("Expected a hash literal mapping subclasses to file paths as the second argument to `{}`",
+            e.setHeader("Expected a hash literal mapping subclasses to file paths as the third argument to `{}`",
                         send->fun.show(gs));
         }
         return;
@@ -94,10 +151,11 @@ void resolveTrackDescendant(core::GlobalState &gs, const ResolveTrackDescendantI
         }
 
         const auto fileLoc = core::Loc(todo.file, fileArg.loc());
-        const auto fileStrLit = ast::cast_tree<ast::Literal>(fileArg);
-        if (fileStrLit == nullptr || !fileStrLit->isString()) {
+        const auto registeredFile = parseRegisteredFile(fileArg);
+        if (!registeredFile.has_value()) {
             if (auto e = gs.beginError(fileLoc, core::errors::Resolver::InvalidDescendantRegistration)) {
-                e.setHeader("Expected a string file path for `{}`", subclassSym.show(gs));
+                e.setHeader("Expected a string file path, or `{}`, for `{}`", "[\"<path>\", :abstract]",
+                            subclassSym.show(gs));
             }
             continue;
         }
@@ -131,11 +189,31 @@ void resolveTrackDescendant(core::GlobalState &gs, const ResolveTrackDescendantI
             continue;
         }
 
-        const auto fileStr = trackedDescendantPath(gs, fileStrLit->asString().shortName(gs));
+        const auto fileStr = trackedDescendantPath(gs, registeredFile->path->asString().shortName(gs));
         const auto subclassPath = trackedDescendantPath(gs, subclassDefLocFile.data(gs).path());
         if (fileStr != subclassPath) {
             if (auto e = gs.beginError(fileLoc, core::errors::Resolver::InvalidDescendantRegistration)) {
                 e.setHeader("`{}` is defined in `{}`, not in `{}`", subclassSym.show(gs), subclassPath, fileStr);
+            }
+            continue;
+        }
+
+        const auto markAbstract = mustBeMarkedAbstract(gs, subclassSym);
+        if (markAbstract != registeredFile->isAbstract) {
+            if (auto e = gs.beginError(fileLoc, core::errors::Resolver::InvalidDescendantRegistration)) {
+                if (markAbstract) {
+                    e.setHeader("`{}` is abstract, so it must be registered as `{}`", subclassSym.show(gs),
+                                fmt::format("[\"{}\", :abstract]", subclassPath));
+                    e.replaceWith("Mark as abstract", fileLoc, "[\"{}\", :abstract]", subclassPath);
+                } else if (subclassData->flags.isAbstract) {
+                    e.setHeader("`{}` is a `{}`, so it must not be marked `{}`", subclassSym.show(gs), "T::Enum",
+                                ":abstract");
+                    e.replaceWith("Remove `:abstract`", fileLoc, "\"{}\"", subclassPath);
+                } else {
+                    e.setHeader("`{}` isn't abstract, so it must not be marked `{}`", subclassSym.show(gs),
+                                ":abstract");
+                    e.replaceWith("Remove `:abstract`", fileLoc, "\"{}\"", subclassPath);
+                }
             }
             continue;
         }
@@ -169,9 +247,12 @@ void checkTrackedDescendant(core::GlobalState &gs, core::ClassOrModuleRef superc
     if (auto e = gs.beginError(subclassLoc, core::errors::Resolver::UntrackedDescendant)) {
         e.setHeader("`{}` is a descendant of tracked class or module `{}` but isn't registered", subclass.show(gs),
                     superclass.show(gs));
-        e.addErrorNote("add `{} => \"{}\"` to T::Descendants.register({}, ...) in `{}` in this package",
-                       subclass.show(gs), trackedDescendantPath(gs, subclassLoc.file().data(gs).path()),
-                       superclass.show(gs), gs.packageDB().descendantsRegistryFilename());
+        const auto subclassPath = trackedDescendantPath(gs, subclassLoc.file().data(gs).path());
+        const auto file = mustBeMarkedAbstract(gs, subclass) ? fmt::format("[\"{}\", :abstract]", subclassPath)
+                                                             : fmt::format("\"{}\"", subclassPath);
+        e.addErrorNote("add `{} => {}` to T::Descendants.register({}, :{}, ...) in `{}` in this package",
+                       subclass.show(gs), file, superclass.show(gs), registeredKind(gs, superclass).show(gs),
+                       gs.packageDB().descendantsRegistryFilename());
     }
 }
 

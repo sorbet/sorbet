@@ -148,6 +148,7 @@ NameDef names[] = {
     {"anything"},
     {"singletonClass", "singleton_class"},
     {"class_", "class"},
+    {"module_", "module"},
     {"classOf", "class_of"},
     {"selfType", "self_type"},
     {"experimentalAttachedClass", "experimental_attached_class"},

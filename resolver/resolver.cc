@@ -3754,11 +3754,12 @@ public:
             if (id->symbol() != core::Symbols::T()) {
                 if (id->symbol() == core::Symbols::T_Descendants()) {
                     if (send.fun == core::Names::register_()) {
-                        if (send.numPosArgs() != 2 || send.hasKwArgs() || send.hasBlock()) {
+                        if (send.numPosArgs() != 3 || send.hasKwArgs() || send.hasBlock()) {
                             if (auto e =
                                     ctx.beginError(send.loc, core::errors::Resolver::InvalidDescendantRegistration)) {
-                                e.setHeader("`{}` must be called with exactly 2 positional arguments: a superclass and "
-                                            "a hash literal mapping subclasses to file paths",
+                                e.setHeader("`{}` must be called with exactly 3 positional arguments: a superclass, "
+                                            "`:class` or `:module`, and a hash literal mapping subclasses to file "
+                                            "paths",
                                             send.fun.show(ctx));
                             }
                         } else if (ctx.state.packageDB().enabled()) {

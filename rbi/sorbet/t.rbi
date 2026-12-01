@@ -325,8 +325,14 @@ module T::Helpers
 end
 
 module T::Descendants
-  sig { params(superclass: T::Module[T.anything], subclasses: T::Hash[T::Module[T.anything], String]).void }
-  def self.register(superclass, subclasses); end
+  sig do
+    params(
+      superclass: T::Module[T.anything],
+      kind: Symbol,
+      subclasses: T::Hash[T::Module[T.anything], T.any(String, [String, Symbol])],
+    ).void
+  end
+  def self.register(superclass, kind, subclasses); end
 end
 
 module T::Array

@@ -1,3 +1,3 @@
 module T::Descendants
-  def self.register(superclass, subclasses); end
+  def self.register(superclass, kind, subclasses); end
 end
