@@ -954,8 +954,8 @@ TEST_CASE_FIXTURE(ProtocolTest, "HandlesEmptyUpdates") {
         auto counters = getCounters();
         CHECK_EQ(counters.getCategoryCounter("lsp.updates", "fastpath"), 0);
 
-        // Initialization, and the new file makes two slow path updates
-        CHECK_EQ(counters.getCategoryCounter("lsp.updates", "slowpath"), 2);
+        // Initialization is excluded; the new file makes one slow path update.
+        CHECK_EQ(counters.getCategoryCounter("lsp.updates", "slowpath"), 1);
     }
 
     // Send the exact same file as a change, to exercise the behavior where we prune the file when indexing the

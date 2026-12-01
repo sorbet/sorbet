@@ -113,8 +113,8 @@ TEST_CASE_FIXTURE(MultithreadedProtocolTest, "MultithreadedWrapperWorks") {
         auto initCounters = getCounters();
         CHECK_EQ(initCounters.getCategoryCounter("lsp.messages.processed", "initialize"), 1);
         CHECK_EQ(initCounters.getCategoryCounter("lsp.messages.processed", "initialized"), 1);
-        CHECK_EQ(initCounters.getCategoryCounter("lsp.updates", "slowpath"), 1);
-        CHECK_EQ(initCounters.getCategoryCounterSum("lsp.updates"), 1);
+        CHECK_EQ(initCounters.getCategoryCounter("lsp.updates", "slowpath"), 0);
+        CHECK_EQ(initCounters.getCategoryCounterSum("lsp.updates"), 0);
         CHECK_EQ(initCounters.getCategoryCounterSum("lsp.messages.canceled"), 0);
     }
 
