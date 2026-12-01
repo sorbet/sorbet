@@ -12,7 +12,7 @@ class ::<root> < ::Object ()
         argument <blk><block> @ Loc {file=test/testdata/namer/behavior_defining_canonical_loc_reversed__2.rb start=??? end=???}
     method ::Outer#foo (<blk>) @ test/testdata/namer/behavior_defining_canonical_loc_reversed__1.rb:6
       argument <blk><block> @ Loc {file=test/testdata/namer/behavior_defining_canonical_loc_reversed__1.rb start=??? end=???}
-  class ::<Class:Outer>[<AttachedClass>] < ::<Class:Object> () @ (test/testdata/namer/behavior_defining_canonical_loc_reversed__1.rb:5, test/testdata/namer/behavior_defining_canonical_loc_reversed__2.rb:5)
+  class ::<Class:Outer>[<AttachedClass>] < ::<Class:Object> () @ (test/testdata/namer/behavior_defining_canonical_loc_reversed__2.rb:5, test/testdata/namer/behavior_defining_canonical_loc_reversed__1.rb:5)
     type-member(+) ::<Class:Outer>::<AttachedClass> -> T.attached_class (of Outer) @ (test/testdata/namer/behavior_defining_canonical_loc_reversed__1.rb:5, test/testdata/namer/behavior_defining_canonical_loc_reversed__2.rb:5)
     method ::<Class:Outer>#<static-init> (<blk>) @ (test/testdata/namer/behavior_defining_canonical_loc_reversed__1.rb:5, test/testdata/namer/behavior_defining_canonical_loc_reversed__2.rb:5)
       argument <blk><block> @ Loc {file=test/testdata/namer/behavior_defining_canonical_loc_reversed__1.rb start=??? end=???}

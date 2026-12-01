@@ -2643,7 +2643,14 @@ void ClassOrModule::addLoc(const core::GlobalState &gs, core::Loc loc, bool locD
     ENFORCE(ref(gs) != Symbols::root());
     ENFORCE(ref(gs) != Symbols::PackageSpecRegistry());
 
-    addLocInternal(gs, loc, this->loc(), locs_, locDefinesBehavior, this->flags.isBehaviorDefining);
+    // A singleton class's canonical loc defines behavior if its attached class's does, since the namer adds both
+    // locs from the same class definition (but only marks the attached class as behavior-defining).
+    // (Uses `attachedClass` directly rather than `isSingletonClass`, because a singleton class gets its first loc
+    // before it's linked to its attached class.)
+    const auto attachedClass = this->attachedClass(gs);
+    const auto canonicalLocDefinesBehavior =
+        this->flags.isBehaviorDefining || (attachedClass.exists() && attachedClass.data(gs)->flags.isBehaviorDefining);
+    addLocInternal(gs, loc, this->loc(), locs_, locDefinesBehavior, canonicalLocDefinesBehavior);
 }
 
 void ClassOrModule::removeLocsForFile(core::FileRef file) {

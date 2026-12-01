@@ -117,7 +117,7 @@ class ::<root> < ::Object ()
         type-member(+) ::Root::A::<Class:Plain>::<AttachedClass> -> T.attached_class (of Root::A::Plain) @ test/testdata/packager/package_private_namer/a/valid.rb:29
         method ::Root::A::<Class:Plain>#<static-init> (<blk>) @ test/testdata/packager/package_private_namer/a/valid.rb:29
           argument <blk><block> @ Loc {file=test/testdata/packager/package_private_namer/a/valid.rb start=??? end=???}
-    class ::Root::<Class:A>[<AttachedClass>] < ::Module () @ (test/testdata/packager/package_private_namer/a/errors.rb:3, test/testdata/packager/package_private_namer/a/valid.rb:3)
+    class ::Root::<Class:A>[<AttachedClass>] < ::Module () @ (test/testdata/packager/package_private_namer/a/valid.rb:3, test/testdata/packager/package_private_namer/a/errors.rb:3)
       type-member(+) ::Root::<Class:A>::<AttachedClass> -> T.attached_class (of Root::A) @ (test/testdata/packager/package_private_namer/a/errors.rb:3, test/testdata/packager/package_private_namer/a/valid.rb:3)
       method ::Root::<Class:A>#<static-init> (<blk>) @ (test/testdata/packager/package_private_namer/a/errors.rb:3, test/testdata/packager/package_private_namer/a/valid.rb:3)
         argument <blk><block> @ Loc {file=test/testdata/packager/package_private_namer/a/errors.rb start=??? end=???}
