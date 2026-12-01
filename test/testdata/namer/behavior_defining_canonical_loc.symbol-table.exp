@@ -1,0 +1,19 @@
+class ::<root> < ::Object ()
+  class ::<Class:<root>>[<AttachedClass>] < ::<Class:Object> ()
+    method ::<Class:<root>>#<static-init> (<blk>) @ test/testdata/namer/behavior_defining_canonical_loc__1.rb:5
+      argument <blk><block> @ Loc {file=test/testdata/namer/behavior_defining_canonical_loc__1.rb start=??? end=???}
+    method ::<Class:<root>>#<static-init> (<blk>) @ test/testdata/namer/behavior_defining_canonical_loc__2.rb:5
+      argument <blk><block> @ Loc {file=test/testdata/namer/behavior_defining_canonical_loc__2.rb start=??? end=???}
+  class ::Outer < ::Object () @ (test/testdata/namer/behavior_defining_canonical_loc__1.rb:5, test/testdata/namer/behavior_defining_canonical_loc__2.rb:5)
+    class ::Outer::Inner < ::Object () @ test/testdata/namer/behavior_defining_canonical_loc__1.rb:6
+    class ::Outer::<Class:Inner>[<AttachedClass>] < ::<Class:Object> () @ test/testdata/namer/behavior_defining_canonical_loc__1.rb:6
+      type-member(+) ::Outer::<Class:Inner>::<AttachedClass> -> T.attached_class (of Outer::Inner) @ test/testdata/namer/behavior_defining_canonical_loc__1.rb:6
+      method ::Outer::<Class:Inner>#<static-init> (<blk>) @ test/testdata/namer/behavior_defining_canonical_loc__1.rb:6
+        argument <blk><block> @ Loc {file=test/testdata/namer/behavior_defining_canonical_loc__1.rb start=??? end=???}
+    method ::Outer#foo (<blk>) @ test/testdata/namer/behavior_defining_canonical_loc__2.rb:6
+      argument <blk><block> @ Loc {file=test/testdata/namer/behavior_defining_canonical_loc__2.rb start=??? end=???}
+  class ::<Class:Outer>[<AttachedClass>] < ::<Class:Object> () @ (test/testdata/namer/behavior_defining_canonical_loc__2.rb:5, test/testdata/namer/behavior_defining_canonical_loc__1.rb:5)
+    type-member(+) ::<Class:Outer>::<AttachedClass> -> T.attached_class (of Outer) @ (test/testdata/namer/behavior_defining_canonical_loc__2.rb:5, test/testdata/namer/behavior_defining_canonical_loc__1.rb:5)
+    method ::<Class:Outer>#<static-init> (<blk>) @ (test/testdata/namer/behavior_defining_canonical_loc__2.rb:5, test/testdata/namer/behavior_defining_canonical_loc__1.rb:5)
+      argument <blk><block> @ Loc {file=test/testdata/namer/behavior_defining_canonical_loc__1.rb start=??? end=???}
+

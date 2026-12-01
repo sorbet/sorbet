@@ -423,7 +423,9 @@ public:
 
     Loc loc() const;
     absl::Span<const Loc> locs() const;
-    void addLoc(const core::GlobalState &gs, core::Loc loc);
+    // If `locDefinesBehavior`, `loc` always becomes the canonical loc (the last one in `locs()`), and other locs can't
+    // replace it.
+    void addLoc(const core::GlobalState &gs, core::Loc loc, bool locDefinesBehavior = false);
     void removeLocsForFile(core::FileRef file);
 
     uint32_t hash(const GlobalState &gs, bool shapeHash) const;

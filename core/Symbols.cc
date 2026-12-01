@@ -2553,19 +2553,32 @@ absl::Span<const Loc> TypeParameter::locs() const {
 }
 
 namespace {
-void addLocInternal(const core::GlobalState &gs, core::Loc loc, core::Loc mainLoc, InlinedVector<Loc, 2> &locs) {
-    for (auto &existing : locs) {
-        if (existing.file() == loc.file()) {
-            existing = loc;
+// `newLocDefinesBehavior` is whether `loc` defines behavior, and `canonicalLocDefinesBehavior` is whether the
+// symbol's existing canonical loc does.
+void addLocInternal(const core::GlobalState &gs, core::Loc loc, core::Loc mainLoc, InlinedVector<Loc, 2> &locs,
+                    bool newLocDefinesBehavior = false, bool canonicalLocDefinesBehavior = false) {
+    for (auto it = locs.begin(); it != locs.end(); ++it) {
+        if (it->file() == loc.file()) {
+            *it = loc;
+            if (newLocDefinesBehavior) {
+                // This loc must be canonical since it defines behavior, so move it to the end (keeping the order of
+                // the other locs).
+                std::rotate(it, it + 1, locs.end());
+            }
             return;
         }
     }
 
     if (locs.empty()) {
         locs.emplace_back(loc);
-    } else if (loc.file().data(gs).sourceType == core::File::Type::Normal && !loc.file().data(gs).isRBI()) {
-        if (mainLoc.exists() && loc.file().data(gs).strictLevel >= mainLoc.file().data(gs).strictLevel) {
-            // The new loc is stricter; make it the new canonical loc.
+    } else if ((loc.file().data(gs).sourceType == core::File::Type::Normal && !loc.file().data(gs).isRBI()) ||
+               newLocDefinesBehavior) {
+        const auto newLocIsStricter =
+            mainLoc.exists() && loc.file().data(gs).strictLevel >= mainLoc.file().data(gs).strictLevel;
+        // A loc that defines behavior always becomes canonical. Otherwise, a stricter loc does, unless the canonical
+        // loc defines behavior.
+        const auto replaceCanonical = newLocDefinesBehavior || (!canonicalLocDefinesBehavior && newLocIsStricter);
+        if (replaceCanonical) {
             locs.emplace_back(loc);
         } else {
             locs.insert(locs.begin(), loc);
@@ -2620,7 +2633,7 @@ void TypeParameter::removeLocsForFile(core::FileRef file) {
     removeLocsForFileImpl(this->locs_, file);
 }
 
-void ClassOrModule::addLoc(const core::GlobalState &gs, core::Loc loc) {
+void ClassOrModule::addLoc(const core::GlobalState &gs, core::Loc loc, bool locDefinesBehavior) {
     if (!loc.file().exists()) {
         return;
     }
@@ -2630,7 +2643,7 @@ void ClassOrModule::addLoc(const core::GlobalState &gs, core::Loc loc) {
     ENFORCE(ref(gs) != Symbols::root());
     ENFORCE(ref(gs) != Symbols::PackageSpecRegistry());
 
-    addLocInternal(gs, loc, this->loc(), locs_);
+    addLocInternal(gs, loc, this->loc(), locs_, locDefinesBehavior, this->flags.isBehaviorDefining);
 }
 
 void ClassOrModule::removeLocsForFile(core::FileRef file) {
