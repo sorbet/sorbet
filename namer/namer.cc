@@ -1743,7 +1743,7 @@ private:
             bool updateLoc =
                 !isUnknown || (!symbol.data(ctx)->isDeclared() && symbol.data(ctx)->loc().file() == ctx.file);
             if (updateLoc) {
-                symbol.data(ctx)->addLoc(ctx, ctx.locAt(klass.declLoc));
+                symbol.data(ctx)->addLoc(ctx, ctx.locAt(klass.declLoc), klass.definesBehavior);
             }
 
             if (!isUnknown) {
@@ -1751,7 +1751,6 @@ private:
                     auto &behaviorLocs = classBehaviorLocs[symbol];
                     behaviorLocs.emplace_back(ctx.locAt(klass.declLoc));
                     symbol.data(ctx)->flags.isBehaviorDefining = true;
-                    symbol.data(ctx)->addLoc(ctx, ctx.locAt(klass.declLoc), true);
                 }
 
                 auto singletonClass = symbol.data(ctx)->singletonClass(ctx); // force singleton class into existence
