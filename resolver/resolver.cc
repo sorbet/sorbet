@@ -3524,8 +3524,10 @@ class ResolveTypeMembersAndFieldsWalk {
         return sym.asClassOrModuleRef();
     }
 
+    // `isFastPath` is whether this is an incremental (LSP fast path) resolve, where a symbol's canonical loc may be
+    // temporarily inaccurate.
     static void resolveTrackDescendant(core::GlobalState &gs, const ResolveTrackDescendantItem &todo,
-                                       TrackedDescendantRegistrations &registrations) {
+                                       TrackedDescendantRegistrations &registrations, bool isFastPath) {
         const auto *send = todo.send;
         const auto loc = core::Loc(todo.file, send->loc);
         if (!todo.file.data(gs).hasDescendantsRegistryPath(gs)) {
@@ -3621,7 +3623,9 @@ class ResolveTypeMembersAndFieldsWalk {
 
             const auto fileStr = trackedDescendantPath(gs, fileStrLit->asString().shortName(gs));
             const auto subclassPath = trackedDescendantPath(gs, subclassDefLocFile.data(gs).path());
-            if (fileStr != subclassPath) {
+            // On the fast path, `subclassDefLoc` may point at a different file that also defines the subclass, so
+            // only check the file on the slow path (where it's accurate). The registration is still recorded.
+            if (!isFastPath && fileStr != subclassPath) {
                 if (auto e = gs.beginError(fileLoc, core::errors::Resolver::InvalidDescendantRegistration)) {
                     e.setHeader("`{}` is defined in `{}`, not in `{}`", subclassSym.show(gs), subclassPath, fileStr);
                 }
@@ -4283,6 +4287,8 @@ public:
         }
         {
             Timer timeit(gs.tracer(), "resolver.resolveTrackDescendants");
+            // `symbolsToRecompute` is only set by `Resolver::runIncremental`.
+            const auto isFastPath = symbolsToRecompute.has_value();
             TrackedDescendantRegistrations registrations;
             vector<ResolveTrackDescendantItem> todos;
             for (const auto &threadTodos : combinedTodoResolveTrackDescendants) {
@@ -4296,7 +4302,7 @@ public:
                 return left.send->loc.beginPos() < right.send->loc.beginPos();
             });
             for (const auto &todo : todos) {
-                resolveTrackDescendant(gs, todo, registrations);
+                resolveTrackDescendant(gs, todo, registrations, isFastPath);
             }
         }
         {
