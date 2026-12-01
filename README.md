@@ -1083,15 +1083,8 @@ You are encouraged to play around with various clang-based tools which use the
     your editor:
 
     ```shell
-    # Build clang-format with bazel
-    ./bazel build //tools:clang-format
-
-    # Once bazel runs again, this symlink to clang-format will go away.
-    # We need to copy it out of bazel so our editor can use it:
-    mkdir -p "$HOME/bin"
-    cp bazel-bin/tools/clang-format $HOME/bin
-
     # (Be sure that $HOME/bin is on your PATH, or use a path that is)
+    PREFIX="$HOME" tools/scripts/format_cxx.sh -i
     ```
 
     With `clang-format` on your path, you should be able to find an editor

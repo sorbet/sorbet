@@ -5,13 +5,16 @@ set -e
 mode="fix"
 show_diff=false
 
-while getopts 'td' opt; do
+while getopts 'tdi' opt; do
     case "$opt" in
         t)
             mode="test"
             ;;
         d)
             show_diff=true
+            ;;
+        i)
+            mode="install"
             ;;
         *)
             break
@@ -20,6 +23,18 @@ while getopts 'td' opt; do
 done
 
 shift $((OPTIND - 1))
+
+if [ "$mode" = "install" ]; then
+    if [ "$#" -ne 0 ]; then
+        echo "Usage: [PREFIX=<directory>] $0 -i" >&2
+        exit 2
+    fi
+
+    prefix="${PREFIX:-$HOME/.local}"
+    if [[ "$prefix" != /* ]]; then
+        prefix="$PWD/$prefix"
+    fi
+fi
 
 cd "$(dirname "$0")/../.."
 
@@ -42,6 +57,15 @@ bazel_args=(
   "$config"
 )
 ./bazel build "${bazel_args[@]}" //tools:clang-format >&2
+
+if [ "$mode" = "install" ]; then
+    output_base="$(./bazel info "$config" output_base)"
+    set -x
+    mkdir -p "$prefix/bin"
+    # Copy the LLVM binary itself; the Bazel target is a runfiles launcher.
+    cp "$output_base/external/llvm_toolchain_22_1_3_llvm/bin/clang-format" "$prefix/bin/clang-format"
+    exit 0
+fi
 
 if [ "$#" -ne 0 ]; then
     cxx_src=("$@")
