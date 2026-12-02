@@ -832,15 +832,36 @@ namespace {
 unique_ptr<UnorderedSet<core::packages::MangledName>> focusedPackages(core::GlobalState &gs,
                                                                       const options::Options &opts) {
     auto &db = gs.packageDB();
-    if (!db.enabled() || opts.focusPackages.empty()) {
+    if (!db.enabled() || (opts.focusPackages.empty() && opts.focusFiles.empty())) {
         return nullptr;
     }
 
-    bool invalidPackage = false;
-    bool preludePackage = false;
+    bool focusedSetValid = true;
     UnorderedSet<core::packages::MangledName> result;
 
-    for (auto &pkgStr : opts.focusPackages) {
+    auto focusPackage = [&](core::packages::MangledName pkgName) {
+        // The mangled name might point to a valid point in the package-registry namespace, but might not point to a
+        // valid package.
+        auto &info = db.getPackageInfo(pkgName);
+        if (!info.exists()) {
+            if (auto e = gs.beginError(core::Loc::none(), core::errors::Packager::PackageNotFound)) {
+                e.setHeader("Unknown package `{}` in --focus-package", pkgName.owner.show(gs));
+            }
+            focusedSetValid = false;
+            return;
+        }
+
+        // Prelude packages are implicit dependencies of everything, so restricting to dependencies of one would be the
+        // same as typechecking the whole codebase.
+        if (info.isPreludePackage()) {
+            focusedSetValid = false;
+            return;
+        }
+
+        result.insert(pkgName);
+    };
+
+    for (const auto &pkgStr : opts.focusPackages) {
         ENFORCE(!pkgStr.empty());
 
         auto pkgName = core::packages::MangledName::parse(gs, pkgStr);
@@ -848,32 +869,48 @@ unique_ptr<UnorderedSet<core::packages::MangledName>> focusedPackages(core::Glob
             if (auto e = gs.beginError(core::Loc::none(), core::errors::Packager::PackageNotFound)) {
                 e.setHeader("Unknown package `{}` in --focus-package", pkgStr);
             }
-            invalidPackage = true;
+            focusedSetValid = false;
             continue;
         }
 
-        // The mangled name might point to a valid point in the package-registry namespace, but might not point to a
-        // valid package.
-        auto &info = db.getPackageInfo(pkgName);
-        if (!info.exists()) {
-            if (auto e = gs.beginError(core::Loc::none(), core::errors::Packager::PackageNotFound)) {
-                e.setHeader("Unknown package `{}` in --focus-package", pkgStr);
-            }
-            invalidPackage = true;
-            continue;
-        }
-
-        // Prelude packages are implicit dependencies of everything, so restricting to dependencies of one would be the
-        // same as typechecking the whole codebase.
-        if (info.isPreludePackage()) {
-            preludePackage = true;
-            continue;
-        }
-
-        result.insert(pkgName);
+        focusPackage(pkgName);
     }
 
-    if (invalidPackage || preludePackage) {
+    for (const auto &path : opts.focusFiles) {
+        ENFORCE(!path.empty());
+
+        auto file = gs.findFileByPath(path);
+        if (!file.exists()) {
+            auto normalizedPath = filesystem::path(path).lexically_normal().string();
+            file = gs.findFileByPath(normalizedPath);
+
+            // If the path isn't absolute, we try adding `./` at the front
+            if (!file.exists() && !absl::StartsWith(normalizedPath, "/")) {
+                normalizedPath.insert(0, "./");
+                file = gs.findFileByPath(normalizedPath);
+            }
+
+            if (!file.exists()) {
+                if (auto e = gs.beginError(core::Loc::none(), core::errors::Packager::PackageNotFound)) {
+                    e.setHeader("Unable to determine package for missing file `{}` in --focus-file", path);
+                }
+                focusedSetValid = false;
+                continue;
+            }
+        }
+
+        // If the file isn't packaged, that isn't really an error, but it is similar in behavior to modifying a prelude
+        // file: it's not clear what could be depending on it so we mark the focused set as invalid and continue.
+        auto pkgName = db.getPackageNameForFile(file);
+        if (!pkgName.exists()) {
+            focusedSetValid = false;
+            continue;
+        }
+
+        focusPackage(pkgName);
+    }
+
+    if (!focusedSetValid) {
         return nullptr;
     }
 
