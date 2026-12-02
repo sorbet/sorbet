@@ -2438,8 +2438,8 @@ public:
             fileq->push(move(tree), 1);
         }
 
-        workers.multiplexJob("resolveConstantsWalk", [&gs = as_const(gs), fileq, resultq]() {
-            Timer timeit(gs.tracer(), "ResolveConstantsWorker");
+        workers.multiplexJob("resolveConstantsWalk", [&logger = gs.tracer(), &gs = as_const(gs), fileq, resultq]() {
+            Timer timeit(logger, "ResolveConstantsWorker");
             ResolveConstantsWalk constants;
             ResolveWalkResult walkResult;
             vector<ast::ParsedFile> partiallyResolvedTrees;
@@ -3912,32 +3912,33 @@ public:
         }
         trees.clear();
 
-        workers.multiplexJob("resolveTypeParamsWalk", [&gs = as_const(gs), inputq, outputq]() -> void {
-            Timer timeit(gs.tracer(), "resolveTypeParamsWalkWorker");
-            ResolveTypeMembersAndFieldsWalk walk;
-            ResolveTypeMembersAndFieldsWorkerResult output;
-            ast::ParsedFile job;
-            for (auto result = inputq->try_pop(job); !result.done(); result = inputq->try_pop(job)) {
-                if (result.gotItem()) {
-                    core::Context ctx(gs, core::Symbols::root(), job.file);
-                    ast::TreeWalk::apply(ctx, walk, job.tree);
-                    output.files.emplace_back(move(job));
+        workers.multiplexJob(
+            "resolveTypeParamsWalk", [&logger = gs.tracer(), &gs = as_const(gs), inputq, outputq]() -> void {
+                Timer timeit(logger, "resolveTypeParamsWalkWorker");
+                ResolveTypeMembersAndFieldsWalk walk;
+                ResolveTypeMembersAndFieldsWorkerResult output;
+                ast::ParsedFile job;
+                for (auto result = inputq->try_pop(job); !result.done(); result = inputq->try_pop(job)) {
+                    if (result.gotItem()) {
+                        core::Context ctx(gs, core::Symbols::root(), job.file);
+                        ast::TreeWalk::apply(ctx, walk, job.tree);
+                        output.files.emplace_back(move(job));
+                    }
                 }
-            }
-            if (!output.files.empty()) {
-                output.todoAssigns = move(walk.todoAssigns_);
-                output.todoAttachedClassItems = move(walk.todoAttachedClassItems_);
-                output.todoUntypedResultTypes = move(walk.todoUntypedResultTypes_);
-                output.todoResolveCastItems = move(walk.todoResolveCastItems_);
-                output.todoResolveFieldItems = move(walk.todoResolveFieldItems_);
-                output.todoResolveStaticFieldItems = move(walk.todoResolveStaticFieldItems_);
-                output.todoResolveSimpleStaticFieldItems = move(walk.todoResolveSimpleStaticFieldItems_);
-                output.todoMethodAliasItems = move(walk.todoMethodAliasItems_);
-                output.todoSealedSubclassItems = move(walk.todoSealedSubclassItems_);
-                auto count = output.files.size();
-                outputq->push(move(output), count);
-            }
-        });
+                if (!output.files.empty()) {
+                    output.todoAssigns = move(walk.todoAssigns_);
+                    output.todoAttachedClassItems = move(walk.todoAttachedClassItems_);
+                    output.todoUntypedResultTypes = move(walk.todoUntypedResultTypes_);
+                    output.todoResolveCastItems = move(walk.todoResolveCastItems_);
+                    output.todoResolveFieldItems = move(walk.todoResolveFieldItems_);
+                    output.todoResolveStaticFieldItems = move(walk.todoResolveStaticFieldItems_);
+                    output.todoResolveSimpleStaticFieldItems = move(walk.todoResolveSimpleStaticFieldItems_);
+                    output.todoMethodAliasItems = move(walk.todoMethodAliasItems_);
+                    output.todoSealedSubclassItems = move(walk.todoSealedSubclassItems_);
+                    auto count = output.files.size();
+                    outputq->push(move(output), count);
+                }
+            });
 
         vector<ast::ParsedFile> combinedFiles;
         // The following items are not flattened; it'd be expensive to do so on large projects (they contain every
