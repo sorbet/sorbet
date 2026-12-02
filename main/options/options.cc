@@ -723,6 +723,8 @@ buildOptions(const vector<pipeline::semantic_extension::SemanticExtensionProvide
                                  cxxopts::value<uint32_t>(), "<n>");
     options.add_options(section)("focus-package", "Focus typechecking to <pkg> (repeatable)",
                                  cxxopts::value<vector<string>>(), "<pkg>[,<pkg>...]");
+    options.add_options(section)("focus-file", "Focus typechecking to <file> (repeatable)",
+                                 cxxopts::value<vector<string>>(), "<file>[,<file>...]");
     options.add_options(section)("focus-assume-package-dependencies-typecheck",
                                  "Skip inference for dependencies of the focused set",
                                  cxxopts::value<bool>()->default_value("false"));
@@ -1367,11 +1369,25 @@ void readOptions(Options &opts,
             }
         }
 
+        if (raw.count("focus-file") > 0) {
+            if (!opts.cacheSensitiveOptions.sorbetPackages) {
+                logger->error("--focus-file can only be specified in --sorbet-packages mode");
+                throw EarlyReturnWithCode(1);
+            }
+
+            for (const auto &file : raw["focus-file"].as<vector<string>>()) {
+                if (file.empty()) {
+                    logger->error("Empty file name given to --focus-file");
+                    throw EarlyReturnWithCode(1);
+                }
+                opts.focusFiles.emplace_back(file);
+            }
+        }
+
         opts.focusAssumePackageDependenciesTypecheck = raw["focus-assume-package-dependencies-typecheck"].as<bool>();
-        if (opts.focusAssumePackageDependenciesTypecheck && opts.focusPackages.empty()) {
-            logger->error(
-                "--focus-assume-package-dependencies-typecheck requires one or more packages to be passed with "
-                "--focus-package");
+        if (opts.focusAssumePackageDependenciesTypecheck && opts.focusPackages.empty() && opts.focusFiles.empty()) {
+            logger->error("--focus-assume-package-dependencies-typecheck requires one or more targets to be "
+                          "passed with --focus-package or --focus-file");
             throw EarlyReturnWithCode(1);
         }
 
@@ -1386,8 +1402,9 @@ void readOptions(Options &opts,
                 throw EarlyReturnWithCode(1);
             }
 
-            if (opts.focusPackages.empty()) {
-                logger->error("--focus-extent requires one or more packages to be passed with --focus-package");
+            if (opts.focusPackages.empty() && opts.focusFiles.empty()) {
+                logger->error("--focus-extent requires one or more targets to be passed with --focus-package "
+                              "or --focus-file");
                 throw EarlyReturnWithCode(1);
             }
         }
@@ -1581,24 +1598,29 @@ void readOptions(Options &opts,
             }
         }
 
-        if (!opts.focusPackages.empty()) {
+        for (const auto &[flag, targetsEmpty] :
+             {pair{"--focus-package", opts.focusPackages.empty()}, pair{"--focus-file", opts.focusFiles.empty()}}) {
+            if (targetsEmpty) {
+                continue;
+            }
+
             if (opts.runLSP) {
-                logger->error("--focus-package can not be used when --lsp is enabled");
+                logger->error("{} can not be used when --lsp is enabled", flag);
                 throw EarlyReturnWithCode(1);
             }
 
             if (opts.suggestTyped) {
-                logger->error("--focus-package can not be used when --suggest-typed is enabled");
+                logger->error("{} can not be used when --suggest-typed is enabled", flag);
                 throw EarlyReturnWithCode(1);
             }
 
             if (opts.genPackagesMode != core::packages::GenPackagesMode::Disabled) {
-                logger->error("--focus-package can not be used when --gen-packages is enabled");
+                logger->error("{} can not be used when --gen-packages is enabled", flag);
                 throw EarlyReturnWithCode(1);
             }
 
             if (!opts.packageDirected) {
-                logger->error("--focus-package requires --experimental-package-directed");
+                logger->error("{} requires --experimental-package-directed", flag);
                 throw EarlyReturnWithCode(1);
             }
         }
