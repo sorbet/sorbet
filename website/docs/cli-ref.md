@@ -352,6 +352,8 @@ Usage:
                                 component SCCs
       --focus-package <pkg>[,<pkg>...]
                                 Focus typechecking to <pkg> (repeatable)
+      --focus-file <file>[,<file>...]
+                                Focus typechecking to <file> (repeatable)
       --focus-assume-package-dependencies-typecheck
                                 Skip inference for dependencies of the focused set
       --focus-extent {[full],none}
