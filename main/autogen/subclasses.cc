@@ -170,9 +170,13 @@ vector<string> Subclasses::serializeSubclassMap(const core::GlobalState &gs, con
             auto loc = info.defining_ref.value_or(childRef.data(gs)->loc());
             string_view path = gs.getPrintablePath(loc.file().data(gs).path());
             string childName = childRef.show(gs);
-            auto type = childRef.data(gs)->isClass() ? "c" : "m";
-            auto abstract = childRef.data(gs)->flags.isAbstract ? "a" : "c";
-            descendantsMapSerialized.emplace_back(fmt::format(" {} {} {} {}", type, childName, path, abstract));
+            // `T::Enum` subclasses are abstract, but aren't marked.
+            const auto childData = childRef.data(gs);
+            if (childData->flags.isAbstract && childData->superClass() != core::Symbols::T_Enum()) {
+                descendantsMapSerialized.emplace_back(fmt::format(" {} {} a", childName, path));
+            } else {
+                descendantsMapSerialized.emplace_back(fmt::format(" {} {}", childName, path));
+            }
         }
 
         fast_sort_range(descendantsMapSerialized.begin() + subclassesStart, descendantsMapSerialized.end());
@@ -181,14 +185,16 @@ vector<string> Subclasses::serializeSubclassMap(const core::GlobalState &gs, con
     return descendantsMapSerialized;
 }
 
-// Generate a list of strings representing the descendants of a given list of parent classes
+// Generate a list of strings representing the descendants of a given list of parent classes. Each parent is
+// prefixed with `c` (class) or `m` (module), and each descendant is followed by the file that defines it, plus `a` if
+// it's abstract.
 //
 // e.g.
-// Parent1
-//  Child1
-// Parent2
-//  Child2
-//  Child3
+// c Parent1
+//  Child1 child1.rb
+// m Parent2
+//  Child2 child2.rb a
+//  Child3 child3.rb
 //
 // This effectively replaces pay-server's `DescendantsMap` in `InheritedClassesStep` with a much
 // faster implementation.
