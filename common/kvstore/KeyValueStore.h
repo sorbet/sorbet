@@ -93,6 +93,11 @@ public:
     /** can only be called from owning thread */
     void write(std::string_view key, const std::vector<uint8_t> &value);
 
+    /** Clears the current flavor's entries and commits the reset, retaining the environment files.
+     * Returns an unowned kvstore that can be re-owned if more writes are desired. Throws if the reset cannot be
+     * committed. Must be called by the owning thread. */
+    static std::unique_ptr<KeyValueStore> clear(std::unique_ptr<OwnedKeyValueStore> ownedKvstore);
+
     /** Aborts all changes without writing them to disk. Returns an unowned kvstore that can be re-owned if more writes
      * are desired. If not explicitly called, OwnedKeyValueStore will implicitly abort everything in the destructor.
      * Must be called by the owning thread. */

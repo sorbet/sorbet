@@ -266,6 +266,26 @@ void OwnedKeyValueStore::write(string_view key, const vector<uint8_t> &value) {
     writeInternal(key, (void *)value.data(), value.size());
 }
 
+unique_ptr<KeyValueStore> OwnedKeyValueStore::clear(unique_ptr<OwnedKeyValueStore> ownedKvstore) {
+    if (ownedKvstore == nullptr) {
+        return nullptr;
+    }
+
+    if (ownedKvstore->writerId != this_thread::get_id()) {
+        throw_mdb_error("KeyValueStore can only write from thread that created it"sv, 0, ownedKvstore->kvstorePath());
+    }
+
+    auto rc = mdb_drop(ownedKvstore->txnState->txn, ownedKvstore->txnState->dbi, /* del */ 0);
+    if (rc != 0) {
+        throw_mdb_error("failed to clear the database"sv, rc, ownedKvstore->kvstorePath());
+    }
+    rc = ownedKvstore->commit();
+    if (rc != 0) {
+        throw_mdb_error("failed to clear the database"sv, rc, ownedKvstore->kvstorePath());
+    }
+    return move(ownedKvstore->kvstore);
+}
+
 KeyValueStoreValue OwnedKeyValueStore::read(string_view key) const {
     MDB_txn *txn = nullptr;
     int rc = 0;
