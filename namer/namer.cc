@@ -1120,6 +1120,7 @@ private:
                                  return symParam.flags.isKeyword == methodParam.flags.isKeyword &&
                                         symParam.flags.isBlock == methodParam.flags.isBlock &&
                                         symParam.flags.isRepeated == methodParam.flags.isRepeated &&
+                                        symParam.flags.isDefault == methodParam.flags.isDefault &&
                                         (!symParam.flags.isKeyword || symParam.name == methodParam.local._name);
                              });
     }
@@ -1192,6 +1193,17 @@ private:
                         "Method `{}` redefined with mismatched keyword argument name. Expected: `{}`, got: `{}`",
                         sym.show(ctx), symParam.name.show(ctx), methodParam.local._name.show(ctx));
                     e.addErrorLine(sym.loc(ctx), "Previous definition");
+                }
+                return;
+            }
+            if (symParam.flags.isDefault != methodParam.flags.isDefault) {
+                if (auto e = ctx.state.beginError(loc, core::errors::Namer::RedefinitionOfMethod)) {
+                    e.setHeader("Method `{}` redefined with argument `{}` as {} argument", sym.show(ctx),
+                                methodParam.local.toString(ctx),
+                                methodParam.flags.isDefault ? "an optional" : "a required");
+                    e.addErrorLine(sym.loc(ctx),
+                                   "The corresponding argument `{}` in the previous definition was {} argument",
+                                   symParam.show(ctx), symParam.flags.isDefault ? "an optional" : "a required");
                 }
                 return;
             }
