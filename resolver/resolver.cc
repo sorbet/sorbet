@@ -3743,7 +3743,9 @@ public:
             }
 
             auto ancestorSym = dealiased.asClassOrModuleRef();
-            if (ancestorSym.data(ctx)->flags.isTrackedSuperclass) {
+            if (ancestorSym.data(ctx)->flags.isTrackedSuperclass &&
+                // We should not virally track subclasses of T::Enums in the descendants registry
+                !ancestorSym.data(ctx)->derivesFrom(ctx.state, core::Symbols::T_Enum())) {
                 todoCheckTrackedDescendantItems_.emplace_back(CheckTrackedDescendantItem{ancestorSym, klass.symbol});
             }
 
