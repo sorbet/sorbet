@@ -3495,12 +3495,10 @@ class ResolveTypeMembersAndFieldsWalk {
         arg.flags.isKeyword = true;
     }
 
-    // Normalizes a path for the `file` argument of `T::Descendants.register`, so that it matches the path that Sorbet
-    // shows in error messages, regardless of how the file was passed on the command line.
+    // The path that the `file` argument of `T::Descendants.register` must match: the path that Sorbet shows in error
+    // messages.
     static string_view trackedDescendantPath(const core::GlobalState &gs, string_view path) {
-        path = gs.getPrintablePath(path);
-        absl::ConsumePrefix(&path, "./");
-        return path;
+        return gs.getPrintablePath(path);
     }
 
     // Maps a tracked superclass and a package to the `T::Descendants.register` call that registers the superclass's

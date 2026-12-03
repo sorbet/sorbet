@@ -34,8 +34,7 @@ T::Descendants.register(
   }
 )
 
-# A leading `./` is ignored.
-T::Descendants.register(Root::B::Child, {Root::B::GrandChild => "./test/testdata/packager/track_descendants/b/b.rb"})
+T::Descendants.register(Root::B::Child, {Root::B::GrandChild => "test/testdata/packager/track_descendants/b/b.rb"})
 
 # The braces around the hash are optional.
 T::Descendants.register(
