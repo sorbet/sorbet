@@ -289,7 +289,7 @@ module T::Helpers
   sig {void}
   def sealed!; end
 
-  # Similar to sealed but allows for descendant class tracking across the whole codebase
+  # Allows for descendant class tracking across the whole codebase
   sig {void}
   def track_descendants!; end
 
