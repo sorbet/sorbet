@@ -1713,7 +1713,7 @@ private:
             bool updateLoc =
                 !isUnknown || (!symbol.data(ctx)->isDeclared() && symbol.data(ctx)->loc().file() == ctx.file);
             if (updateLoc) {
-                symbol.data(ctx)->addLoc(ctx, ctx.locAt(klass.declLoc));
+                symbol.data(ctx)->addLoc(ctx, ctx.locAt(klass.declLoc), klass.definesBehavior);
             }
 
             if (!isUnknown) {
@@ -1724,7 +1724,7 @@ private:
                 }
 
                 auto singletonClass = symbol.data(ctx)->singletonClass(ctx); // force singleton class into existence
-                singletonClass.data(ctx)->addLoc(ctx, ctx.locAt(klass.declLoc));
+                singletonClass.data(ctx)->addLoc(ctx, ctx.locAt(klass.declLoc), klass.definesBehavior);
                 auto attachedClassTM =
                     singletonClass.data(ctx)->findMember(ctx, core::Names::Constants::AttachedClass());
                 if (attachedClassTM.exists() && attachedClassTM.isTypeMember()) {
