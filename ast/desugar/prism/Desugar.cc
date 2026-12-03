@@ -163,7 +163,7 @@ private:
     // Desugars the `else` clause (or `elsif`) of a conditional. A missing one desugars to an `EmptyTree`.
     ast::ExpressionPtr desugarElse(pm_node_t *elseClause, core::LocOffsets nilLoc);
 
-    ast::ExpressionPtr desugarRegexpOptions(pm_location_t closingLoc);
+    ast::ExpressionPtr desugarRegexpOptions(pm_location_t closingLoc, core::LocOffsets fallbackLoc);
     ast::ExpressionPtr desugarRegexp(core::LocOffsets location, core::LocOffsets contentLoc, pm_string_t content,
                                      pm_location_t closingLoc);
 
@@ -2901,7 +2901,7 @@ ast::ExpressionPtr Desugarer::desugar(pm_node_t *node) {
         case PM_INTERPOLATED_REGULAR_EXPRESSION_NODE: { // A regular expression with interpolation, like `/a #{b} c/`
             auto interpolatedRegexNode = down_cast_nonnull<pm_interpolated_regular_expression_node>(node);
 
-            auto options = desugarRegexpOptions(interpolatedRegexNode->closing_loc);
+            auto options = desugarRegexpOptions(interpolatedRegexNode->closing_loc, location.copyEndWithZeroLength());
 
             // Desugar interpolated regexp to Regexp.new(pattern, options)
             auto pattern = desugarDString(location, interpolatedRegexNode->parts);
@@ -5332,8 +5332,10 @@ core::NameRef Desugarer::nextUniqueName(core::NameRef original) {
 }
 
 // Translate the options from a Regexp literal, if any. E.g. the `i` in `/foo/i`
-ast::ExpressionPtr Desugarer::desugarRegexpOptions(pm_location_t closingLoc) {
-    ENFORCE(closingLoc.start && closingLoc.end);
+ast::ExpressionPtr Desugarer::desugarRegexpOptions(pm_location_t closingLoc, core::LocOffsets fallbackLoc) {
+    if (closingLoc.start == nullptr || closingLoc.end == nullptr) {
+        return MK::Int(fallbackLoc, 0);
+    }
 
     auto prismLoc = closingLoc;
 
@@ -5385,7 +5387,7 @@ ast::ExpressionPtr Desugarer::desugarRegexp(core::LocOffsets location, core::Loc
     auto patternLoc = contentLoc.empty() ? location : contentLoc;
     auto pattern = MK::String(patternLoc, stringContent);
 
-    auto options = desugarRegexpOptions(closingLoc);
+    auto options = desugarRegexpOptions(closingLoc, location.copyEndWithZeroLength());
 
     auto cnst = MK::Constant(location, core::Symbols::Regexp());
 
