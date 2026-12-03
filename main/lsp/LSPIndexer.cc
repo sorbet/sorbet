@@ -119,12 +119,19 @@ LSPIndexer::computeTypecheckingPath(const vector<shared_ptr<core::File>> &change
         // Only relevant in `--sorbet-packages` mode. This prevents LSP editing features like autocomplete from
         // working in `__package.rb` since every edit causes a slow path.
         // Note: We don't use File::isPackage because we have not necessarily set the packager options on initialGS yet
-        if (this->config->opts.cacheSensitiveOptions.sorbetPackages && oldFile.hasPackageRbPath() &&
-            oldFile.sourceHash() != f->sourceHash()) {
-            logger.debug("Taking slow path because {} is a package file", f->path());
-            prodCategoryCounterInc("lsp.slow_path_reason", "package_file");
-            timeit.setTag("path_chosen", "slow");
-            return result;
+        if (this->config->opts.cacheSensitiveOptions.sorbetPackages) {
+            if (oldFile.hasPackageRbPath() && oldFile.sourceHash() != f->sourceHash()) {
+                logger.debug("Taking slow path because {} is a package file", f->path());
+                prodCategoryCounterInc("lsp.slow_path_reason", "package_file");
+                timeit.setTag("path_chosen", "slow");
+                return result;
+            }
+            if (oldFile.hasDescendantsRegistryPath(*gs) && oldFile.sourceHash() != f->sourceHash()) {
+                logger.debug("Taking slow path because {} is a descendants registry file", f->path());
+                prodCategoryCounterInc("lsp.slow_path_reason", "descendants_registry_file");
+                timeit.setTag("path_chosen", "slow");
+                return result;
+            }
         }
         ENFORCE(oldFile.getFileHash() != nullptr);
         ENFORCE(f->getFileHash() != nullptr);
@@ -279,12 +286,14 @@ void LSPIndexer::transferInitializeState(InitializedTask &task) {
     // `core::FileRef` values between the two.
     auto enableGenPackagesAllowRelaxingTestVisibility = false;
     auto typecheckerGS = std::exchange(
-        this->gs, this->gs->copyForLSPTypechecker(
-                      this->config->opts.cacheSensitiveOptions.sorbetPackages,
-                      this->config->opts.extraPackageFilesDirectorySlashPrefixes,
-                      this->config->opts.allowRelaxedPackagerChecksFor, this->config->opts.updateVisibilityFor,
-                      this->config->opts.packagerLayers, this->config->opts.sorbetPackagesHint,
-                      core::packages::GenPackagesMode::Disabled, enableGenPackagesAllowRelaxingTestVisibility));
+        this->gs,
+        this->gs->copyForLSPTypechecker(
+            this->config->opts.cacheSensitiveOptions.sorbetPackages,
+            this->config->opts.extraPackageFilesDirectorySlashPrefixes,
+            this->config->opts.allowRelaxedPackagerChecksFor, this->config->opts.updateVisibilityFor,
+            this->config->opts.packagerLayers, this->config->opts.sorbetPackagesHint,
+            this->config->opts.descendantsRegistryFilename, this->config->opts.descendantsRegistryIgnoreTrackingInTests,
+            core::packages::GenPackagesMode::Disabled, enableGenPackagesAllowRelaxingTestVisibility));
 
     task.setGlobalState(std::move(typecheckerGS));
     task.setSessionCache(std::move(this->sessionCache));
