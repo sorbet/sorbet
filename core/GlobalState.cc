@@ -168,12 +168,9 @@ ParentLinearizationInformation computeClassLinearization(core::GlobalState &gs, 
     ENFORCE_NO_TIMER(ofClass.exists());
     auto data = ofClass.data(gs);
     if (!data->flags.isLinearizationComputed) {
-        // We should not virally track subclasses of T::Enums in the descendants registry.
-        bool isEnum = data->superClass().exists() && data->superClass() == core::Symbols::T_Enum();
-
         if (data->superClass().exists()) {
             computeClassLinearization(gs, data->superClass());
-            if (!isEnum && !data->flags.isTrackedSuperclass && data->superClass().data(gs)->flags.isTrackedSuperclass) {
+            if (!data->flags.isTrackedSuperclass && data->superClass().data(gs)->flags.isTrackedSuperclass) {
                 data->flags.isTrackedSuperclass = true;
             }
         }
@@ -196,7 +193,7 @@ ParentLinearizationInformation computeClassLinearization(core::GlobalState &gs, 
                 continue;
             }
             ParentLinearizationInformation mixinLinearization = computeClassLinearization(gs, mixin);
-            if (!isEnum && !data->flags.isTrackedSuperclass && mixin.data(gs)->flags.isTrackedSuperclass) {
+            if (!data->flags.isTrackedSuperclass && mixin.data(gs)->flags.isTrackedSuperclass) {
                 data->flags.isTrackedSuperclass = true;
             }
 
