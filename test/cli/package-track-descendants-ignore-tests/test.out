@@ -18,7 +18,7 @@ b/unregistered.rb:4: `B::Unregistered` is a descendant of tracked class or modul
   Note:
     add `B::Unregistered => "b/unregistered.rb"` to T::Descendants.register(A::Parent, ...) in `__descendants.rbi` in this package
 
-b/test/tracked_in_test.rb:6: `track_descendants!` can't be used in test files https://srb.help/4035
+b/test/tracked_in_test.rb:6: `track_descendants!` can't be used in test packages https://srb.help/4035
      6 |  track_descendants!
           ^^^^^^^^^^^^^^^^^^
 Errors: 2

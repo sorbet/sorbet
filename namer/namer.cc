@@ -1851,9 +1851,9 @@ private:
                     break;
                 }
                 if (ctx.state.packageDB().descendantsRegistryIgnoreTrackingInTests() &&
-                    ctx.file.data(ctx).isTestPath()) {
+                    ctx.state.packageDB().getPackageForSourceFile(ctx.state, ctx.file)->testPackage()) {
                     if (auto e = ctx.beginError(mod.loc, core::errors::Namer::TrackDescendantsInTest)) {
-                        e.setHeader("`{}` can't be used in test files", "track_descendants!");
+                        e.setHeader("`{}` can't be used in test packages", "track_descendants!");
                     }
                     break;
                 }

@@ -1494,7 +1494,7 @@ To control which packages may import your package at all, rather than which of i
 
 > This error is specific to Stripe's custom `--sorbet-packages` mode. If you are at Stripe, please see [go/modularity](http://go/modularity) for more.
 
-With `--descendants-registry-ignore-tracking-in-tests`, descendants defined in test files (files in a `/test/` directory) don't need to be registered with `T::Descendants.register` (see [5087](#5087)). Because test descendants aren't tracked, `track_descendants!` can't be used in test files either: the class or module it's called in won't be tracked.
+With `--descendants-registry-ignore-tracking-in-tests`, descendants defined in test packages (packages marked `test!`) don't need to be registered with `T::Descendants.register` (see [5087](#5087)). Because test descendants aren't tracked, `track_descendants!` can't be used in test packages either: the class or module it's called in won't be tracked.
 
 ```ruby
 # -- b/test/helper.rb --

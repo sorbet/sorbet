@@ -4319,7 +4319,7 @@ public:
 
                     const auto subclassLoc = subclass.data(gs)->loc();
                     if (gs.packageDB().descendantsRegistryIgnoreTrackingInTests() &&
-                        subclassLoc.file().data(gs).isTestPath()) {
+                        gs.packageDB().getPackageForSourceFile(gs, subclassLoc.file())->testPackage()) {
                         continue;
                     }
 
