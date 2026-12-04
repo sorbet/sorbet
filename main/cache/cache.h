@@ -51,6 +51,11 @@ class SessionCache {
     SessionCache() = delete;
     explicit SessionCache(std::string path);
 
+    // WARNING: Only use moveCache=true when consuming the session, as commitAndConsume does. Commit all writes,
+    // close all session and shared-cache handles in this process, and ensure exclusive ownership of the session.
+    // Destroy the session afterward, even if publication fails or is skipped.
+    void commit(::spdlog::logger &logger, const options::Options &opts, bool moveCache) const;
+
 public:
     static const std::string_view SESSION_DIR_PREFIX;
 
@@ -81,7 +86,12 @@ public:
     // Attempts a nonblocking exclusive lock on the shared cache before replacement.
     // Does nothing if caching is disabled or the session cache is gone. Skips publication if lock acquisition fails,
     // incrementing cache.publish_failed. Throws on other failures.
-    void commit(::spdlog::logger &logger, const options::Options &opts) const;
+    void commitCopy(::spdlog::logger &logger, const options::Options &opts) const;
+
+    // Move the committed session database over the shared cache, consuming and cleaning up the session even if
+    // publication is skipped. Accepts nullptr. The same handle and locking requirements as the copy variant apply.
+    static void commitAndConsume(std::unique_ptr<SessionCache> sessionCache, ::spdlog::logger &logger,
+                                 const options::Options &opts);
 };
 
 } // namespace sorbet::realmain::cache

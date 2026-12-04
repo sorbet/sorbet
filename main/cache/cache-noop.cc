@@ -37,6 +37,9 @@ unique_ptr<OwnedKeyValueStore> SessionCache::open(shared_ptr<::spdlog::logger> l
     return nullptr;
 }
 
-void SessionCache::commit(spdlog::logger &logger, const options::Options &opts) const {}
+void SessionCache::commitCopy(spdlog::logger &logger, const options::Options &opts) const {}
+
+void SessionCache::commitAndConsume(unique_ptr<SessionCache> sessionCache, spdlog::logger &logger,
+                                    const options::Options &opts) {}
 
 } // namespace sorbet::realmain::cache
