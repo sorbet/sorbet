@@ -166,12 +166,7 @@ pm_node_t *Factory::Nil(core::LocOffsets loc) const {
 
 pm_constant_id_t Factory::addConstantToPool(string_view name) const {
     pm_parser_t *prismParser = parser.getRawParserPointer();
-    size_t nameLen = name.size();
-    PrismUniquePtr<uint8_t> stable{this->calloc<uint8_t>(nameLen), prismFree};
-
-    memcpy(stable.get(), name.data(), nameLen);
-    pm_constant_id_t id = pm_constant_pool_insert_owned(&prismParser->constant_pool, stable.release(), nameLen);
-    return id;
+    return pm_parser_constant_insert(prismParser, reinterpret_cast<const uint8_t *>(name.data()), name.size());
 }
 
 pm_call_node_t *Factory::createCallNode(pm_node_t *receiver, pm_constant_id_t methodId, pm_node_t *arguments,
