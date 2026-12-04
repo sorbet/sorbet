@@ -4,6 +4,11 @@
 #include "parser/prism/Parser.h"
 #include <array>
 
+extern "C" {
+#include "prism/internal/arena.h"
+#include "prism/internal/parser.h"
+}
+
 namespace sorbet::parser::Prism {
 
 using namespace std;
@@ -569,24 +574,7 @@ pm_node_t *Factory::StatementsNode(core::LocOffsets loc, absl::Span<pm_node_t *>
 }
 
 void *Factory::malloc(size_t size) const {
-    void *p = ::xmalloc(size); // see Prism's `include/prism/defines.h`
-    if (!p) {
-        throw std::bad_alloc{};
-    };
-    return p;
-}
-
-void *Factory::realloc(void *ptr, size_t size) const {
-    void *p = ::xrealloc(ptr, size); // see Prism's `include/prism/defines.h`
-    if (!p) {
-        throw std::bad_alloc{};
-    };
-    return p;
-}
-
-void Factory::free(void *ptr) const { // see Prism's `include/prism/defines.h`
-    ENFORCE(ptr);
-    ::xfree(ptr);
+    return pm_arena_alloc(parser.arena, size, alignof(max_align_t));
 }
 
 pm_node_list_t Factory::emptyNodeList() const {
@@ -602,7 +590,7 @@ pm_node_list_t Factory::nodeListWithCapacity(size_t capacity) const {
 }
 
 void Factory::appendNode(pm_node_list_t &list, pm_node_t *node) const {
-    pm_node_list_append(&list, node);
+    pm_node_list_append(parser.arena, &list, node);
 }
 
 } // namespace sorbet::parser::Prism

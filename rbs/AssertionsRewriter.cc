@@ -591,8 +591,6 @@ void AssertionsRewriter::rewriteNodesAsArray(pm_node_t *node, pm_node_list_t &no
             arr = rewriteNode(arr);
 
             // Replace nodes list with single array element
-            prism.free(nodes.nodes);
-
             pm_node_t **buffer = prism.calloc<pm_node_t *>(1);
             buffer[0] = arr;
             nodes = (pm_node_list){.size = 1, .capacity = 1, .nodes = buffer};
