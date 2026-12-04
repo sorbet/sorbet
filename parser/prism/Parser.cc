@@ -70,30 +70,22 @@ pm_location_t Parser::convertLocOffsets(core::LocOffsets loc) const {
 
 vector<ParseError> Parser::collectErrors() {
     vector<ParseError> parseErrors{};
-    parseErrors.reserve(parser.error_list.size);
+    parseErrors.reserve(pm_parser_errors_size(parser));
 
-    auto errorList = parser.error_list;
-
-    for (auto *node = errorList.head; node != nullptr; node = node->next) {
-        auto *error = reinterpret_cast<pm_diagnostic_t *>(node);
-        auto level = static_cast<pm_error_level_t>(error->level);
-
-        parseErrors.emplace_back(error->diag_id, string(error->message), error->location, level);
+    for (auto *error = pm_parser_errors_first(parser); error != nullptr; error = pm_diagnostic_next(error)) {
+        parseErrors.emplace_back(error->diag_id, pm_diagnostic_message(error), pm_diagnostic_location(error),
+                                 pm_diagnostic_error_level(error));
     }
 
     return parseErrors;
 }
 
 vector<core::LocOffsets> Parser::collectCommentLocations() {
-    auto commentList = parser.comment_list;
     vector<core::LocOffsets> commentLocations{};
-    commentLocations.reserve(parser.comment_list.size);
+    commentLocations.reserve(pm_parser_comments_size(parser));
 
-    for (auto *node = commentList.head; node != nullptr; node = node->next) {
-        auto *comment = reinterpret_cast<pm_comment_t *>(node);
-        ENFORCE(comment != nullptr);
-
-        core::LocOffsets location = translateLocation(comment->location);
+    for (auto *comment = pm_parser_comments_first(parser); comment != nullptr; comment = pm_comment_next(comment)) {
+        core::LocOffsets location = translateLocation(pm_comment_location(comment));
 
         commentLocations.push_back(location);
     }

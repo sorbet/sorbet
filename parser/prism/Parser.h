@@ -7,6 +7,7 @@
 
 extern "C" {
 #include "prism.h"
+#include "prism/internal/diagnostic.h"
 }
 
 #include "core/LocOffsets.h"
@@ -20,8 +21,8 @@ class ParseResult;
 
 class ParseError {
 public:
-    ParseError(pm_diagnostic_id_t id, const std::string &message, pm_location_t location, pm_error_level_t level)
-        : id(id), message(message), location(location), level(level) {}
+    ParseError(pm_diagnostic_id_t id, std::string message, pm_location_t location, pm_error_level_t level)
+        : id(id), message(std::move(message)), location(location), level(level) {}
 
     pm_diagnostic_id_t id;
     std::string message;
