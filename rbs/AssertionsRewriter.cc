@@ -281,7 +281,7 @@ pm_node_t *deepCopyGenericTypeNode(parser::Prism::Parser &parser, pm_node_t *nod
         default:
             unreachable("deepCopyGenericTypeNode: unhandled node type {} - this node type appears in generic type "
                         "instantiations but is not yet supported",
-                        PM_NODE_TYPE(node));
+                        static_cast<int>(PM_NODE_TYPE(node)));
     }
 }
 

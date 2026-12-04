@@ -191,7 +191,7 @@ pm_node_t *Factory::SymbolFromConstant(core::LocOffsets nameLoc, pm_constant_id_
 
     *symbolNode = (pm_symbol_node_t){.base = initializeBaseNode(PM_SYMBOL_NODE, location),
                                      .opening_loc = location,
-                                     .value_loc = location,
+                                     .content_loc = location,
                                      .closing_loc = location,
                                      .unescaped = unescapedString};
 

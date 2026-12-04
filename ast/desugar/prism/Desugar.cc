@@ -3066,6 +3066,9 @@ ast::ExpressionPtr Desugarer::desugar(pm_node_t *node) {
             unreachable("PM_NO_KEYWORDS_PARAMETER_NODE is handled separately in `PM_HASH_PATTERN_NODE` and "
                         "`PM_PARAMETERS_NODE`.");
         }
+        case PM_NO_BLOCK_PARAMETER_NODE: {
+            unreachable("PM_NO_BLOCK_PARAMETER_NODE requires Ruby 4.1 syntax, but Sorbet parses Ruby 3.4 syntax.");
+        }
         case PM_NUMBERED_PARAMETERS_NODE: { // An invisible node that models the numbered parameters in a block
             // ... for a block like `proc { _1 + _2 }`, which has no explicitly declared parameters.
             unreachable("PM_NUMBERED_PARAMETERS_NODE is handled separately in `translateNumberedParametersNode()`.");
@@ -3504,7 +3507,7 @@ ast::ExpressionPtr Desugarer::desugar(pm_node_t *node) {
         case PM_SCOPE_NODE: // An internal node type only created by the MRI's Ruby compiler, and not Prism itself.
             unreachable("Prism's parser never produces `PM_SCOPE_NODE` nodes.");
 
-        case PM_MISSING_NODE: {
+        case PM_ERROR_RECOVERY_NODE: {
             return MK::Constant(location, core::Symbols::ErrorNode());
         }
     }
@@ -3730,8 +3733,8 @@ ast::ExpressionPtr Desugarer::desugarPattern(pm_node_t *node) {
                 desugarPattern(prismNode);
             }
 
-            if (isa_node_nullable<pm_splat_node>(prismTrailingSplat)) {
-                desugarPattern(prismTrailingSplat);
+            if (prismTrailingSplat != nullptr) {
+                desugarPattern(up_cast(prismTrailingSplat));
             }
 
             // FindPattern is a structural pattern with no simple desugared expression
@@ -3858,7 +3861,7 @@ ast::ExpressionPtr Desugarer::desugarPattern(pm_node_t *node) {
                 // If it uses quoted syntax, the full symbol is included, with the colon and quotes:
                 //     x in { "key": value }
                 //            ^^^^^^
-                location = translateLoc(symNode->value_loc);
+                location = translateLoc(symNode->content_loc);
             } else {
                 // If it uses short-hand syntax, the content is included, without the colon:
                 //     x in {  key: value }
@@ -4003,7 +4006,10 @@ Desugarer::desugarParametersNode(pm_parameters_node *paramsNode, core::LocOffset
     if (hasForwardingParameter) {
         // Skip invalid block parameter when there is a forwarding parameter, like `def foo(&, ...)`
         enclosingBlockParamName = core::Names::fwdBlock();
-    } else if (auto *prismBlockParam = paramsNode->block) {
+    } else if (auto *prismBlockParamNode = paramsNode->block) {
+        ENFORCE(!isa_node<pm_no_block_parameter_node_t>(prismBlockParamNode),
+                "PM_NO_BLOCK_PARAMETER_NODE requires Ruby 4.1 syntax, but Sorbet parses Ruby 3.4 syntax.");
+        auto *prismBlockParam = down_cast_nonnull<pm_block_parameter_node_t>(prismBlockParamNode);
         auto blockParamLoc = translateLoc(prismBlockParam->base.location);
 
         if (auto prismName = prismBlockParam->name; prismName != PM_CONSTANT_ID_UNSET) {
@@ -4280,7 +4286,7 @@ ast::ExpressionPtr Desugarer::desugarLiteralBlock(pm_node *blockBodyNode, pm_nod
 
             default: {
                 unreachable("Found a {} block parameter type, which is not implemented yet ",
-                            pm_node_type_to_str(PM_NODE_TYPE(blockParameters)));
+                            pm_node_type(PM_NODE_TYPE(blockParameters)));
             }
         }
     }
