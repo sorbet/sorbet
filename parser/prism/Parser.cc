@@ -37,14 +37,20 @@ pm_parser_t *Parser::getRawParserPointer() {
 }
 
 core::LocOffsets Parser::translateLocation(pm_location_t location) const {
-    return translateLocation(location.start, location.end);
+    return core::LocOffsets{location.start, location.start + location.length};
 }
 
 core::LocOffsets Parser::translateLocation(const uint8_t *start, const uint8_t *end) const {
-    uint32_t startPos = static_cast<uint32_t>(start - parser.start);
-    uint32_t endPos = static_cast<uint32_t>(end - parser.start);
+    auto sourceStart = pm_parser_start(parser);
+    uint32_t startPos = static_cast<uint32_t>(start - sourceStart);
+    uint32_t endPos = static_cast<uint32_t>(end - sourceStart);
 
     return core::LocOffsets{startPos, endPos};
+}
+
+string_view Parser::source() const {
+    auto start = pm_parser_start(parser);
+    return cast_prism_string(start, pm_parser_end(parser) - start);
 }
 
 string_view Parser::resolveConstant(pm_constant_id_t constantId) const {
@@ -61,11 +67,11 @@ string_view Parser::extractString(pm_string_t *string) const {
 }
 
 pm_location_t Parser::getZeroWidthLocation() const {
-    return {.start = parser.start, .end = parser.start};
+    return {.start = 0, .length = 0};
 }
 
 pm_location_t Parser::convertLocOffsets(core::LocOffsets loc) const {
-    return {.start = parser.start + loc.beginPos(), .end = parser.start + loc.endPos()};
+    return {.start = loc.beginPos(), .length = loc.endPos() - loc.beginPos()};
 }
 
 vector<ParseError> Parser::collectErrors() {

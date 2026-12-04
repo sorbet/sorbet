@@ -172,7 +172,7 @@ pm_call_node_t *Factory::createCallNode(pm_node_t *receiver, pm_constant_id_t me
                              .opening_loc = tinyLoc,
                              .arguments = down_cast_nonnull<pm_arguments_node_t>(arguments),
                              .closing_loc = tinyLoc,
-                             .equal_loc = {.start = nullptr, .end = nullptr},
+                             .equal_loc = {.start = 0, .length = 0},
                              .block = block};
 
     return call;
@@ -242,8 +242,8 @@ pm_node_t *Factory::Hash(core::LocOffsets loc, absl::Span<pm_node_t *> pairs) co
     pm_node_list_t elements = copyNodesToList(pairs);
 
     pm_location_t baseLoc = parser.convertLocOffsets(loc);
-    pm_location_t openingLoc = {.start = nullptr, .end = nullptr};
-    pm_location_t closingLoc = {.start = nullptr, .end = nullptr};
+    pm_location_t openingLoc = {.start = 0, .length = 0};
+    pm_location_t closingLoc = {.start = 0, .length = 0};
 
     *hashNode = (pm_hash_node_t){.base = initializeBaseNode(PM_HASH_NODE, baseLoc),
                                  .opening_loc = openingLoc,

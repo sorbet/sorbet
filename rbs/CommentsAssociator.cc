@@ -642,7 +642,7 @@ void CommentsAssociator::walkNode(pm_node_t *node) {
 
             // PM_BEGIN_NODE represents both implicit begins (parenthesized expressions) and explicit begins
             // (begin...end blocks)
-            bool isExplicitBegin = begin->begin_keyword_loc.start != begin->begin_keyword_loc.end;
+            bool isExplicitBegin = begin->begin_keyword_loc.length != 0;
 
             if (isExplicitBegin) {
                 // Explicit begin...end block

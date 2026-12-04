@@ -220,7 +220,7 @@ optional<core::AutocorrectSuggestion> autocorrectAbstractBody(core::MutableConte
         corrected = "super";
     } else {
         auto *def = down_cast_nonnull<pm_def_node_t>(method);
-        if (def->end_keyword_loc.start == nullptr || def->end_keyword_loc.start == def->end_keyword_loc.end) {
+        if (def->end_keyword_loc.length == 0) {
             return nullopt;
         }
         auto methodLoc = prismParser->translateLocation(method->location);
@@ -232,10 +232,10 @@ optional<core::AutocorrectSuggestion> autocorrectAbstractBody(core::MutableConte
 
         if (lineStart == lineEnd) {
             auto methodName = prismParser->resolveConstant(def->name);
-            if ((def->parameters == nullptr || def->rparen_loc.start != nullptr) &&
+            if ((def->parameters == nullptr || def->rparen_loc.length != 0) &&
                 !ctx.state.enterNameUTF8(methodName).isSetter(ctx.state)) {
                 auto headerLoc =
-                    prismParser->translateLocation(def->rparen_loc.start != nullptr ? def->rparen_loc : def->name_loc);
+                    prismParser->translateLocation(def->rparen_loc.length != 0 ? def->rparen_loc : def->name_loc);
                 editLoc = core::LocOffsets{headerLoc.endPos(), methodLoc.endPos()};
                 corrected = " = super";
             } else {
