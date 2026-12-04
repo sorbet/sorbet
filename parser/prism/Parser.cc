@@ -177,10 +177,10 @@ bool Parser::isAttrAccessorCall(pm_node_t *node) const {
 }
 
 string Parser::prettyPrint(pm_node_t *node) const {
-    pm_buffer_t buffer{};
-    pm_prettyprint(&buffer, const_cast<pm_parser_t *>(&parser), node);
-    string result(buffer.value, buffer.length);
-    pm_buffer_free(&buffer);
+    pm_buffer_t *buffer = pm_buffer_new();
+    pm_prettyprint(buffer, parser, node);
+    string result(pm_buffer_value(buffer), pm_buffer_length(buffer));
+    pm_buffer_free(buffer);
     return result;
 }
 }; // namespace sorbet::parser::Prism
