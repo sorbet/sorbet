@@ -33,7 +33,7 @@ Prism::ParseResult Parser::run(core::MutableContext ctx, bool preserveConcreteSy
 }
 
 pm_parser_t *Parser::getRawParserPointer() {
-    return &parser;
+    return parser;
 }
 
 core::LocOffsets Parser::translateLocation(pm_location_t location) const {
@@ -190,9 +190,5 @@ string Parser::prettyPrint(pm_node_t *node) const {
     string result(buffer.value, buffer.length);
     pm_buffer_free(&buffer);
     return result;
-}
-
-void Parser::destroyNode(pm_node_t *node) {
-    pm_node_destroy(&parser, node);
 }
 }; // namespace sorbet::parser::Prism

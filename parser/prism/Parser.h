@@ -33,8 +33,9 @@ class Parser final {
     // The version of Ruby syntax that we're parsing with Prism. This determines what syntax is supported or not.
     static constexpr std::string_view ParsedRubyVersion = "3.4.0";
 
-    pm_parser_t parser;
-    pm_options_t options;
+    pm_arena_t *arena;
+    pm_parser_t *parser;
+    pm_options_t *options;
 
     // Tracks Prism constant nodes (by their `node_id`) that have already been resolved to a known Sorbet symbol.
     // The desugarer can directly emit resolved `ast::ConstantLit` nodes for these, instead of the usual
@@ -45,16 +46,16 @@ class Parser final {
     friend class Factory;
 
 public:
-    Parser(std::string_view sourceCode) : parser{}, options{} {
-        pm_options_line_set(&options, 1);
-        pm_options_version_set(&options, ParsedRubyVersion.data(), ParsedRubyVersion.size());
+    Parser(std::string_view sourceCode) : arena(pm_arena_new()), parser(nullptr), options(pm_options_new()) {
+        pm_options_version_set(options, ParsedRubyVersion.data(), ParsedRubyVersion.size());
 
-        pm_parser_init(&parser, reinterpret_cast<const uint8_t *>(sourceCode.data()), sourceCode.size(), &options);
+        parser = pm_parser_new(arena, reinterpret_cast<const uint8_t *>(sourceCode.data()), sourceCode.size(), options);
     }
 
     ~Parser() {
-        pm_parser_free(&parser);
-        pm_options_free(&options);
+        pm_parser_free(parser);
+        pm_options_free(options);
+        pm_arena_free(arena);
     }
 
     Parser(const Parser &) = delete;
@@ -78,8 +79,6 @@ public:
     bool isSafeNavigationCall(pm_node_t *node) const;
     bool isMethodDefModifierCall(pm_node_t *node, const core::GlobalState &gs) const;
     bool isAttrAccessorCall(pm_node_t *node) const;
-
-    void destroyNode(pm_node_t *node);
 
     // Record that `node` should resolve to `symbol`. Returns the same node pointer, for convenience.
     pm_node_t *markResolved(pm_node_t *node, core::SymbolRef symbol) {
@@ -116,11 +115,7 @@ public:
     ParseResult(std::unique_ptr<Parser> parser, pm_node_t *node, std::vector<core::LocOffsets> commentLocations)
         : parser{std::move(parser)}, node{node}, commentLocations{std::move(commentLocations)} {}
 
-    ~ParseResult() {
-        if (node != nullptr && parser != nullptr) {
-            parser->destroyNode(node);
-        }
-    }
+    ~ParseResult() = default;
 
     ParseResult(ParseResult &&other) noexcept
         : parser{std::move(other.parser)}, node{other.node}, commentLocations{std::move(other.commentLocations)} {

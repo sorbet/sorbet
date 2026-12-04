@@ -291,7 +291,6 @@ void ensureAbstractMethodCallsSuper(core::MutableContext ctx, pm_node_t *node, p
 
     // The RBS error above fully diagnoses invalid bodies, so hide every abstract body from later resolver checks.
     if (def->body != nullptr) {
-        prismParser->destroyNode(def->body);
         def->body = nullptr;
     }
 }
@@ -535,9 +534,6 @@ pm_node_t *SigsRewriter::rewriteBody(pm_node_t *node) {
             // Add the rewritten statement
             prism.appendNode(statements->body, stmt);
         }
-
-        // Free the old list structure (not the nodes themselves, as they were moved)
-        free(oldStmts.nodes);
 
         return node;
     }
