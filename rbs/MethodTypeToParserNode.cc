@@ -342,7 +342,7 @@ vector<pm_node_t *> getMethodParams(pm_def_node_t *def) {
     }
 
     if (params->block) {
-        result.push_back(up_cast(params->block));
+        result.push_back(params->block);
     }
 
     return result;

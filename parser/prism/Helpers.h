@@ -12,12 +12,6 @@ extern "C" {
 #include "ast/ast.h"
 #include "parser/Node.h"
 
-template <> struct fmt::formatter<pm_node_type> : formatter<const char *> {
-    auto format(pm_node_type type, format_context &ctx) const {
-        return formatter<const char *>::format(pm_node_type_to_str(type), ctx);
-    }
-};
-
 namespace sorbet::parser::Prism {
 
 // This templated `PrismNodeTypeHelper` type and its specializations work as a lookup-table that associates
@@ -80,6 +74,7 @@ DEF_TYPE_HELPER(pm_else_node_t,                            PM_ELSE_NODE);
 DEF_TYPE_HELPER(pm_embedded_statements_node_t,             PM_EMBEDDED_STATEMENTS_NODE);
 DEF_TYPE_HELPER(pm_embedded_variable_node_t,               PM_EMBEDDED_VARIABLE_NODE);
 DEF_TYPE_HELPER(pm_ensure_node_t,                          PM_ENSURE_NODE);
+DEF_TYPE_HELPER(pm_error_recovery_node_t,                  PM_ERROR_RECOVERY_NODE);
 DEF_TYPE_HELPER(pm_false_node_t,                           PM_FALSE_NODE);
 DEF_TYPE_HELPER(pm_find_pattern_node_t,                    PM_FIND_PATTERN_NODE);
 DEF_TYPE_HELPER(pm_flip_flop_node_t,                       PM_FLIP_FLOP_NODE);
@@ -132,12 +127,12 @@ DEF_TYPE_HELPER(pm_match_last_line_node_t,                 PM_MATCH_LAST_LINE_NO
 DEF_TYPE_HELPER(pm_match_predicate_node_t,                 PM_MATCH_PREDICATE_NODE);
 DEF_TYPE_HELPER(pm_match_required_node_t,                  PM_MATCH_REQUIRED_NODE);
 DEF_TYPE_HELPER(pm_match_write_node_t,                     PM_MATCH_WRITE_NODE);
-DEF_TYPE_HELPER(pm_missing_node_t,                         PM_MISSING_NODE);
 DEF_TYPE_HELPER(pm_module_node_t,                          PM_MODULE_NODE);
 DEF_TYPE_HELPER(pm_multi_target_node_t,                    PM_MULTI_TARGET_NODE);
 DEF_TYPE_HELPER(pm_multi_write_node_t,                     PM_MULTI_WRITE_NODE);
 DEF_TYPE_HELPER(pm_next_node_t,                            PM_NEXT_NODE);
 DEF_TYPE_HELPER(pm_nil_node_t,                             PM_NIL_NODE);
+DEF_TYPE_HELPER(pm_no_block_parameter_node_t,              PM_NO_BLOCK_PARAMETER_NODE);
 DEF_TYPE_HELPER(pm_no_keywords_parameter_node_t,           PM_NO_KEYWORDS_PARAMETER_NODE);
 DEF_TYPE_HELPER(pm_numbered_parameters_node_t,             PM_NUMBERED_PARAMETERS_NODE);
 DEF_TYPE_HELPER(pm_numbered_reference_read_node_t,         PM_NUMBERED_REFERENCE_READ_NODE);
@@ -226,8 +221,9 @@ template <typename PrismNode> PrismNode *down_cast(pm_node_t *anyNode) {
 template <typename PrismNode> PrismNode *down_cast_nonnull(pm_node_t *anyNode) {
     ENFORCE(anyNode == nullptr || isa_node<PrismNode>(anyNode),
             "Failed to cast a Prism AST Node. Expected {} (#{}), but got {} (#{}).",
-            pm_node_type_to_str(PrismNodeTypeHelper<PrismNode>::TypeID), PrismNodeTypeHelper<PrismNode>::TypeID,
-            pm_node_type_to_str(PM_NODE_TYPE(anyNode)), PM_NODE_TYPE(anyNode));
+            pm_node_type(PrismNodeTypeHelper<PrismNode>::TypeID),
+            static_cast<int>(PrismNodeTypeHelper<PrismNode>::TypeID), pm_node_type(PM_NODE_TYPE(anyNode)),
+            static_cast<int>(PM_NODE_TYPE(anyNode)));
     return reinterpret_cast<PrismNode *>(anyNode);
 }
 
@@ -270,9 +266,9 @@ template <typename Visitor> void walkPrismAST(const pm_node_t *node, Visitor &&v
                   "Visitor must be callable with (const pm_node_t *) and return bool");
 
     // Non-capturing lambda that can convert to function pointer for the `callback` pointer
-    auto callback = [](const pm_node_t *node, void *data) -> bool {
+    auto callback = [](const pm_node_t *node, void *data) -> pm_visit_result_t {
         auto visitor = *static_cast<Visitor *>(data);
-        return std::invoke(visitor, node);
+        return std::invoke(visitor, node) ? PM_VISIT_DESCEND : PM_VISIT_SKIP;
     };
 
     // Pass the visitor lambda as the opaque `data` pointer
