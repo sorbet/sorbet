@@ -7,6 +7,8 @@ extern "C" {
 #include "prism.h"
 }
 
+#define PM_CONSTANT_ID_UNSET ((pm_constant_id_t)0)
+
 #include "ast/ast.h"
 #include "parser/Node.h"
 

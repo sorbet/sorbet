@@ -6,10 +6,6 @@
 #include "rbs/TypeToParserNode.h"
 #include "rbs/rbs_method_common.h"
 
-extern "C" {
-#include "prism/util/pm_constant_pool.h"
-}
-
 using namespace std;
 using namespace sorbet::parser::Prism;
 

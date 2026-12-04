@@ -51,9 +51,9 @@ string_view Parser::resolveConstant(pm_constant_id_t constantId) const {
     ENFORCE(constantId != PM_CONSTANT_ID_UNSET,
             "resolveConstant called with PM_CONSTANT_ID_UNSET (anonymous parameter name). "
             "Caller must check for PM_CONSTANT_ID_UNSET before calling.");
-    pm_constant_t *constant = pm_constant_pool_id_to_constant(&parser.constant_pool, constantId);
+    const pm_constant_t *constant = pm_parser_constant(parser, constantId);
 
-    return cast_prism_string(constant->start, constant->length);
+    return cast_prism_string(pm_constant_start(constant), pm_constant_length(constant));
 }
 
 string_view Parser::extractString(pm_string_t *string) const {
