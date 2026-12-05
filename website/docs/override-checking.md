@@ -18,7 +18,7 @@ Use this table to track when annotations can be used, although the error message
 | ↓Parent \ Child → | no sig | `standard` | `override` | `abstract` |
 | ----------------- | :----: | :--------: | :--------: | :--------: |
 | no sig            |   ✅   |     ✅     |     ✅     |    ✅\*    |
-| `standard`        |   ✅   |     ✅     |     ❌     |    ✅\*    |
+| `standard`        |   ✅   |     ✅     |     ✅     |    ✅\*    |
 | `overridable`     |   ✅   |     ❌     |     ✅     |    ✅\*    |
 | `override`        |   ✅   |     ❌     |     ✅     |    ✅\*    |
 | `abstract`        |   ✅   |     ❌     |     ✅     |     ✅     |
