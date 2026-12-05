@@ -46,6 +46,7 @@ class Parser final {
 
 public:
     Parser(std::string_view sourceCode) : parser{}, options{} {
+        pm_options_line_set(&options, 1);
         pm_options_version_set(&options, ParsedRubyVersion.data(), ParsedRubyVersion.size());
 
         pm_parser_init(&parser, reinterpret_cast<const uint8_t *>(sourceCode.data()), sourceCode.size(), &options);

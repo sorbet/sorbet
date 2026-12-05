@@ -1,133 +1,133 @@
-@ ProgramNode (location: (2,0)-(7,3))
+@ ProgramNode (location: (3,0)-(8,3))
 +-- locals: []
 +-- statements:
-    @ StatementsNode (location: (2,0)-(7,3))
+    @ StatementsNode (location: (3,0)-(8,3))
     +-- body: (length: 3)
-        +-- @ CallNode (location: (2,0)-(2,13))
+        +-- @ CallNode (location: (3,0)-(3,13))
         |   +-- CallNodeFlags: ignore_visibility
         |   +-- receiver: nil
         |   +-- call_operator_loc: nil
         |   +-- name: :extend
-        |   +-- message_loc: (2,0)-(2,6) = "extend"
+        |   +-- message_loc: (3,0)-(3,6) = "extend"
         |   +-- opening_loc: nil
         |   +-- arguments:
-        |   |   @ ArgumentsNode (location: (2,7)-(2,13))
+        |   |   @ ArgumentsNode (location: (3,7)-(3,13))
         |   |   +-- ArgumentsNodeFlags: nil
         |   |   +-- arguments: (length: 1)
-        |   |       +-- @ ConstantPathNode (location: (2,7)-(2,13))
+        |   |       +-- @ ConstantPathNode (location: (3,7)-(3,13))
         |   |           +-- parent:
-        |   |           |   @ ConstantReadNode (location: (2,7)-(2,8))
+        |   |           |   @ ConstantReadNode (location: (3,7)-(3,8))
         |   |           |   +-- name: :T
         |   |           +-- name: :Sig
-        |   |           +-- delimiter_loc: (2,8)-(2,10) = "::"
-        |   |           +-- name_loc: (2,10)-(2,13) = "Sig"
+        |   |           +-- delimiter_loc: (3,8)-(3,10) = "::"
+        |   |           +-- name_loc: (3,10)-(3,13) = "Sig"
         |   +-- closing_loc: nil
         |   +-- equal_loc: nil
         |   +-- block: nil
-        +-- @ CallNode (location: (4,2)-(4,12))
+        +-- @ CallNode (location: (5,2)-(5,12))
         |   +-- CallNodeFlags: nil
         |   +-- receiver:
-        |   |   @ ConstantPathNode (location: (4,2)-(4,12))
+        |   |   @ ConstantPathNode (location: (5,2)-(5,12))
         |   |   +-- parent:
-        |   |   |   @ ConstantPathNode (location: (4,2)-(4,12))
+        |   |   |   @ ConstantPathNode (location: (5,2)-(5,12))
         |   |   |   +-- parent:
-        |   |   |   |   @ ConstantPathNode (location: (4,2)-(4,12))
+        |   |   |   |   @ ConstantPathNode (location: (5,2)-(5,12))
         |   |   |   |   +-- parent: nil
         |   |   |   |   +-- name: :T
-        |   |   |   |   +-- delimiter_loc: (4,2)-(4,12) = " -> String"
-        |   |   |   |   +-- name_loc: (4,2)-(4,12) = " -> String"
+        |   |   |   |   +-- delimiter_loc: (5,2)-(5,12) = " -> String"
+        |   |   |   |   +-- name_loc: (5,2)-(5,12) = " -> String"
         |   |   |   +-- name: :Sig
-        |   |   |   +-- delimiter_loc: (4,2)-(4,12) = " -> String"
-        |   |   |   +-- name_loc: (4,2)-(4,12) = " -> String"
+        |   |   |   +-- delimiter_loc: (5,2)-(5,12) = " -> String"
+        |   |   |   +-- name_loc: (5,2)-(5,12) = " -> String"
         |   |   +-- name: :WithoutRuntime
-        |   |   +-- delimiter_loc: (4,2)-(4,12) = " -> String"
-        |   |   +-- name_loc: (4,2)-(4,12) = " -> String"
-        |   +-- call_operator_loc: (4,2)-(4,2) = ""
+        |   |   +-- delimiter_loc: (5,2)-(5,12) = " -> String"
+        |   |   +-- name_loc: (5,2)-(5,12) = " -> String"
+        |   +-- call_operator_loc: (5,2)-(5,2) = ""
         |   +-- name: :sig
-        |   +-- message_loc: (4,2)-(4,2) = ""
-        |   +-- opening_loc: (4,2)-(4,2) = ""
+        |   +-- message_loc: (5,2)-(5,2) = ""
+        |   +-- opening_loc: (5,2)-(5,2) = ""
         |   +-- arguments: nil
-        |   +-- closing_loc: (4,2)-(4,2) = ""
+        |   +-- closing_loc: (5,2)-(5,2) = ""
         |   +-- equal_loc: nil
         |   +-- block:
-        |       @ BlockNode (location: (4,0)-(4,12))
+        |       @ BlockNode (location: (5,0)-(5,12))
         |       +-- locals: []
         |       +-- parameters: nil
         |       +-- body:
-        |       |   @ CallNode (location: (4,6)-(4,12))
+        |       |   @ CallNode (location: (5,6)-(5,12))
         |       |   +-- CallNodeFlags: nil
         |       |   +-- receiver:
-        |       |   |   @ SelfNode (location: (4,2)-(4,12))
-        |       |   +-- call_operator_loc: (4,6)-(4,6) = ""
+        |       |   |   @ SelfNode (location: (5,2)-(5,12))
+        |       |   +-- call_operator_loc: (5,6)-(5,6) = ""
         |       |   +-- name: :returns
-        |       |   +-- message_loc: (4,6)-(4,6) = ""
-        |       |   +-- opening_loc: (4,6)-(4,6) = ""
+        |       |   +-- message_loc: (5,6)-(5,6) = ""
+        |       |   +-- opening_loc: (5,6)-(5,6) = ""
         |       |   +-- arguments:
-        |       |   |   @ ArgumentsNode (location: (4,6)-(4,12))
+        |       |   |   @ ArgumentsNode (location: (5,6)-(5,12))
         |       |   |   +-- ArgumentsNodeFlags: nil
         |       |   |   +-- arguments: (length: 1)
-        |       |   |       +-- @ ConstantReadNode (location: (4,6)-(4,12))
+        |       |   |       +-- @ ConstantReadNode (location: (5,6)-(5,12))
         |       |   |           +-- name: :String
-        |       |   +-- closing_loc: (4,6)-(4,6) = ""
+        |       |   +-- closing_loc: (5,6)-(5,6) = ""
         |       |   +-- equal_loc: nil
         |       |   +-- block: nil
-        |       +-- opening_loc: (0,0)-(0,0) = ""
-        |       +-- closing_loc: (0,0)-(0,0) = ""
-        +-- @ DefNode (location: (5,0)-(7,3))
+        |       +-- opening_loc: (1,0)-(1,0) = ""
+        |       +-- closing_loc: (1,0)-(1,0) = ""
+        +-- @ DefNode (location: (6,0)-(8,3))
             +-- name: :foo
-            +-- name_loc: (5,4)-(5,7) = "foo"
+            +-- name_loc: (6,4)-(6,7) = "foo"
             +-- receiver: nil
             +-- parameters: nil
             +-- body:
-            |   @ StatementsNode (location: (6,2)-(6,16))
+            |   @ StatementsNode (location: (7,2)-(7,16))
             |   +-- body: (length: 1)
-            |       +-- @ LocalVariableWriteNode (location: (6,2)-(6,16))
+            |       +-- @ LocalVariableWriteNode (location: (7,2)-(7,16))
             |           +-- name: :x
             |           +-- depth: 0
-            |           +-- name_loc: (6,2)-(6,3) = "x"
+            |           +-- name_loc: (7,2)-(7,3) = "x"
             |           +-- value:
-            |           |   @ CallNode (location: (6,20)-(6,26))
+            |           |   @ CallNode (location: (7,20)-(7,26))
             |           |   +-- CallNodeFlags: nil
             |           |   +-- receiver:
-            |           |   |   @ ConstantPathNode (location: (6,20)-(6,26))
+            |           |   |   @ ConstantPathNode (location: (7,20)-(7,26))
             |           |   |   +-- parent: nil
             |           |   |   +-- name: :T
-            |           |   |   +-- delimiter_loc: (6,20)-(6,26) = "String"
-            |           |   |   +-- name_loc: (6,20)-(6,26) = "String"
-            |           |   +-- call_operator_loc: (6,20)-(6,20) = ""
+            |           |   |   +-- delimiter_loc: (7,20)-(7,26) = "String"
+            |           |   |   +-- name_loc: (7,20)-(7,26) = "String"
+            |           |   +-- call_operator_loc: (7,20)-(7,20) = ""
             |           |   +-- name: :let
-            |           |   +-- message_loc: (6,20)-(6,20) = ""
-            |           |   +-- opening_loc: (6,20)-(6,20) = ""
+            |           |   +-- message_loc: (7,20)-(7,20) = ""
+            |           |   +-- opening_loc: (7,20)-(7,20) = ""
             |           |   +-- arguments:
-            |           |   |   @ ArgumentsNode (location: (6,20)-(6,26))
+            |           |   |   @ ArgumentsNode (location: (7,20)-(7,26))
             |           |   |   +-- ArgumentsNodeFlags: nil
             |           |   |   +-- arguments: (length: 2)
-            |           |   |       +-- @ CallNode (location: (6,6)-(6,16))
+            |           |   |       +-- @ CallNode (location: (7,6)-(7,16))
             |           |   |       |   +-- CallNodeFlags: nil
             |           |   |       |   +-- receiver:
-            |           |   |       |   |   @ ConstantReadNode (location: (6,6)-(6,10))
+            |           |   |       |   |   @ ConstantReadNode (location: (7,6)-(7,10))
             |           |   |       |   |   +-- name: :ARGV
-            |           |   |       |   +-- call_operator_loc: (6,10)-(6,11) = "."
+            |           |   |       |   +-- call_operator_loc: (7,10)-(7,11) = "."
             |           |   |       |   +-- name: :first
-            |           |   |       |   +-- message_loc: (6,11)-(6,16) = "first"
+            |           |   |       |   +-- message_loc: (7,11)-(7,16) = "first"
             |           |   |       |   +-- opening_loc: nil
             |           |   |       |   +-- arguments: nil
             |           |   |       |   +-- closing_loc: nil
             |           |   |       |   +-- equal_loc: nil
             |           |   |       |   +-- block: nil
-            |           |   |       +-- @ ConstantReadNode (location: (6,20)-(6,26))
+            |           |   |       +-- @ ConstantReadNode (location: (7,20)-(7,26))
             |           |   |           +-- name: :String
-            |           |   +-- closing_loc: (6,20)-(6,20) = ""
+            |           |   +-- closing_loc: (7,20)-(7,20) = ""
             |           |   +-- equal_loc: nil
             |           |   +-- block: nil
-            |           +-- operator_loc: (6,4)-(6,5) = "="
+            |           +-- operator_loc: (7,4)-(7,5) = "="
             +-- locals: [:x]
-            +-- def_keyword_loc: (5,0)-(5,3) = "def"
+            +-- def_keyword_loc: (6,0)-(6,3) = "def"
             +-- operator_loc: nil
             +-- lparen_loc: nil
             +-- rparen_loc: nil
             +-- equal_loc: nil
-            +-- end_keyword_loc: (7,0)-(7,3) = "end"
+            +-- end_keyword_loc: (8,0)-(8,3) = "end"
 
 --------------------------------------------------------------------------
 --print=rbs-rewrite-tree must also include `--enable-experimental-rbs-comments`
