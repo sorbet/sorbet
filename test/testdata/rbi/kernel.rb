@@ -78,6 +78,26 @@ system(env, ['echo', 'echo'], out: :err)
 system(env, ['echo', 'echo'], 'hello')
 system(env, ['echo', 'echo'], 'hello', out: :err)
 
+spawn('echo')
+spawn('echo', err: File::NULL)
+spawn('echo', out: :err)
+spawn('echo', 'hello')
+spawn('echo', 'hello', err: File::NULL)
+spawn('echo', 'hello', out: :err)
+spawn(['echo', 'echo'])
+spawn(['echo', 'echo'], 'hello')
+spawn(['echo', 'echo'], out: :err)
+spawn(['echo', 'echo'], 'hello', out: :err)
+spawn(env, 'echo')
+spawn(env, 'echo', out: :err)
+spawn(env, ['echo', 'echo'])
+spawn(env, ['echo', 'echo'], out: :err)
+spawn(env, ['echo', 'echo'], 'hello')
+spawn(env, ['echo', 'echo'], 'hello', out: :err)
+Kernel.spawn('echo')
+T.reveal_type(spawn('echo')) # error: Revealed type: `Integer`
+spawn('echo', 'hello', 1) # error: Expected `String` but found `Integer(1)` for argument `args`
+
 # then
 obj = T.let("foo", String)
 # Object#then, with a block
