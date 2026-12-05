@@ -12,9 +12,9 @@ using namespace std;
 namespace sorbet::realmain::lsp {
 
 namespace {
-string readFile(const string &path, const FileSystem &fs) {
+core::FileSource readFile(const string &path, const FileSystem &fs) {
     try {
-        return fs.readFile(path);
+        return core::FileSource::read(fs, path);
     } catch (FileNotFoundException e) {
         // Act as if file is completely empty.
         // NOTE: It is not appropriate to throw an error here. Sorbet does not differentiate between Watchman
@@ -23,7 +23,7 @@ string readFile(const string &path, const FileSystem &fs) {
         // An alternative would be to track deleted files in the file table as tombstoned. If we go that direction,
         // we'll need to make sure to update the handling of those files in the `workspaceFiles` vector that the
         // LSPTypechecker manages.
-        return "";
+        return {};
     }
 }
 
@@ -489,7 +489,7 @@ LSPPreprocessor::canonicalizeEdits(uint32_t v, unique_ptr<DidCloseTextDocumentPa
             // Use contents of file on disk.
             auto fileType = core::File::Type::Normal;
             auto fileContents = readFile(localPath, *config->opts.fs);
-            edit->updates.push_back(make_shared<core::File>(move(localPath), fileContents, fileType, v));
+            edit->updates.push_back(make_shared<core::File>(move(localPath), move(fileContents), fileType, v));
         }
     }
     return edit;
@@ -507,7 +507,7 @@ LSPPreprocessor::canonicalizeEdits(uint32_t v, unique_ptr<WatchmanQueryResponse>
             !openFiles.contains(localPath)) {
             auto fileType = core::File::Type::Normal;
             auto fileContents = readFile(localPath, *config->opts.fs);
-            edit->updates.push_back(make_shared<core::File>(move(localPath), fileContents, fileType, v));
+            edit->updates.push_back(make_shared<core::File>(move(localPath), move(fileContents), fileType, v));
         }
     }
     return edit;

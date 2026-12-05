@@ -2,6 +2,7 @@
 #define SORBET_AST_FILES_H
 
 #include "core/FileRef.h"
+#include "core/FileSource.h"
 #include "core/LocOffsets.h"
 #include "core/Names.h"
 #include "core/StrictLevel.h"
@@ -70,6 +71,7 @@ public:
     void setHasIndexErrors(bool value);
 
     File(std::string &&path, std::string_view source, Type sourceType, uint32_t epoch = 0);
+    File(std::string &&path, FileSource source, Type sourceType, uint32_t epoch = 0);
     File(File &&other) = delete;
     File(const File &other) = delete;
     File() = delete;
@@ -123,7 +125,7 @@ private:
     Flags flags;
 
     const std::string path_;
-    const std::string source_;
+    const FileSource source_;
 
     // This is always a pure function of the `source_` string, so it is computed lazily, thus the
     // `mutable`. We generally don't need `lineBreaks_` for every file, unless we're showing errors
@@ -144,7 +146,7 @@ private:
     std::shared_ptr<const FileHash> hash_;
 };
 
-CheckSize(File, 112, 8);
+CheckSize(File, 96, 8);
 
 template <typename H> H AbslHashValue(H h, const FileRef &m) {
     return H::combine(std::move(h), m.id());

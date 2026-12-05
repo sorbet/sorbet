@@ -523,10 +523,10 @@ ast::ExpressionPtr readFileWithStrictnessOverrides(core::GlobalState &gs, core::
         case core::File::Type::NotYetRead: {
             string fileName{file.dataAllowingUnsafe(gs).path()};
             Timer timeit(gs.tracer(), "readFileWithStrictnessOverrides", {{"file", fileName}});
-            string src;
+            core::FileSource src;
             bool fileFound = true;
             try {
-                src = opts.fs->readFile(fileName);
+                src = core::FileSource::read(*opts.fs, fileName);
             } catch (FileNotFoundException e) {
                 // continue with an empty source, because the
                 // assertion below requires every input file to map
@@ -540,7 +540,7 @@ ast::ExpressionPtr readFileWithStrictnessOverrides(core::GlobalState &gs, core::
                 counterInc("types.input.rbi.files");
             }
 
-            gs.replaceFile(file, make_shared<core::File>(move(fileName), src, core::File::Type::Normal));
+            gs.replaceFile(file, make_shared<core::File>(move(fileName), move(src), core::File::Type::Normal));
 
             if constexpr (enable_counters) {
                 counterAdd("types.input.lines", file.data(gs).lineCount());

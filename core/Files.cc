@@ -117,12 +117,11 @@ File::Flags::Flags(string_view path)
       hasPackageRbPath(isPackagePath(path)), isOpenInClient(false) {}
 
 File::File(string &&path, string_view source, Type sourceType, uint32_t epoch)
-    : epoch(epoch), sourceType(sourceType), flags(path), path_(move(path)), source_(source),
-      originalSigil(fileStrictSigil(this->source_)), strictLevel(originalSigil) {
-    if (this->source_.size() >= INVALID_POS_LOC) [[unlikely]] {
-        Exception::raise("File not less than {} bytes. Got: {}", UINT32_MAX, this->source_.size());
-    }
-}
+    : File(move(path), FileSource(source), sourceType, epoch) {}
+
+File::File(string &&path_, FileSource source_, Type sourceType, uint32_t epoch)
+    : epoch(epoch), sourceType(sourceType), flags(path_), path_(move(path_)), source_(move(source_)),
+      originalSigil(fileStrictSigil(this->source_.view())), strictLevel(originalSigil) {}
 
 unique_ptr<File> File::deepCopy(GlobalState &gs) const {
     auto ret = make_unique<File>(string(path_), source_, sourceType, epoch);
@@ -179,7 +178,7 @@ string_view File::path() const {
 
 string_view File::source() const {
     ENFORCE(this->sourceType != File::Type::NotYetRead);
-    return this->source_;
+    return this->source_.view();
 }
 
 size_t File::sourceSize() const {
@@ -239,7 +238,7 @@ absl::Span<const uint32_t> File::lineBreaks() const {
     if (ptr != nullptr) {
         return absl::MakeSpan(*ptr);
     } else {
-        auto my = make_shared<vector<uint32_t>>(findLineBreaks(this->source_));
+        auto my = make_shared<vector<uint32_t>>(findLineBreaks(source()));
         atomic_compare_exchange_weak(&lineBreaks_, &ptr, my);
         return lineBreaks();
     }
@@ -301,7 +300,8 @@ absl::Span<const uint8_t> File::sourceHash() const {
     ENFORCE(this->sourceType != File::Type::NotYetRead);
     if (!this->sourceHashComputed_) {
         XXH64_hash_t seed = 0L;
-        this->sourceHash_ = XXH3_128bits_withSeed(this->source_.data(), this->source_.size(), seed);
+        auto bytes = source();
+        this->sourceHash_ = XXH3_128bits_withSeed(bytes.data(), bytes.size(), seed);
         this->sourceHashComputed_ = true;
     }
 

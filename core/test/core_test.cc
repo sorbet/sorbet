@@ -1,5 +1,6 @@
 #include "doctest/doctest.h"
 // has to go first as it violates our requirements
+#include "common/FileSystem.h"
 #include "core/Error.h"
 #include "core/ErrorCollector.h"
 #include "core/ErrorQueue.h"
@@ -25,6 +26,41 @@ TEST_CASE("File copies only the bytes in the source view") {
     File file("a.rb", string_view(input).substr(1, 3), File::Type::Normal);
     input[1] = 'x';
     CHECK_EQ(file.source(), "a\0b"sv);
+}
+
+TEST_CASE("Replacing a file preserves the source and offsets of a retained copy") {
+    GlobalState gs(errorQueue);
+    gs.initEmpty();
+    UnfreezeFileTable fileTableAccess(gs);
+    const auto original = "# typed: strict\na\0b"sv;
+    auto ref = gs.enterFile("a.rb", original);
+    auto snapshot = ref.data(gs).deepCopy(gs);
+    CHECK_EQ(static_cast<const void *>(snapshot->source().data()),
+             static_cast<const void *>(ref.data(gs).source().data()));
+
+    gs.replaceFile(ref, make_shared<File>("a.rb", "replacement", File::Type::Normal, 1));
+    CHECK_EQ(ref.data(gs).source(), "replacement");
+    CHECK_EQ(snapshot->originalSigil, StrictLevel::Strict);
+    CHECK_EQ(snapshot->sourceSize(), original.size());
+    CHECK_EQ(snapshot->source(), original);
+    CHECK_EQ(snapshot->getLine(2), "a\0b"sv);
+    CHECK_EQ(snapshot->source().data()[original.size()], '\0');
+}
+
+TEST_CASE("Disk and in-memory file sources have the same contents and hash") {
+    OSFileSystem fs;
+    const string path = "core_test_source.rb";
+    for (auto text : {""sv, "line 1\0\nline 2"sv}) {
+        fs.writeFile(path, text);
+        File disk(string(path), FileSource::read(fs, path), File::Type::Normal);
+        File memory(string(path), text, File::Type::Normal);
+        CHECK_EQ(disk.sourceSize(), text.size());
+        CHECK_EQ(disk.source(), text);
+        REQUIRE(disk.source().data() != nullptr);
+        CHECK_EQ(disk.source().data()[text.size()], '\0');
+        CHECK(disk.sourceHash() == memory.sourceHash());
+    }
+    FileOps::removeFile(path);
 }
 
 struct Offset2PosTest {
