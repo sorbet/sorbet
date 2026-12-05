@@ -70,12 +70,14 @@ public:
     /**
      * Merges the given (and older) LSPFileUpdates object into this LSPFileUpdates object.
      *
-     * Resets `getTypecheckingPath`.
+     * Merges the updated files and the counters, but not the typechecking path: `typecheckingPath` and
+     * `fastPathFiles` are left as they were on this object. A caller whose merged files might need a different path
+     * has to decide it again, as `LSPIndexer::commitEdit` does when an edit cancels a slow path.
      */
     void mergeOlder(const LSPFileUpdates &older);
 
     /**
-     * Returns a copy of this LSPFileUpdates object. Does not handle deepCopying `updatedGS`.
+     * Returns a copy of this LSPFileUpdates object, without `fastPathFiles` or `canceledSlowPath`.
      */
     LSPFileUpdates copy() const;
 
@@ -88,13 +90,6 @@ public:
 
     // It would be nice to have this accept `...<const core::File>...`
     // As written, it's possible to mutate the files, but that's not intentional.
-    static FastPathFilesToTypecheckResult
-    fastPathFilesToTypecheck(const core::GlobalState &gs, const LSPConfiguration &config,
-                             const std::vector<std::shared_ptr<core::File>> &updatedFiles);
-
-    // Overload because sometimes we have to look up the old file's hash in GlobalState (when
-    // running on the typechecker thread), and sometimes we have to look it up in evictedFiles (when
-    // running on the indexer thread).
     static FastPathFilesToTypecheckResult
     fastPathFilesToTypecheck(const core::GlobalState &gs, const LSPConfiguration &config,
                              const std::vector<std::shared_ptr<core::File>> &updatedFiles,

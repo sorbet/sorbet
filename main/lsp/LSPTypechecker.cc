@@ -148,12 +148,9 @@ bool LSPTypechecker::typecheck(unique_ptr<LSPFileUpdates> updates, WorkerPool &w
             }
 
             cancellationUndoState = nullptr;
-            auto fastPathDecision = updates->typecheckingPath;
-            // Retypecheck all of the files that previously had errors.
+            // Retypecheck all of the files that previously had errors. Retypechecking unchanged files has no
+            // influence on the typechecking path, so the merge keeps the one the indexer decided.
             updates->mergeOlder(*getNoopUpdate(oldFilesWithErrors));
-            // The merge operation resets `fastPathDecision`, but we know that retypechecking unchanged files
-            // has no influence on the fast path decision.
-            updates->typecheckingPath = fastPathDecision;
         } else {
             config->logger->debug("[Typechecker] Error: UndoState is missing for update that canceled slow path!");
         }

@@ -274,9 +274,8 @@ LSPIndexer::provisionalTypecheckingPath(const vector<shared_ptr<core::File>> &ch
 
 void LSPIndexer::transferInitializeState(InitializedTask &task) {
     ENFORCE(this->config->opts.genPackagesMode == core::packages::GenPackagesMode::Disabled);
-    // Copying the global state here means that we snapshot before any files have been loaded. That means that the
-    // indexer and typechecker's file tables will almost immediately diverge, but that's not an issue as we don't share
-    // `core::FileRef` values between the two.
+    // Copying the global state here means that we snapshot before any files have been loaded. We keep the indexer and
+    // typechecker's file tables in sync, so that a `core::FileRef` means the same file in both.
     auto enableGenPackagesAllowRelaxingTestVisibility = false;
     auto typecheckerGS = std::exchange(
         this->gs, this->gs->copyForLSPTypechecker(
@@ -404,8 +403,10 @@ unique_ptr<LSPFileUpdates> LSPIndexer::commitEdit(SorbetWorkspaceEditParams &edi
     switch (update.typecheckingPath) {
         case TypecheckingPath::Fast: {
             // Edit takes the fast path. Merge with this edit so we can reverse it if the slow path gets canceled.
+            // The merged updates still describe the pending slow path, so they keep its typechecking path.
             auto merged = update.copy();
             merged.mergeOlder(pendingTypecheckUpdates);
+            merged.typecheckingPath = pendingTypecheckUpdates.typecheckingPath;
             pendingTypecheckUpdates = move(merged);
             if (!update.canceledSlowPath) {
                 // If a slow path is running, this update preempted.
