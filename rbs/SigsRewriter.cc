@@ -194,18 +194,18 @@ void maybeInsertExtendTHelpers(pm_node_t *body, core::LocOffsets loc, const pars
     pm_node_t *selfNode = prism.Self(loc);
     pm_node_t *extendCall = prism.Call1(loc, selfNode, "extend"sv, tHelpers);
 
-    pm_node_list_append(&statements->body, extendCall);
+    prism.appendNode(statements->body, extendCall);
 }
 
 /**
  * Inserts the helpers into the body.
  */
-void insertHelpers(pm_node_t *body, absl::Span<pm_node_t *const> helpers) {
+void insertHelpers(pm_node_t *body, absl::Span<pm_node_t *const> helpers, const parser::Prism::Factory &prism) {
     auto *statements = down_cast_nonnull<pm_statements_node_t>(body);
     ENFORCE(statements != nullptr);
 
     for (auto *helper : helpers) {
-        pm_node_list_append(&statements->body, helper);
+        prism.appendNode(statements->body, helper);
     }
 }
 
@@ -220,7 +220,7 @@ optional<core::AutocorrectSuggestion> autocorrectAbstractBody(core::MutableConte
         corrected = "super";
     } else {
         auto *def = down_cast_nonnull<pm_def_node_t>(method);
-        if (def->end_keyword_loc.start == nullptr || def->end_keyword_loc.start == def->end_keyword_loc.end) {
+        if (def->end_keyword_loc.length == 0) {
             return nullopt;
         }
         auto methodLoc = prismParser->translateLocation(method->location);
@@ -232,10 +232,10 @@ optional<core::AutocorrectSuggestion> autocorrectAbstractBody(core::MutableConte
 
         if (lineStart == lineEnd) {
             auto methodName = prismParser->resolveConstant(def->name);
-            if ((def->parameters == nullptr || def->rparen_loc.start != nullptr) &&
+            if ((def->parameters == nullptr || def->rparen_loc.length != 0) &&
                 !ctx.state.enterNameUTF8(methodName).isSetter(ctx.state)) {
                 auto headerLoc =
-                    prismParser->translateLocation(def->rparen_loc.start != nullptr ? def->rparen_loc : def->name_loc);
+                    prismParser->translateLocation(def->rparen_loc.length != 0 ? def->rparen_loc : def->name_loc);
                 editLoc = core::LocOffsets{headerLoc.endPos(), methodLoc.endPos()};
                 corrected = " = super";
             } else {
@@ -291,7 +291,6 @@ void ensureAbstractMethodCallsSuper(core::MutableContext ctx, pm_node_t *node, p
 
     // The RBS error above fully diagnoses invalid bodies, so hide every abstract body from later resolver checks.
     if (def->body != nullptr) {
-        prismParser->destroyNode(def->body);
         def->body = nullptr;
     }
 }
@@ -327,7 +326,7 @@ void SigsRewriter::insertTypeParams(pm_node_t *node, pm_node_t *body) {
     auto *statements = down_cast_nonnull<pm_statements_node_t>(body);
 
     for (auto *typeParam : typeParams) {
-        pm_node_list_append(&statements->body, typeParam);
+        prism.appendNode(statements->body, typeParam);
     }
 }
 
@@ -525,7 +524,7 @@ pm_node_t *SigsRewriter::rewriteBody(pm_node_t *node) {
                 if (auto signatures = signaturesForNode(stmt)) {
                     // Add all signatures
                     for (auto sig : *signatures) {
-                        pm_node_list_append(&statements->body, sig);
+                        prism.appendNode(statements->body, sig);
                     }
                 }
             }
@@ -533,11 +532,8 @@ pm_node_t *SigsRewriter::rewriteBody(pm_node_t *node) {
             rewriteNode(stmt);
 
             // Add the rewritten statement
-            pm_node_list_append(&statements->body, stmt);
+            prism.appendNode(statements->body, stmt);
         }
-
-        // Free the old list structure (not the nodes themselves, as they were moved)
-        free(oldStmts.nodes);
 
         return node;
     }
@@ -567,7 +563,7 @@ void SigsRewriter::processClassBody(pm_node_t *node, pm_node_t *&body, absl::Spa
     body = maybeWrapBody(body, loc, parser);
     if (!helpers.empty()) {
         maybeInsertExtendTHelpers(body, loc, parser, ctx, prism);
-        insertHelpers(body, helpers);
+        insertHelpers(body, helpers, prism);
     }
 
     insertTypeParams(node, body);

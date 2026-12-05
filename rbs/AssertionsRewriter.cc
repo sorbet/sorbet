@@ -281,7 +281,7 @@ pm_node_t *deepCopyGenericTypeNode(parser::Prism::Parser &parser, pm_node_t *nod
         default:
             unreachable("deepCopyGenericTypeNode: unhandled node type {} - this node type appears in generic type "
                         "instantiations but is not yet supported",
-                        PM_NODE_TYPE(node));
+                        static_cast<int>(PM_NODE_TYPE(node)));
     }
 }
 
@@ -591,8 +591,6 @@ void AssertionsRewriter::rewriteNodesAsArray(pm_node_t *node, pm_node_list_t &no
             arr = rewriteNode(arr);
 
             // Replace nodes list with single array element
-            prism.free(nodes.nodes);
-
             pm_node_t **buffer = prism.calloc<pm_node_t *>(1);
             buffer[0] = arr;
             nodes = (pm_node_list){.size = 1, .capacity = 1, .nodes = buffer};

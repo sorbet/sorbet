@@ -40,22 +40,12 @@ const regex absurdCommentPattern("^#:\\s*absurd\\s*(?:\\(|#|$)");
 
 constexpr std::string_view TYPE_ALIAS_PREFIX = "type ";
 
-// Custom deleter for pm_node_list_t that calls pm_node_list_free
-inline constexpr auto prismNodeListFree = [](pm_node_list_t *list) {
-    if (list) {
-        pm_node_list_free(list);
-    }
-};
-
-// A unique_ptr for pm_node_list_t that automatically frees the list
-using PrismNodeListPtr = std::unique_ptr<pm_node_list_t, decltype(prismNodeListFree)>;
-
 /**
  * Insert a node into a pm_node_list_t at a specific index.
  * The node is first appended to the end, then rotated into position.
  */
-void insertNodeAtIndex(pm_node_list_t &nodes, pm_node_t *node, size_t index) {
-    pm_node_list_append(&nodes, node);
+void insertNodeAtIndex(const Factory &prism, pm_node_list_t &nodes, pm_node_t *node, size_t index) {
+    prism.appendNode(nodes, node);
     std::rotate(&nodes.nodes[index], &nodes.nodes[nodes.size - 1], &nodes.nodes[nodes.size]);
 }
 
@@ -331,7 +321,7 @@ int CommentsAssociator::maybeInsertStandalonePlaceholders(pm_node_list_t &nodes,
             it = commentByLine.erase(it);
 
             // Insert placeholder into statement list
-            insertNodeAtIndex(nodes, placeholder, index);
+            insertNodeAtIndex(prism, nodes, placeholder, index);
             inserted++;
 
             continue;
@@ -375,7 +365,7 @@ int CommentsAssociator::maybeInsertStandalonePlaceholders(pm_node_list_t &nodes,
             pm_node_t *constantWrite = prism.ConstantWriteNode(it->second.loc, name_id, placeholder);
 
             // Insert the assignment into the statement list
-            insertNodeAtIndex(nodes, constantWrite, index);
+            insertNodeAtIndex(prism, nodes, constantWrite, index);
             inserted++;
             it = commentByLine.erase(it);
             continue;
@@ -485,36 +475,34 @@ pm_node_t *CommentsAssociator::walkBody(pm_node_t *node, pm_node_t *body) {
     }
 
     // The body is a single node, we'll need to wrap it if we find standalone RBS comments
-    pm_node_list_t beforeNodesData = prism.emptyNodeList();
-    PrismNodeListPtr beforeNodes(&beforeNodesData, prismNodeListFree);
+    pm_node_list_t beforeNodes = prism.emptyNodeList();
 
     // Visit standalone RBS comments before the body node
     auto bodyLoc = translateLocation(body->location);
     auto currentLine = posToLine(bodyLoc.beginPos());
-    maybeInsertStandalonePlaceholders(*beforeNodes, 0, lastLine, currentLine);
+    maybeInsertStandalonePlaceholders(beforeNodes, 0, lastLine, currentLine);
     lastLine = currentLine;
 
     walkNode(body);
 
     // Visit standalone RBS comments after the body node
-    pm_node_list_t afterNodesData = prism.emptyNodeList();
-    PrismNodeListPtr afterNodes(&afterNodesData, prismNodeListFree);
-    processTrailingComments(node, *afterNodes);
+    pm_node_list_t afterNodes = prism.emptyNodeList();
+    processTrailingComments(node, afterNodes);
 
-    if (beforeNodes->size > 0 || afterNodes->size > 0) {
-        pm_node_list_t nodes = prism.nodeListWithCapacity(beforeNodes->size + 1 + afterNodes->size);
+    if (beforeNodes.size > 0 || afterNodes.size > 0) {
+        pm_node_list_t nodes = prism.nodeListWithCapacity(beforeNodes.size + 1 + afterNodes.size);
 
         // Add before nodes
-        for (size_t i = 0; i < beforeNodes->size; i++) {
-            pm_node_list_append(&nodes, beforeNodes->nodes[i]);
+        for (size_t i = 0; i < beforeNodes.size; i++) {
+            prism.appendNode(nodes, beforeNodes.nodes[i]);
         }
 
         // Add the body node
-        pm_node_list_append(&nodes, body);
+        prism.appendNode(nodes, body);
 
         // Add after nodes
-        for (size_t i = 0; i < afterNodes->size; i++) {
-            pm_node_list_append(&nodes, afterNodes->nodes[i]);
+        for (size_t i = 0; i < afterNodes.size; i++) {
+            prism.appendNode(nodes, afterNodes.nodes[i]);
         }
 
         // Create a StatementsNode with all the combined nodes
@@ -654,7 +642,7 @@ void CommentsAssociator::walkNode(pm_node_t *node) {
 
             // PM_BEGIN_NODE represents both implicit begins (parenthesized expressions) and explicit begins
             // (begin...end blocks)
-            bool isExplicitBegin = begin->begin_keyword_loc.start != begin->begin_keyword_loc.end;
+            bool isExplicitBegin = begin->begin_keyword_loc.length != 0;
 
             if (isExplicitBegin) {
                 // Explicit begin...end block

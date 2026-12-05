@@ -33,27 +33,33 @@ Prism::ParseResult Parser::run(core::MutableContext ctx, bool preserveConcreteSy
 }
 
 pm_parser_t *Parser::getRawParserPointer() {
-    return &parser;
+    return parser;
 }
 
 core::LocOffsets Parser::translateLocation(pm_location_t location) const {
-    return translateLocation(location.start, location.end);
+    return core::LocOffsets{location.start, location.start + location.length};
 }
 
 core::LocOffsets Parser::translateLocation(const uint8_t *start, const uint8_t *end) const {
-    uint32_t startPos = static_cast<uint32_t>(start - parser.start);
-    uint32_t endPos = static_cast<uint32_t>(end - parser.start);
+    auto sourceStart = pm_parser_start(parser);
+    uint32_t startPos = static_cast<uint32_t>(start - sourceStart);
+    uint32_t endPos = static_cast<uint32_t>(end - sourceStart);
 
     return core::LocOffsets{startPos, endPos};
+}
+
+string_view Parser::source() const {
+    auto start = pm_parser_start(parser);
+    return cast_prism_string(start, pm_parser_end(parser) - start);
 }
 
 string_view Parser::resolveConstant(pm_constant_id_t constantId) const {
     ENFORCE(constantId != PM_CONSTANT_ID_UNSET,
             "resolveConstant called with PM_CONSTANT_ID_UNSET (anonymous parameter name). "
             "Caller must check for PM_CONSTANT_ID_UNSET before calling.");
-    pm_constant_t *constant = pm_constant_pool_id_to_constant(&parser.constant_pool, constantId);
+    const pm_constant_t *constant = pm_parser_constant(parser, constantId);
 
-    return cast_prism_string(constant->start, constant->length);
+    return cast_prism_string(pm_constant_start(constant), pm_constant_length(constant));
 }
 
 string_view Parser::extractString(pm_string_t *string) const {
@@ -61,39 +67,31 @@ string_view Parser::extractString(pm_string_t *string) const {
 }
 
 pm_location_t Parser::getZeroWidthLocation() const {
-    return {.start = parser.start, .end = parser.start};
+    return {.start = 0, .length = 0};
 }
 
 pm_location_t Parser::convertLocOffsets(core::LocOffsets loc) const {
-    return {.start = parser.start + loc.beginPos(), .end = parser.start + loc.endPos()};
+    return {.start = loc.beginPos(), .length = loc.endPos() - loc.beginPos()};
 }
 
 vector<ParseError> Parser::collectErrors() {
     vector<ParseError> parseErrors{};
-    parseErrors.reserve(parser.error_list.size);
+    parseErrors.reserve(pm_parser_errors_size(parser));
 
-    auto errorList = parser.error_list;
-
-    for (auto *node = errorList.head; node != nullptr; node = node->next) {
-        auto *error = reinterpret_cast<pm_diagnostic_t *>(node);
-        auto level = static_cast<pm_error_level_t>(error->level);
-
-        parseErrors.emplace_back(error->diag_id, string(error->message), error->location, level);
+    for (auto *error = pm_parser_errors_first(parser); error != nullptr; error = pm_diagnostic_next(error)) {
+        parseErrors.emplace_back(error->diag_id, pm_diagnostic_message(error), pm_diagnostic_location(error),
+                                 pm_diagnostic_error_level(error));
     }
 
     return parseErrors;
 }
 
 vector<core::LocOffsets> Parser::collectCommentLocations() {
-    auto commentList = parser.comment_list;
     vector<core::LocOffsets> commentLocations{};
-    commentLocations.reserve(parser.comment_list.size);
+    commentLocations.reserve(pm_parser_comments_size(parser));
 
-    for (auto *node = commentList.head; node != nullptr; node = node->next) {
-        auto *comment = reinterpret_cast<pm_comment_t *>(node);
-        ENFORCE(comment != nullptr);
-
-        core::LocOffsets location = translateLocation(comment->location);
+    for (auto *comment = pm_parser_comments_first(parser); comment != nullptr; comment = pm_comment_next(comment)) {
+        core::LocOffsets location = translateLocation(pm_comment_location(comment));
 
         commentLocations.push_back(location);
     }
@@ -185,14 +183,10 @@ bool Parser::isAttrAccessorCall(pm_node_t *node) const {
 }
 
 string Parser::prettyPrint(pm_node_t *node) const {
-    pm_buffer_t buffer{};
-    pm_prettyprint(&buffer, const_cast<pm_parser_t *>(&parser), node);
-    string result(buffer.value, buffer.length);
-    pm_buffer_free(&buffer);
+    pm_buffer_t *buffer = pm_buffer_new();
+    pm_prettyprint(buffer, parser, node);
+    string result(pm_buffer_value(buffer), pm_buffer_length(buffer));
+    pm_buffer_free(buffer);
     return result;
-}
-
-void Parser::destroyNode(pm_node_t *node) {
-    pm_node_destroy(&parser, node);
 }
 }; // namespace sorbet::parser::Prism

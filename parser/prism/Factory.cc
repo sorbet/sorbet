@@ -4,20 +4,15 @@
 #include "parser/prism/Parser.h"
 #include <array>
 
+extern "C" {
+#include "prism/internal/arena.h"
+#include "prism/internal/parser.h"
+}
+
 namespace sorbet::parser::Prism {
 
 using namespace std;
 using namespace std::literals::string_view_literals;
-
-// See Prism's `include/prism/defines.h`
-inline constexpr auto prismFree = [](void *p) { xfree(p); };
-
-// A unique_ptr to memory that will be owned by Prism.
-// * Must be allocated from one of the Prism allocator functions
-//   See Prism's `include/prism/defines.h`
-// * Ownership can be transfered to a Prism-owned AST via `release()`.
-// * In the event of an exception, will be freed correctly using Prism's `xfree()`.
-template <typename T> using PrismUniquePtr = std::unique_ptr<T, decltype(prismFree)>;
 
 pm_node_list_t Factory::copyNodesToList(absl::Span<pm_node_t *> nodes) const {
     if (nodes.empty()) {
@@ -161,12 +156,7 @@ pm_node_t *Factory::Nil(core::LocOffsets loc) const {
 
 pm_constant_id_t Factory::addConstantToPool(string_view name) const {
     pm_parser_t *prismParser = parser.getRawParserPointer();
-    size_t nameLen = name.size();
-    PrismUniquePtr<uint8_t> stable{this->calloc<uint8_t>(nameLen), prismFree};
-
-    memcpy(stable.get(), name.data(), nameLen);
-    pm_constant_id_t id = pm_constant_pool_insert_owned(&prismParser->constant_pool, stable.release(), nameLen);
-    return id;
+    return pm_parser_constant_insert(prismParser, reinterpret_cast<const uint8_t *>(name.data()), name.size());
 }
 
 pm_call_node_t *Factory::createCallNode(pm_node_t *receiver, pm_constant_id_t methodId, pm_node_t *arguments,
@@ -182,7 +172,7 @@ pm_call_node_t *Factory::createCallNode(pm_node_t *receiver, pm_constant_id_t me
                              .opening_loc = tinyLoc,
                              .arguments = down_cast_nonnull<pm_arguments_node_t>(arguments),
                              .closing_loc = tinyLoc,
-                             .equal_loc = {.start = nullptr, .end = nullptr},
+                             .equal_loc = {.start = 0, .length = 0},
                              .block = block};
 
     return call;
@@ -197,11 +187,11 @@ pm_node_t *Factory::SymbolFromConstant(core::LocOffsets nameLoc, pm_constant_id_
 
     pm_string_t unescapedString;
     // Point at constant pool data which outlives the symbol node
-    pm_string_constant_init(&unescapedString, reinterpret_cast<const char *>(nameView.data()), nameView.size());
+    pm_string_init(&unescapedString, reinterpret_cast<const uint8_t *>(nameView.data()), nameView.size());
 
     *symbolNode = (pm_symbol_node_t){.base = initializeBaseNode(PM_SYMBOL_NODE, location),
                                      .opening_loc = location,
-                                     .value_loc = location,
+                                     .content_loc = location,
                                      .closing_loc = location,
                                      .unescaped = unescapedString};
 
@@ -213,8 +203,8 @@ pm_node_t *Factory::String(core::LocOffsets nameLoc, string_view name) const {
 
     size_t nameSize = name.size();
 
-    PrismUniquePtr<uint8_t> stable{this->calloc<uint8_t>(nameSize), prismFree};
-    memcpy(stable.get(), name.data(), nameSize);
+    auto *stable = this->calloc<uint8_t>(nameSize);
+    memcpy(stable, name.data(), nameSize);
 
     pm_string_node_t *stringNode = allocateNode<pm_string_node_t>();
     ENFORCE(stringNode, "Failed to allocate string node");
@@ -222,8 +212,7 @@ pm_node_t *Factory::String(core::LocOffsets nameLoc, string_view name) const {
     pm_location_t location = parser.convertLocOffsets(nameLoc.copyWithZeroLength());
 
     pm_string_t unescapedString;
-    // Mark string as owned so it'll be freed when the node is destroyed
-    pm_string_owned_init(&unescapedString, stable.release(), nameSize);
+    pm_string_init(&unescapedString, stable, nameSize);
 
     *stringNode = (pm_string_node_t){.base = initializeBaseNode(PM_STRING_NODE, location),
                                      .opening_loc = location,
@@ -253,8 +242,8 @@ pm_node_t *Factory::Hash(core::LocOffsets loc, absl::Span<pm_node_t *> pairs) co
     pm_node_list_t elements = copyNodesToList(pairs);
 
     pm_location_t baseLoc = parser.convertLocOffsets(loc);
-    pm_location_t openingLoc = {.start = nullptr, .end = nullptr};
-    pm_location_t closingLoc = {.start = nullptr, .end = nullptr};
+    pm_location_t openingLoc = {.start = 0, .length = 0};
+    pm_location_t closingLoc = {.start = 0, .length = 0};
 
     *hashNode = (pm_hash_node_t){.base = initializeBaseNode(PM_HASH_NODE, baseLoc),
                                  .opening_loc = openingLoc,
@@ -569,24 +558,7 @@ pm_node_t *Factory::StatementsNode(core::LocOffsets loc, absl::Span<pm_node_t *>
 }
 
 void *Factory::malloc(size_t size) const {
-    void *p = ::xmalloc(size); // see Prism's `include/prism/defines.h`
-    if (!p) {
-        throw std::bad_alloc{};
-    };
-    return p;
-}
-
-void *Factory::realloc(void *ptr, size_t size) const {
-    void *p = ::xrealloc(ptr, size); // see Prism's `include/prism/defines.h`
-    if (!p) {
-        throw std::bad_alloc{};
-    };
-    return p;
-}
-
-void Factory::free(void *ptr) const { // see Prism's `include/prism/defines.h`
-    ENFORCE(ptr);
-    ::xfree(ptr);
+    return pm_arena_alloc(parser.arena, size, alignof(max_align_t));
 }
 
 pm_node_list_t Factory::emptyNodeList() const {
@@ -599,6 +571,10 @@ pm_node_list_t Factory::nodeListWithCapacity(size_t capacity) const {
     }
     auto *nodes = calloc<pm_node_t *>(capacity);
     return {.size = 0, .capacity = capacity, .nodes = nodes};
+}
+
+void Factory::appendNode(pm_node_list_t &list, pm_node_t *node) const {
+    pm_node_list_append(parser.arena, &list, node);
 }
 
 } // namespace sorbet::parser::Prism
