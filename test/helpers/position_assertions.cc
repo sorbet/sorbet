@@ -1808,7 +1808,7 @@ void ApplyRenameAssertion::check(const UnorderedMap<string, shared_ptr<core::Fil
 
         string actualEditedFileContents = string(sourceFiles[sourceFilePath]);
         for (auto &edit : edits) {
-            auto file = core::File(string(sourceFilePath), string(actualEditedFileContents), core::File::Type::Normal);
+            auto file = core::File(string(sourceFilePath), actualEditedFileContents, core::File::Type::Normal);
 
             auto reindent = false;
             actualEditedFileContents = applyEdit(actualEditedFileContents, file, *edit->range, edit->newText, reindent);

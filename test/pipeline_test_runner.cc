@@ -447,7 +447,7 @@ vector<ast::ParsedFile> indexForStressIncremental(core::GlobalState *gs, absl::S
 
         const int prohibitedLines = f.data(*gs).sourceSize();
         auto newSource = absl::StrCat(string(prohibitedLines + 1, '\n'), f.data(*gs).source());
-        auto newFile = make_shared<core::File>(string(f.data(*gs).path()), move(newSource), f.data(*gs).sourceType);
+        auto newFile = make_shared<core::File>(string(f.data(*gs).path()), newSource, f.data(*gs).sourceType);
         gs->replaceFile(f, move(newFile));
 
         core::MutableContext ctx(*gs, core::Symbols::root(), f);

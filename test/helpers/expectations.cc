@@ -129,7 +129,7 @@ void populateSourceFileContents(Expectations &exp) {
         string filename = exp.folder + file;
         string fileContents = FileOps::read(filename);
         auto &slot = exp.sourceFileContents[filename];
-        slot = make_shared<core::File>(move(filename), move(fileContents), core::File::Type::Normal);
+        slot = make_shared<core::File>(move(filename), fileContents, core::File::Type::Normal);
     }
 }
 

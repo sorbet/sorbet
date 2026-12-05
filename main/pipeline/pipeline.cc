@@ -523,10 +523,10 @@ ast::ExpressionPtr readFileWithStrictnessOverrides(core::GlobalState &gs, core::
         case core::File::Type::NotYetRead: {
             string fileName{file.dataAllowingUnsafe(gs).path()};
             Timer timeit(gs.tracer(), "readFileWithStrictnessOverrides", {{"file", fileName}});
-            string src;
+            core::FileSource src;
             bool fileFound = true;
             try {
-                src = opts.fs->readFile(fileName);
+                src = core::FileSource::read(*opts.fs, fileName);
             } catch (FileNotFoundException e) {
                 // continue with an empty source, because the
                 // assertion below requires every input file to map
@@ -1264,8 +1264,8 @@ ast::ParsedFilesOrCancelled resolve(core::GlobalState &gs, vector<ast::ParsedFil
                     // locations appear before file's old EOF.
                     const int prohibitedLines = f.file.data(gs).sourceSize();
                     auto newSource = fmt::format("{}\n{}", string(prohibitedLines, '\n'), f.file.data(gs).source());
-                    auto newFile = make_shared<core::File>(string(f.file.data(gs).path()), move(newSource),
-                                                           f.file.data(gs).sourceType);
+                    auto newFile =
+                        make_shared<core::File>(string(f.file.data(gs).path()), newSource, f.file.data(gs).sourceType);
                     gs.replaceFile(f.file, move(newFile));
                     f.file.data(gs).strictLevel = decideStrictLevel(gs, f.file, opts);
                     auto reIndexed = indexOne(opts, gs, f.file);

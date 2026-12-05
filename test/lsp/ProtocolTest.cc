@@ -73,8 +73,7 @@ string ProtocolTest::getUri(string_view filePath) {
 }
 
 unique_ptr<LSPMessage> ProtocolTest::openFile(string_view path, string_view contents) {
-    sourceFileContents[string(path)] =
-        make_shared<core::File>(string(path), string(contents), core::File::Type::Normal);
+    sourceFileContents[string(path)] = make_shared<core::File>(string(path), contents, core::File::Type::Normal);
     return makeOpen(getUri(path), contents, 1);
 }
 
@@ -94,8 +93,7 @@ unique_ptr<LSPMessage> ProtocolTest::closeFile(string_view path) {
 
 unique_ptr<LSPMessage> ProtocolTest::changeFile(string_view path, string_view newContents, int version,
                                                 bool cancellationExpected, int preemptionsExpected) {
-    sourceFileContents[string(path)] =
-        make_shared<core::File>(string(path), string(newContents), core::File::Type::Normal);
+    sourceFileContents[string(path)] = make_shared<core::File>(string(path), newContents, core::File::Type::Normal);
     return makeChange(getUri(path), newContents, version, cancellationExpected, preemptionsExpected);
 }
 
@@ -146,7 +144,7 @@ unique_ptr<LSPMessage> ProtocolTest::watchmanFileUpdate(vector<string> updatedFi
 void ProtocolTest::writeFilesToFS(vector<pair<string, string>> files) {
     for (auto &file : files) {
         sourceFileContents[file.first] =
-            make_shared<core::File>(string(file.first), string(file.second), core::File::Type::Normal);
+            make_shared<core::File>(string(file.first), file.second, core::File::Type::Normal);
     }
     fs->writeFiles(files);
 }
