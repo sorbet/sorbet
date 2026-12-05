@@ -7,12 +7,12 @@ Integer {
   val = "123"
 }
 ==== '--parser=prism' ====
-@ ProgramNode (location: (0,0)-(0,3))
+@ ProgramNode (location: (1,0)-(1,3))
 +-- locals: []
 +-- statements:
-    @ StatementsNode (location: (0,0)-(0,3))
+    @ StatementsNode (location: (1,0)-(1,3))
     +-- body: (length: 1)
-        +-- @ IntegerNode (location: (0,0)-(0,3))
+        +-- @ IntegerNode (location: (1,0)-(1,3))
             +-- IntegerBaseFlags: decimal
             +-- value: 123
 
