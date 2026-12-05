@@ -1,4 +1,5 @@
 #include "common/common.h"
+#include "absl/cleanup/cleanup.h"
 #include "absl/strings/escaping.h"
 #include "common/FileOps.h"
 #include "common/concurrency/ConcurrentQueue.h"
@@ -50,10 +51,10 @@ string sorbet::FileOps::read(const string &filename) {
         throw sorbet::FileNotFoundException(msg);
     }
 
+    absl::Cleanup closeFd = [fd] { ::close(fd); };
     struct stat st;
     if (fstat(fd, &st) != 0) {
         auto err = errno;
-        ::close(fd);
         auto msg = fmt::format("Error reading file: `{}`: {}", filename, err);
         throw sorbet::FileNotFoundException(msg);
     }
@@ -75,7 +76,6 @@ string sorbet::FileOps::read(const string &filename) {
         readBytes += n;
     }
     auto err = errno;
-    ::close(fd);
 
     if (readBytes != fileSize) {
         // Error reading file?
