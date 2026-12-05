@@ -32,6 +32,19 @@ TEST_CASE("FileOps::ensureDir") {
     FileOps::removeDir("common_test_dir");
 }
 
+TEST_CASE("FileOps::readInto fails if the file shrinks after sizing") {
+    const std::string path = "common_test_short_read.rb";
+    FileOps::write(path, "original");
+    std::string dest;
+    auto shrinkBeforeRead = [&](size_t size) {
+        dest.resize(size);
+        std::filesystem::resize_file(path, 1);
+        return dest.data();
+    };
+    CHECK_THROWS_AS(FileOps::readInto(path, shrinkBeforeRead), FileNotFoundException);
+    FileOps::removeFile(path);
+}
+
 TEST_CASE("FileOps::listFilesInDir") {
     auto logger = spdlog::default_logger();
     auto workers = WorkerPool::create(0, *logger);
