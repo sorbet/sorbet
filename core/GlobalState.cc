@@ -1705,8 +1705,7 @@ FileRef GlobalState::enterFile(shared_ptr<File> file) {
 }
 
 FileRef GlobalState::enterFile(string_view path, string_view source) {
-    return GlobalState::enterFile(
-        make_shared<File>(string(path.begin(), path.end()), string(source.begin(), source.end()), File::Type::Normal));
+    return GlobalState::enterFile(make_shared<File>(string(path), source, File::Type::Normal));
 }
 
 FileRef GlobalState::reserveFileRef(string path) {

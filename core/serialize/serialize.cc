@@ -407,10 +407,8 @@ void SerializerImpl::pickle(Pickler &p, const File &what) {
 shared_ptr<File> SerializerImpl::unpickleFile(UnPickler &p) {
     auto t = (File::Type)p.getU1();
     auto path = string(p.getStr());
-    auto source = string(p.getStr());
-    auto globalStateHash = SerializerImpl::unpickleFileHash(p);
-    auto ret = make_shared<File>(std::move(path), std::move(source), t);
-    ret->setFileHash(move(globalStateHash));
+    auto ret = make_shared<File>(std::move(path), p.getStr(), t);
+    ret->setFileHash(SerializerImpl::unpickleFileHash(p));
     return ret;
 }
 

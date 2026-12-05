@@ -224,7 +224,7 @@ string TextDocumentContentChangeEvent::apply(string_view oldSource) const {
         start.column = r->start->character + 1;
         end.line = r->end->line + 1;
         end.column = r->end->character + 1;
-        core::File old("./fake/path.rb", string(oldSource), core::File::Type::Normal);
+        core::File old("./fake/path.rb", oldSource, core::File::Type::Normal);
         // These offsets are non-nullopt assuming the input range is a valid range.
         auto startOffset = core::Loc::detail2Pos(old, start).value();
         auto endOffset = core::Loc::detail2Pos(old, end).value();

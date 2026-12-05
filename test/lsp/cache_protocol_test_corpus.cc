@@ -159,13 +159,13 @@ TEST_CASE_FIXTURE(CacheProtocolTest, "LSPUsesCache") {
     auto filePath = fmt::format("{}/{}", rootPath, relativeFilepath);
     // This file has an error to indirectly assert that LSP is actually typechecking the file during initialization.
     auto fileContents = "# typed: true\nclass Foo extend T::Sig\nsig {returns(Integer)}\ndef bar\n'hello'\nend\nend\n";
-    auto key = core::serialize::Serializer::fileKey(
-        core::File(string(filePath), string(fileContents), core::File::Type::Normal, 0));
+    auto key =
+        core::serialize::Serializer::fileKey(core::File(string(filePath), fileContents, core::File::Type::Normal, 0));
 
     // Note: We need to introduce a new name, otherwise nametable doesn't change and we don't update the cache.
     auto updatedFileContents = "# typed: true\nclass NewName\nend\n";
     auto updatedKey = core::serialize::Serializer::fileKey(
-        core::File(string(filePath), string(updatedFileContents), core::File::Type::Normal, 0));
+        core::File(string(filePath), updatedFileContents, core::File::Type::Normal, 0));
 
     // Keys don't change with the file contents.
     REQUIRE_EQ(key, updatedKey);
@@ -210,7 +210,7 @@ TEST_CASE_FIXTURE(CacheProtocolTest, "LSPUsesCache") {
         // If caching fails, gs gets modified during payload creation.
         CHECK_FALSE(gs->wasNameTableModified());
 
-        core::File file{string(filePath), string(fileContents), core::File::Type::Normal};
+        core::File file{string(filePath), fileContents, core::File::Type::Normal};
         auto tree = core::serialize::Serializer::loadTree(*gs, file, contents.data);
         CHECK_NE(tree, nullptr);
         CHECK_NE(file.getFileHash(), nullptr);
@@ -220,7 +220,7 @@ TEST_CASE_FIXTURE(CacheProtocolTest, "LSPUsesCache") {
         CHECK_EQ(core::serialize::Serializer::loadTree(*gs, smallFile, contents.data), nullptr);
 
         // Loading should fail if we use the updated text.
-        core::File updatedFile{string(filePath), string(updatedFileContents), core::File::Type::Normal};
+        core::File updatedFile{string(filePath), updatedFileContents, core::File::Type::Normal};
         CHECK_EQ(core::serialize::Serializer::loadTree(*gs, updatedFile, contents.data), nullptr);
     }
 
@@ -265,7 +265,7 @@ TEST_CASE_FIXTURE(CacheProtocolTest, "LSPUsesCache") {
         auto gs = make_unique<core::GlobalState>(make_shared<core::ErrorQueue>(*logger, *logger));
         payload::createInitialGlobalState(*gs, *opts, kvstore);
 
-        core::File file{string(filePath), string(updatedFileContents), core::File::Type::Normal};
+        core::File file{string(filePath), updatedFileContents, core::File::Type::Normal};
         auto cachedFile = core::serialize::Serializer::loadTree(*gs, file, updatedFileData.data);
         CHECK_NE(cachedFile, nullptr);
         CHECK_NE(file.getFileHash(), nullptr);
@@ -278,8 +278,8 @@ TEST_CASE_FIXTURE(CacheProtocolTest, "LSPUsesSessionCacheIfSharedCacheModified")
     auto filePath = fmt::format("{}/{}", rootPath, relativeFilepath);
     // This file has an error to indirectly assert that LSP is actually typechecking the file during initialization.
     auto fileContents = "# typed: true\nclass Foo extend T::Sig\nsig {returns(Integer)}\ndef bar\n'hello'\nend\nend\n";
-    auto key = core::serialize::Serializer::fileKey(
-        core::File(string(filePath), string(fileContents), core::File::Type::Normal, 0));
+    auto key =
+        core::serialize::Serializer::fileKey(core::File(string(filePath), fileContents, core::File::Type::Normal, 0));
 
     // Note: We need to introduce a new name, otherwise nametable doesn't change and we don't update the cache.
     auto updatedFileContents = "# typed: true\nclass NewName\nend\n";
@@ -314,7 +314,7 @@ TEST_CASE_FIXTURE(CacheProtocolTest, "LSPUsesSessionCacheIfSharedCacheModified")
         // If caching fails, gs gets modified during payload creation.
         CHECK_FALSE(gs->wasNameTableModified());
 
-        core::File file{string(filePath), string(fileContents), core::File::Type::Normal};
+        core::File file{string(filePath), fileContents, core::File::Type::Normal};
         auto tree = core::serialize::Serializer::loadTree(*gs, file, contents.data);
         CHECK_NE(tree, nullptr);
         CHECK_NE(file.getFileHash(), nullptr);
@@ -392,8 +392,8 @@ TEST_CASE_FIXTURE(CacheProtocolTest, "ReindexingUsesTheCache") {
                         "    'hello'\n"
                         "  end\n"
                         "end\n";
-    auto key = core::serialize::Serializer::fileKey(
-        core::File(string(filePath), string(fileContents), core::File::Type::Normal, 0));
+    auto key =
+        core::serialize::Serializer::fileKey(core::File(string(filePath), fileContents, core::File::Type::Normal, 0));
 
     // LSP should write a cache to disk corresponding to initialization state.
     {
@@ -463,8 +463,8 @@ TEST_CASE_FIXTURE(CacheProtocolTest, "CopyCacheAfterInit") {
                         "    'hello'\n"
                         "  end\n"
                         "end\n";
-    auto key = core::serialize::Serializer::fileKey(
-        core::File(string(filePath), string(fileContents), core::File::Type::Normal, 0));
+    auto key =
+        core::serialize::Serializer::fileKey(core::File(string(filePath), fileContents, core::File::Type::Normal, 0));
 
     // LSP should write a cache to disk corresponding to initialization state.
     {
@@ -614,8 +614,8 @@ TEST_CASE_FIXTURE(CacheProtocolTest, "RemoveSessionCacheDirectory") {
                         "    'hello'\n"
                         "  end\n"
                         "end\n";
-    auto key = core::serialize::Serializer::fileKey(
-        core::File(string(filePath), string(fileContents), core::File::Type::Normal, 0));
+    auto key =
+        core::serialize::Serializer::fileKey(core::File(string(filePath), fileContents, core::File::Type::Normal, 0));
 
     // LSP should write a cache to disk corresponding to initialization state.
     {
@@ -712,8 +712,8 @@ TEST_CASE_FIXTURE(CacheProtocolTest, "ReopenExistingSessionCacheDir") {
                         "    'hello'\n"
                         "  end\n"
                         "end\n";
-    auto key = core::serialize::Serializer::fileKey(
-        core::File(string(filePath), string(fileContents), core::File::Type::Normal, 0));
+    auto key =
+        core::serialize::Serializer::fileKey(core::File(string(filePath), fileContents, core::File::Type::Normal, 0));
 
     // LSP should write a cache to disk corresponding to initialization state.
     {

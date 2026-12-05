@@ -116,8 +116,8 @@ File::Flags::Flags(string_view path)
       isTestFile(absl::EndsWith(path, ".test.rb")), hasPackageRBIPath(isPackageRBIPath(path)),
       hasPackageRbPath(isPackagePath(path)), isOpenInClient(false) {}
 
-File::File(string &&path_, string &&source_, Type sourceType, uint32_t epoch)
-    : epoch(epoch), sourceType(sourceType), flags(path_), path_(move(path_)), source_(move(source_)),
+File::File(string &&path, string_view source, Type sourceType, uint32_t epoch)
+    : epoch(epoch), sourceType(sourceType), flags(path), path_(move(path)), source_(source),
       originalSigil(fileStrictSigil(this->source_)), strictLevel(originalSigil) {
     if (this->source_.size() >= INVALID_POS_LOC) [[unlikely]] {
         Exception::raise("File not less than {} bytes. Got: {}", UINT32_MAX, this->source_.size());
@@ -125,9 +125,7 @@ File::File(string &&path_, string &&source_, Type sourceType, uint32_t epoch)
 }
 
 unique_ptr<File> File::deepCopy(GlobalState &gs) const {
-    string sourceCopy = source_;
-    string pathCopy = path_;
-    auto ret = make_unique<File>(move(pathCopy), move(sourceCopy), sourceType, epoch);
+    auto ret = make_unique<File>(string(path_), source_, sourceType, epoch);
     ret->lineBreaks_ = lineBreaks_;
     ret->minErrorLevel_ = minErrorLevel_;
     ret->strictLevel = strictLevel;

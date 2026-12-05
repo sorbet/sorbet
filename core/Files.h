@@ -69,7 +69,7 @@ public:
     bool hasIndexErrors() const;
     void setHasIndexErrors(bool value);
 
-    File(std::string &&path_, std::string &&source_, Type sourceType, uint32_t epoch = 0);
+    File(std::string &&path, std::string_view source, Type sourceType, uint32_t epoch = 0);
     File(File &&other) = delete;
     File(const File &other) = delete;
     File() = delete;

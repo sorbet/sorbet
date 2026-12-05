@@ -540,7 +540,7 @@ ast::ExpressionPtr readFileWithStrictnessOverrides(core::GlobalState &gs, core::
                 counterInc("types.input.rbi.files");
             }
 
-            gs.replaceFile(file, make_shared<core::File>(move(fileName), move(src), core::File::Type::Normal));
+            gs.replaceFile(file, make_shared<core::File>(move(fileName), src, core::File::Type::Normal));
 
             if constexpr (enable_counters) {
                 counterAdd("types.input.lines", file.data(gs).lineCount());
@@ -1264,8 +1264,8 @@ ast::ParsedFilesOrCancelled resolve(core::GlobalState &gs, vector<ast::ParsedFil
                     // locations appear before file's old EOF.
                     const int prohibitedLines = f.file.data(gs).sourceSize();
                     auto newSource = fmt::format("{}\n{}", string(prohibitedLines, '\n'), f.file.data(gs).source());
-                    auto newFile = make_shared<core::File>(string(f.file.data(gs).path()), move(newSource),
-                                                           f.file.data(gs).sourceType);
+                    auto newFile =
+                        make_shared<core::File>(string(f.file.data(gs).path()), newSource, f.file.data(gs).sourceType);
                     gs.replaceFile(f.file, move(newFile));
                     f.file.data(gs).strictLevel = decideStrictLevel(gs, f.file, opts);
                     auto reIndexed = indexOne(opts, gs, f.file);

@@ -20,6 +20,13 @@ auto logger = spdlog::stderr_color_mt("parse");
 auto errorCollector = make_shared<core::ErrorCollector>();
 auto errorQueue = make_shared<ErrorQueue>(*logger, *logger, errorCollector);
 
+TEST_CASE("File copies only the bytes in the source view") {
+    string input = "[a\0b]"s;
+    File file("a.rb", string_view(input).substr(1, 3), File::Type::Normal);
+    input[1] = 'x';
+    CHECK_EQ(file.source(), "a\0b"sv);
+}
+
 struct Offset2PosTest {
     string src;
     optional<uint32_t> off;
