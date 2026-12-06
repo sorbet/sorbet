@@ -19,3 +19,13 @@ class AttemptToFixBadInitialize < T::Struct
 
   const :foo, Integer # error: must be declared inside `initialize`
 end
+
+class CustomInitializeMissingDefault < T::Struct
+  const :foo, Integer # error: must be declared inside `initialize`
+  const :bar, T.nilable(Integer)
+
+  # The synthesized initialize takes `bar: nil`, because `bar` is nilable
+  def initialize(foo:, bar:) # error: redefined with argument `bar` as a required argument
+    super(foo: foo, bar: bar)
+  end
+end
