@@ -575,6 +575,8 @@ int realmain(int argc, char *argv[]) {
         }
 #endif
     } else {
+        auto sessionCache = cache::SessionCache::make(move(kvstore), *gs, logger, opts);
+
         Timer timeall(*logger, "wall_time");
         if constexpr (sorbet::is_release_build) {
             if (opts.statsdTagRevision) {
@@ -617,6 +619,8 @@ int realmain(int argc, char *argv[]) {
             inputPackageFiles = inputFilesSpan.first(numPackageFiles);
             inputFilesSpan = inputFilesSpan.subspan(numPackageFiles);
 
+            unique_ptr<const OwnedKeyValueStore> kvstore = sessionCache ? sessionCache->open(logger, opts) : nullptr;
+
             if (!opts.storeState.empty() || opts.forceHashing) {
                 auto result = hashing::Hashing::indexAndComputeFileHashes(*gs, opts, *logger, inputPackageFiles,
                                                                           *workers, kvstore);
@@ -630,10 +634,9 @@ int realmain(int argc, char *argv[]) {
 
             // Cache these before any packager rewrites, so that the cache is still
             // usable regardless of whether `--sorbet-packages` was passed.
-            // Want to keep the kvstore around so we can still write to it later.
-            kvstore = cache::ownIfUnchanged(
-                *gs, cache::maybeCacheGlobalStateAndFiles(OwnedKeyValueStore::abort(move(kvstore)), opts, *gs, *workers,
-                                                          packageIndexed));
+            // Discard the returned store to close it before naming.
+            cache::maybeCacheGlobalStateAndFiles(OwnedKeyValueStore::abort(move(kvstore)), opts, *gs, *workers,
+                                                 packageIndexed);
 
             // Populate the packageDB by processing only the __package.rb files.
             // Only need to compute hashes when running to compute a FileHash
@@ -680,6 +683,9 @@ int realmain(int argc, char *argv[]) {
             {
                 // ----- index -----
 
+                unique_ptr<const OwnedKeyValueStore> kvstore =
+                    sessionCache ? sessionCache->open(logger, opts) : nullptr;
+
                 auto nonPackageIndexedResult =
                     (!opts.storeState.empty() || opts.forceHashing)
                         // Calculate file hashes alongside indexing when --store-state is specified for LSP mode
@@ -691,15 +697,9 @@ int realmain(int argc, char *argv[]) {
 
                 // Cache these before any packager rewrites, so that the cache is still usable
                 // regardless of whether `--sorbet-packages` was passed.
-                kvstore = cache::ownIfUnchanged(
-                    *gs, cache::maybeCacheGlobalStateAndFiles(OwnedKeyValueStore::abort(move(kvstore)), opts, *gs,
-                                                              *workers, nonPackageIndexed));
-
-                // If we're not running in package-directed mode, there will only be a single iteration of this loop and
-                // we can safely free the cache early.
-                if (!opts.packageDirected) {
-                    kvstore.reset();
-                }
+                // Discard the returned store to close it before naming.
+                cache::maybeCacheGlobalStateAndFiles(OwnedKeyValueStore::abort(move(kvstore)), opts, *gs, *workers,
+                                                     nonPackageIndexed);
 
                 // Only need to compute hashes when running to compute a FileHash
                 auto foundHashes = nullptr;
@@ -899,6 +899,8 @@ int realmain(int argc, char *argv[]) {
         if constexpr (sorbet::track_untyped_blame_mode) {
             pipeline::printUntypedBlames(*gs, untypedBlames, opts);
         }
+
+        cache::SessionCache::commitAndConsume(move(sessionCache), *logger, opts);
     }
 
 #ifdef SORBET_REALMAIN_MIN

@@ -20,6 +20,7 @@
 #include "test/helpers/lsp.h"
 #include "test/helpers/packages.h"
 #include "test/lsp/ProtocolTest.h"
+#include <sys/stat.h>
 #include <sys/wait.h>
 
 #include <iostream> // for cerr
@@ -563,7 +564,7 @@ TEST_CASE_FIXTURE(CacheProtocolTest, "CopyCacheAfterInit") {
         auto originalData = FileOps::read(sharedDataPath);
         absl::Notification finished;
         auto publisher = runInAThread("cache-publisher", [&]() {
-            CHECK_NOTHROW(sessionCache->commit(*logger, *opts));
+            CHECK_NOTHROW(sessionCache->commitCopy(*logger, *opts));
             finished.Notify();
         });
         CHECK(finished.WaitForNotificationWithTimeout(absl::Seconds(5)));
@@ -572,7 +573,7 @@ TEST_CASE_FIXTURE(CacheProtocolTest, "CopyCacheAfterInit") {
         publisher.reset();
         CHECK_FALSE(FileOps::exists(fmt::format("{}/data.mdb.staging", opts->cacheDir)));
     }
-    sessionCache->commit(*logger, *opts);
+    sessionCache->commitCopy(*logger, *opts);
 
     // The staged copy of the kvstore should have been moved over the old db at this point.
     CHECK_FALSE(FileOps::exists(fmt::format("{}/data.mdb.staging", opts->cacheDir)));
@@ -599,6 +600,94 @@ TEST_CASE_FIXTURE(CacheProtocolTest, "CopyCacheAfterInit") {
     REQUIRE(FileOps::exists(sessionPath));
     sessionCache.reset();
     REQUIRE(!FileOps::exists(sessionPath));
+}
+
+TEST_CASE_FIXTURE(CacheProtocolTest, "MoveSessionCacheIntoSharedCache") {
+    auto opts = lspWrapper->opts;
+    lspWrapper = nullptr;
+
+    auto sink = make_shared<spdlog::sinks::null_sink_mt>();
+    auto logger = make_shared<spdlog::logger>("null", sink);
+    CHECK_NOTHROW(realmain::cache::SessionCache::commitAndConsume(nullptr, *logger, *opts));
+
+    unique_ptr<const OwnedKeyValueStore> kvstore = realmain::cache::maybeCreateKeyValueStore(logger, *opts);
+    auto gs = make_unique<core::GlobalState>(make_shared<core::ErrorQueue>(*logger, *logger));
+    payload::createInitialGlobalState(*gs, *opts, kvstore);
+    auto sessionCache = realmain::cache::SessionCache::make(std::move(kvstore), *gs, logger, *opts);
+    REQUIRE_NE(sessionCache, nullptr);
+    {
+        auto session = sessionCache->open(logger, *opts);
+        session->writeString("session only", "from session");
+        OwnedKeyValueStore::bestEffortCommit(*logger, std::move(session));
+    }
+    {
+        auto shared = realmain::cache::maybeCreateKeyValueStore(logger, *opts);
+        shared->writeString("shared only", "from shared");
+        OwnedKeyValueStore::bestEffortCommit(*logger, std::move(shared));
+    }
+
+    string sessionPath(sessionCache->kvstorePath());
+    auto sessionDataPath = fmt::format("{}/data.mdb", sessionPath);
+    auto sharedDataPath = fmt::format("{}/data.mdb", opts->cacheDir);
+    auto sharedLockPath = fmt::format("{}/{}", opts->cacheDir, CacheLock::ACCESS_LOCK_FILE);
+    auto originalData = FileOps::read(sharedDataPath);
+    struct stat sessionDataStat{};
+    struct stat sharedLockStat{};
+    REQUIRE_EQ(::stat(sessionDataPath.c_str(), &sessionDataStat), 0);
+    REQUIRE_EQ(::stat(sharedLockPath.c_str(), &sharedLockStat), 0);
+
+    bool expectPublication = true;
+    optional<CacheLock> sharedLock;
+    SUBCASE("Move the database") {}
+    SUBCASE("Skip publication while the shared cache is in use") {
+        sharedLock = CacheLock::acquireShared(opts->cacheDir);
+        REQUIRE(sharedLock.has_value());
+        expectPublication = false;
+    }
+    SUBCASE("Caching disabled") {
+        opts->cacheDir.clear();
+        expectPublication = false;
+    }
+    SUBCASE("Session directory removed") {
+        FileOps::removeFile(sessionDataPath);
+        FileOps::removeFile(fmt::format("{}/lock.mdb", sessionPath));
+        FileOps::removeFile(fmt::format("{}/{}", sessionPath, CacheLock::ACCESS_LOCK_FILE));
+        FileOps::removeDir(sessionPath);
+        expectPublication = false;
+    }
+
+    absl::Notification finished;
+    auto publisher = runInAThread("cache-publisher", [&]() {
+        CHECK_NOTHROW(realmain::cache::SessionCache::commitAndConsume(std::move(sessionCache), *logger, *opts));
+        finished.Notify();
+    });
+    CHECK(finished.WaitForNotificationWithTimeout(absl::Seconds(5)));
+    sharedLock.reset();
+    publisher.reset();
+
+    CHECK_EQ(sessionCache, nullptr);
+    CHECK_FALSE(FileOps::exists(sessionPath));
+    CHECK_FALSE(FileOps::exists(sharedDataPath + ".staging"));
+
+    // Publication must preserve the shared coordination lock, even when it replaces the database.
+    struct stat publishedLockStat{};
+    REQUIRE_EQ(::stat(sharedLockPath.c_str(), &publishedLockStat), 0);
+    CHECK_EQ(publishedLockStat.st_dev, sharedLockStat.st_dev);
+    CHECK_EQ(publishedLockStat.st_ino, sharedLockStat.st_ino);
+
+    if (expectPublication) {
+        // The shared database must be the original session file, rather than a copy of its contents.
+        struct stat publishedDataStat{};
+        REQUIRE_EQ(::stat(sharedDataPath.c_str(), &publishedDataStat), 0);
+        CHECK_EQ(publishedDataStat.st_dev, sessionDataStat.st_dev);
+        CHECK_EQ(publishedDataStat.st_ino, sessionDataStat.st_ino);
+
+        auto shared = realmain::cache::maybeCreateKeyValueStore(logger, *opts);
+        CHECK_EQ(shared->readString("session only").value_or(""), "from session");
+        CHECK_FALSE(shared->readString("shared only").has_value());
+    } else {
+        CHECK_EQ(FileOps::read(sharedDataPath), originalData);
+    }
 }
 
 TEST_CASE_FIXTURE(CacheProtocolTest, "RemoveSessionCacheDirectory") {
