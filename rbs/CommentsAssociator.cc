@@ -73,7 +73,160 @@ optional<uint32_t> hasHeredocMarker(const core::Context &ctx, uint32_t fromPos, 
 
     return nullopt;
 }
+
+// The helpers below mirror the checks in `Minitest::run` and `runSingle` (rewriter/Minitest.cc) that decide which calls
+// become classes, modules, and methods. A signature comment attached to a `let` that the rewriter leaves alone would
+// become a stray `sig`, which the resolver attaches to whatever method definition comes next.
+
+// Matches the receivers that `isSelfReference` accepts. Safe navigation desugars into a conditional, not a send.
+bool hasSelfReceiver(pm_call_node_t *call) {
+    return (call->receiver == nullptr || isa_node<pm_self_node_t>(call->receiver)) &&
+           !PM_NODE_FLAG_P(call, PM_CALL_NODE_FLAGS_SAFE_NAVIGATION);
+}
+
+// Matches `RSpec` and `::RSpec`, like `isRSpec`.
+bool hasRSpecReceiver(pm_call_node_t *call, const parser::Prism::Parser &parser) {
+    if (call->receiver == nullptr || PM_NODE_FLAG_P(call, PM_CALL_NODE_FLAGS_SAFE_NAVIGATION)) {
+        return false;
+    }
+
+    if (auto *constant = down_cast<pm_constant_read_node_t>(call->receiver)) {
+        return parser.resolveConstant(constant->name) == "RSpec";
+    }
+
+    auto *path = down_cast<pm_constant_path_node_t>(call->receiver);
+    return path != nullptr && path->parent == nullptr && parser.resolveConstant(path->name) == "RSpec";
+}
+
+// Counts positional arguments the way desugaring does for `numPosArgs`. Returns nullopt for splats and `...`, which
+// desugar to `<call-with-splat>`.
+optional<size_t> positionalArgCount(pm_call_node_t *call) {
+    auto *args = call->arguments;
+    if (args == nullptr) {
+        return 0;
+    }
+
+    if (PM_NODE_FLAG_P(args, PM_ARGUMENTS_NODE_FLAGS_CONTAINS_SPLAT) ||
+        PM_NODE_FLAG_P(args, PM_ARGUMENTS_NODE_FLAGS_CONTAINS_FORWARDING)) {
+        return nullopt;
+    }
+
+    auto count = args->arguments.size;
+    if (count == 0) {
+        return 0;
+    }
+
+    // A trailing hash holds keyword arguments only if all of its keys are symbols or `**` splats. Otherwise it's a
+    // positional argument.
+    if (auto *hash = down_cast<pm_keyword_hash_node_t>(args->arguments.nodes[count - 1])) {
+        auto elements = absl::MakeSpan(hash->elements.nodes, hash->elements.size);
+        auto isKwargs = PM_NODE_FLAG_P(hash, PM_KEYWORD_HASH_NODE_FLAGS_SYMBOL_KEYS) ||
+                        absl::c_all_of(elements, [](pm_node_t *element) {
+                            if (auto *pair = down_cast<pm_assoc_node_t>(element)) {
+                                return isa_node_nullable<pm_symbol_node_t>(pair->key);
+                            }
+                            return isa_node<pm_assoc_splat_node_t>(element);
+                        });
+        if (isKwargs) {
+            count--;
+        }
+    }
+
+    return count;
+}
+
+// Matches `block->params.empty()` after desugaring, which is also true for an empty `||`. Block-local variables
+// desugar to parameters.
+bool hasNoBlockParameters(pm_block_node_t *block) {
+    if (block->parameters == nullptr) {
+        return true;
+    }
+
+    auto *params = down_cast<pm_block_parameters_node_t>(block->parameters);
+    return params != nullptr && params->parameters == nullptr && params->locals.size == 0;
+}
+
+// Returns true for a `describe`- or `shared_examples`-style call whose block the Minitest rewriter turns into a class
+// or module body, rewriting the `let` calls directly inside it.
+bool isRewrittenExampleGroup(pm_call_node_t *call, const parser::Prism::Parser &parser, const core::GlobalState &gs,
+                             bool insideDescribe) {
+    auto *block = down_cast<pm_block_node_t>(call->block);
+    if (block == nullptr) {
+        return false;
+    }
+
+    auto recvIsRSpec = hasRSpecReceiver(call, parser);
+    if (!recvIsRSpec && !hasSelfReceiver(call)) {
+        return false;
+    }
+
+    auto numPosArgs = positionalArgCount(call);
+    if (!numPosArgs.has_value()) {
+        return false;
+    }
+
+    auto rspecEnabled = gs.cacheSensitiveOptions.rspecRewriterEnabled;
+    auto name = parser.resolveConstant(call->name);
+
+    if (name == "describe" || name == "xdescribe" || name == "fdescribe" || name == "context" || name == "xcontext" ||
+        name == "fcontext" || name == "example_group") {
+        if (recvIsRSpec && !rspecEnabled) {
+            return false;
+        }
+
+        auto rspecMode = recvIsRSpec || (insideDescribe && rspecEnabled);
+        if (rspecMode ? *numPosArgs == 0 : *numPosArgs != 1) {
+            return false;
+        }
+
+        // `requiresSecondFactor`
+        return recvIsRSpec || insideDescribe || (name != "context" && name != "example_group");
+    }
+
+    if (name == "shared_examples" || name == "shared_context" || name == "shared_examples_for") {
+        // With block parameters, the body is rewritten like a `test_each` body, which doesn't allow `sig`s.
+        return rspecEnabled && *numPosArgs > 0 && (recvIsRSpec || insideDescribe) && hasNoBlockParameters(block);
+    }
+
+    return false;
+}
+
+// Matches the `RSpec.local_context` blocks that `Minitest::run` looks inside for example groups.
+bool isRSpecLocalContext(pm_call_node_t *call, const parser::Prism::Parser &parser, const core::GlobalState &gs) {
+    return gs.cacheSensitiveOptions.rspecRewriterEnabled && isa_node_nullable<pm_block_node_t>(call->block) &&
+           hasRSpecReceiver(call, parser) && positionalArgCount(call).has_value() &&
+           parser.resolveConstant(call->name) == "local_context";
+}
 } // namespace
+
+bool isLetOrSubjectCall(pm_node_t *node, const parser::Prism::Parser &parser) {
+    auto *call = down_cast<pm_call_node_t>(node);
+    if (call == nullptr || !isa_node_nullable<pm_block_node_t>(call->block) || !hasSelfReceiver(call)) {
+        return false;
+    }
+
+    auto name = parser.resolveConstant(call->name);
+    if (name != "let" && name != "let!" && name != "subject") {
+        return false;
+    }
+
+    // Like `getLetNameAndDeclLoc`, only `subject` can omit the method name, which must be a symbol or string literal.
+    auto numPosArgs = positionalArgCount(call);
+    if (!numPosArgs.has_value()) {
+        return false;
+    }
+
+    if (*numPosArgs == 0) {
+        return name == "subject";
+    }
+
+    if (*numPosArgs != 1) {
+        return false;
+    }
+
+    auto *arg = call->arguments->arguments.nodes[0];
+    return isa_node<pm_symbol_node_t>(arg) || isa_node<pm_string_node_t>(arg);
+}
 
 optional<uint32_t> CommentsAssociator::locateTargetLine(pm_node_t *node) {
     if (node == nullptr) {
@@ -266,6 +419,38 @@ void CommentsAssociator::associateSignatureCommentsToNode(pm_node_t *node) {
     }
 
     signaturesForNode[node] = move(comments);
+}
+
+// The Minitest rewriter only looks at the statements directly inside a class body, an `RSpec.local_context` block in a
+// class body, or a rewritten `describe` block.
+void CommentsAssociator::collectLetSignatureTargets(pm_node_t *body, SpecScope scope) {
+    // `Minitest::run` doesn't rewrite anything under autogen.
+    if (ctx.state.cacheSensitiveOptions.runningUnderAutogen) {
+        return;
+    }
+
+    auto *statements = down_cast<pm_statements_node_t>(body);
+    if (statements == nullptr) {
+        return;
+    }
+
+    auto insideDescribe = scope == SpecScope::ExampleGroup;
+    for (auto *stmt : absl::MakeSpan(statements->body.nodes, statements->body.size)) {
+        auto *call = down_cast<pm_call_node_t>(stmt);
+        if (call == nullptr) {
+            continue;
+        }
+
+        if (insideDescribe && isLetOrSubjectCall(stmt, parser)) {
+            letSignatureTargets.insert(stmt);
+        } else if (isRewrittenExampleGroup(call, parser, ctx.state, insideDescribe)) {
+            auto *block = down_cast_nonnull<pm_block_node_t>(call->block);
+            collectLetSignatureTargets(block->body, SpecScope::ExampleGroup);
+        } else if (scope == SpecScope::ClassBody && isRSpecLocalContext(call, parser, ctx.state)) {
+            auto *block = down_cast_nonnull<pm_block_node_t>(call->block);
+            collectLetSignatureTargets(block->body, SpecScope::LocalContext);
+        }
+    }
 }
 
 bool CommentsAssociator::typeAliasAllowedInContext() const {
@@ -767,6 +952,7 @@ void CommentsAssociator::walkNode(pm_node_t *node) {
             auto beginLine = posToLine(classLoc.beginPos());
             consumeCommentsUntilLine(beginLine);
 
+            collectLetSignatureTargets(cls->body, SpecScope::ClassBody);
             cls->body = walkBody(up_cast(cls), cls->body);
 
             auto endLine = posToLine(classLoc.endPos());
@@ -812,6 +998,10 @@ void CommentsAssociator::walkNode(pm_node_t *node) {
                 walkNode(call->receiver);
                 consumeCommentsInsideNode(node, "call");
             } else {
+                if (letSignatureTargets.contains(node)) {
+                    // This call becomes a method definition, like `let(:foo) { ... }` inside a `describe` block.
+                    associateSignatureCommentsToNode(node);
+                }
                 associateAssertionCommentsToNode(node);
                 walkNode(call->receiver);
                 walkArgumentsNode(call->arguments);
@@ -940,6 +1130,7 @@ void CommentsAssociator::walkNode(pm_node_t *node) {
             auto beginLine = posToLine(modLoc.beginPos());
             consumeCommentsUntilLine(beginLine);
 
+            collectLetSignatureTargets(mod->body, SpecScope::ClassBody);
             mod->body = walkBody(up_cast(mod), mod->body);
 
             auto endLine = posToLine(modLoc.endPos());
@@ -1048,6 +1239,7 @@ void CommentsAssociator::walkNode(pm_node_t *node) {
             auto beginLine = posToLine(sclassLoc.beginPos());
             consumeCommentsUntilLine(beginLine);
 
+            collectLetSignatureTargets(sclass->body, SpecScope::ClassBody);
             sclass->body = walkBody(up_cast(sclass), sclass->body);
 
             auto endLine = posToLine(sclassLoc.endPos());
@@ -1137,6 +1329,7 @@ void CommentsAssociator::walkNode(pm_node_t *node) {
             auto programLoc = translateLocation(node->location);
             contextAllowingTypeAlias.emplace_back(true, programLoc);
 
+            collectLetSignatureTargets(up_cast(program->statements), SpecScope::ClassBody);
             program->statements = down_cast_nonnull<pm_statements_node_t>(walkBody(node, up_cast(program->statements)));
 
             contextAllowingTypeAlias.pop_back();

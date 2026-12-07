@@ -33,6 +33,10 @@ struct CommentMap {
 
 bool isMethodDefSignatureTarget(pm_node_t *node, const parser::Prism::Parser &parser, const core::GlobalState &gs);
 
+// Returns true for a `let`, `let!`, or `subject` call with the shape that the Minitest rewriter turns into a method
+// definition. The rewriter only does that directly inside a `describe` block, which this doesn't check.
+bool isLetOrSubjectCall(pm_node_t *node, const parser::Prism::Parser &parser);
+
 class CommentsAssociator {
 public:
     static const std::string_view RBS_PREFIX;
@@ -54,7 +58,12 @@ private:
     UnorderedMap<pm_node_t *, std::vector<CommentNode>> signaturesForNode;
     UnorderedMap<pm_node_t *, std::vector<CommentNode>> assertionsForNode;
     std::vector<std::pair<bool, core::LocOffsets>> contextAllowingTypeAlias;
+    // `let` and `subject` calls that the Minitest rewriter will turn into method definitions
+    UnorderedSet<pm_node_t *> letSignatureTargets;
     int lastLine;
+
+    // The bodies that the Minitest rewriter looks for `describe` and `let` calls in
+    enum class SpecScope { ClassBody, LocalContext, ExampleGroup };
 
     void walkNode(pm_node_t *node);
     void walkNodes(pm_node_list_t &nodes);
@@ -69,6 +78,7 @@ private:
                              pm_node_t *&elsePart, std::string_view kind);
     void associateAssertionCommentsToNode(pm_node_t *node, bool adjustLocForHeredoc = false);
     void associateSignatureCommentsToNode(pm_node_t *node);
+    void collectLetSignatureTargets(pm_node_t *body, SpecScope scope);
     void consumeCommentsInsideNode(pm_node_t *node, std::string_view kind);
     void consumeCommentsBetweenLines(int startLine, int endLine, std::string_view kind);
     void consumeOrphanedSignatureComments(int startLine, int endLine);

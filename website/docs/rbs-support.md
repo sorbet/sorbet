@@ -686,6 +686,22 @@ Long attribute types can span over multiple lines:
 attr_reader :foo
 ```
 
+## `let` and `subject` types
+
+Inside a `describe` block, Sorbet translates `let`, `let!`, and `subject` calls into methods (see [Spec methods](minitest.md#spec-methods)). These calls can be annotated with RBS method signatures:
+
+```ruby
+describe "my test" do
+  #: -> Integer
+  let(:foo) { 42 }
+
+  #: -> MyClass
+  subject { MyClass.new }
+end
+```
+
+The translated method takes no parameters, so the signature can't declare any. A signature comment on a `let` that Sorbet doesn't translate, like one outside a `describe` block, is reported as unused.
+
 ## Abstract methods
 
 Methods can be marked as abstract using the `@abstract` annotation comment:

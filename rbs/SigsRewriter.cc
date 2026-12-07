@@ -30,7 +30,9 @@ bool canHaveSignature(pm_node_t *node, const parser::Prism::Parser &parser, cons
             // (singleton methods have a receiver field set)
             return true;
         case PM_CALL_NODE: {
-            return parser.isAttrAccessorCall(node) || isMethodDefSignatureTarget(node, parser, gs);
+            // `CommentsAssociator` only gives a `let` call signature comments if it will become a method.
+            return parser.isAttrAccessorCall(node) || isMethodDefSignatureTarget(node, parser, gs) ||
+                   isLetOrSubjectCall(node, parser);
         }
         default:
             return false;
@@ -435,6 +437,12 @@ unique_ptr<vector<pm_node_t *>> SigsRewriter::signaturesForNode(pm_node_t *node)
         } else if (call != nullptr) {
             if (parser.isAttrAccessorCall(node)) {
                 auto sig = signatureTranslator.translateAttrSignature(call, declaration, comments.annotations);
+                if (sig) {
+                    signatures->emplace_back(sig);
+                }
+            } else if (isLetOrSubjectCall(node, parser)) {
+                // The Minitest rewriter turns the block into the body of a method with no parameters.
+                auto sig = signatureTranslator.translateMethodSignature(node, declaration, comments.annotations);
                 if (sig) {
                     signatures->emplace_back(sig);
                 }
