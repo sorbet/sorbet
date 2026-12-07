@@ -3121,6 +3121,40 @@ module Kernel
   end
   def system(env, argv0 = T.unsafe(nil), *args, **options); end
 
+  # Creates a new child process that runs a command line in the shell, or runs
+  # an executable directly, and returns the process ID (pid) of the new process
+  # without waiting for it to complete:
+  #
+  # ```ruby
+  # spawn('echo', 'hello', 'world') # => 799393
+  # Process.wait                    # => 799393
+  # ```
+  #
+  # The executable can also be given as a 2-element array of its path and the
+  # string to use as the name of the executing process. A hash given before the
+  # command affects `ENV` for the new process. See
+  # [Execution Environment](https://docs.ruby-lang.org/en/4.0/Process.html#module-Process-label-Execution+Environment).
+  # Options for the new process follow the arguments. See
+  # [Execution Options](https://docs.ruby-lang.org/en/4.0/Process.html#module-Process-label-Execution+Options).
+  #
+  # To avoid zombie processes, the parent process should call either
+  # [`Process.wait`](https://docs.ruby-lang.org/en/4.0/Process.html#method-c-wait)
+  # or
+  # [`Process.detach`](https://docs.ruby-lang.org/en/4.0/Process.html#method-c-detach).
+  #
+  # This method has potential security vulnerabilities if called with untrusted
+  # input. See
+  # [Command Injection](https://docs.ruby-lang.org/en/4.0/security/command_injection_rdoc.html).
+  sig do
+    params(
+      env: T.any(String, [String, String], T::Hash[String, T.nilable(String)]),
+      argv0: T.any(String, [String, String]),
+      args: String,
+      options: T.untyped,
+    ).returns(Integer)
+  end
+  def spawn(env, argv0 = T.unsafe(nil), *args, **options); end
+
   # Yields self to the block and returns the result of the block.
   #
   # ```ruby
