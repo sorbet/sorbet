@@ -2024,7 +2024,10 @@ const TestedKnowledge &Environment::getKnowledge(cfg::LocalRef symbol, bool shou
 }
 
 void Environment::initializeBasicBlockArgs(const cfg::BasicBlock &bb) {
-    _vars.reserve(bb.args.size());
+    // Every binding in the block writes at most one variable (via `setTypeAndOrigin`), so this is an upper
+    // bound on the final size of `_vars`. Reserving it up front avoids rehashing the map repeatedly while
+    // processing the block's bindings.
+    _vars.reserve(bb.args.size() + bb.exprs.size());
     for (const cfg::VariableUseSite &arg : bb.args) {
         _vars[arg.variable].typeAndOrigins.type = nullptr;
     }
