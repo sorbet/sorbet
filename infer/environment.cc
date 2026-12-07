@@ -110,7 +110,7 @@ bool KnowledgeFilter::isNeeded(cfg::LocalRef var) {
 
 KnowledgeRef KnowledgeRef::under(core::Context ctx, const Environment &env, cfg::CFG &inWhat, cfg::BasicBlock *bb,
                                  bool isNeeded) const {
-    if (knowledge->yesTypeTests.empty() && !isNeeded) {
+    if ((*this)->yesTypeTests.empty() && !isNeeded) {
         return *this;
     }
     KnowledgeRef copy = *this;
@@ -228,14 +228,26 @@ string KnowledgeFact::toString(const core::GlobalState &gs, const cfg::CFG &cfg)
     return fmt::format("{}{}", fmt::join(buf1, ""), fmt::join(buf2, ""));
 }
 
-KnowledgeRef::KnowledgeRef() : knowledge(core::makeRefPtr<KnowledgeFact>()) {}
+namespace {
+// Shared, immutable stand-in for "no knowledge". It is never refcounted: a null `KnowledgeRef::knowledge`
+// means empty, and `mutate()` allocates a real `KnowledgeFact` on first write.
+const KnowledgeFact &emptyKnowledgeFact() {
+    static const KnowledgeFact empty;
+    return empty;
+}
+} // namespace
+
+// Default-constructed knowledge is empty and does not allocate. Every variable in every basic block's
+// Environment carries two of these, so allocating eagerly here was the largest source of allocation
+// churn during inference.
+KnowledgeRef::KnowledgeRef() = default;
 
 const KnowledgeFact &KnowledgeRef::operator*() const {
-    return *knowledge.get();
+    return knowledge ? *knowledge.get() : emptyKnowledgeFact();
 }
 
 const KnowledgeFact *KnowledgeRef::operator->() const {
-    return knowledge.get();
+    return knowledge ? knowledge.get() : &emptyKnowledgeFact();
 }
 
 KnowledgeFact::KnowledgeFact(bool isDead, const InlinedVector<std::pair<cfg::LocalRef, core::TypePtr>, 1> &yesTypeTests,
@@ -247,7 +259,9 @@ core::RefPtr<KnowledgeFact> KnowledgeFact::freshCopy() {
 }
 
 KnowledgeFact &KnowledgeRef::mutate() {
-    if (knowledge->hasMultipleRefs()) {
+    if (!knowledge) {
+        knowledge = core::makeRefPtr<KnowledgeFact>();
+    } else if (knowledge->hasMultipleRefs()) {
         knowledge = knowledge->freshCopy();
     }
     ENFORCE(!knowledge->hasMultipleRefs());
@@ -274,7 +288,7 @@ void KnowledgeRef::min(core::Context ctx, const KnowledgeFact &other) {
 }
 
 void KnowledgeRef::removeReferencesToVar(cfg::LocalRef var) {
-    if (typeTestReferencesVar(knowledge->yesTypeTests, var) || typeTestReferencesVar(knowledge->noTypeTests, var)) {
+    if (typeTestReferencesVar((*this)->yesTypeTests, var) || typeTestReferencesVar((*this)->noTypeTests, var)) {
         auto &typeTests = this->mutate();
         // No requirement to update Environment::typeTestsWithVar, which is an overapproximation.
         typeTests.yesTypeTests.erase(remove_if(typeTests.yesTypeTests.begin(), typeTests.yesTypeTests.end(),
