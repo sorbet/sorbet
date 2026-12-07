@@ -139,7 +139,8 @@ static string urlDecode(string_view uri) {
         // Capture the 3-character percent-encoded sequence starting at pos, e.g. "%3a"
         auto from = uri.substr(pos, 3);
         // add replacement only if % is actually followed by exactly 2 hex digits
-        if (from.size() == 3 && isxdigit(from[1]) && isxdigit(from[2])) {
+        if (from.size() == 3 && isxdigit(static_cast<unsigned char>(from[1])) &&
+            isxdigit(static_cast<unsigned char>(from[2]))) {
             to.clear();
             auto valid = absl::HexStringToBytes(from.substr(1), &to);
             ENFORCE(valid, "We checked it was valid above");
