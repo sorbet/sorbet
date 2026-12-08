@@ -70,7 +70,8 @@ public:
     /**
      * Merges the given (and older) LSPFileUpdates object into this LSPFileUpdates object.
      *
-     * Resets `getTypecheckingPath`.
+     * Resets `typecheckingPath` to `TypecheckingPath::Slow`. A caller that needs a different path has to decide it
+     * again after merging.
      */
     void mergeOlder(const LSPFileUpdates &older);
 
