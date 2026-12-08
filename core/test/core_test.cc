@@ -278,8 +278,6 @@ TEST_CASE("DeepCopyNames") {
         parentConstant = parent->enterNameConstant("ClonedName");
         unique = parent->freshNameUnique(UniqueNameKind::Namer, parentConstant, 1);
     }
-    parent->markNameTableAsCached();
-    parent->setNameTableDiffCount(7);
     auto sibling = parent->deepCopyGlobalState();
 
     for (bool keepId : {false, true}) {
@@ -290,8 +288,6 @@ TEST_CASE("DeepCopyNames") {
         CHECK_EQ(copy->lookupNameConstant("SharedName"), sharedConstant);
         CHECK_EQ(copy->lookupNameConstant("ClonedName"), parentConstant);
         CHECK_EQ(copy->lookupNameUnique(UniqueNameKind::Namer, parentConstant, 1), unique);
-        CHECK(copy->wasNameTableModified());
-        CHECK_EQ(copy->getNameTableDiffCount(), 0);
 
         // References inside copied names must retain their shared ancestor's ownership, not the copy's ID.
         for (auto constant : {sharedConstant, parentConstant}) {

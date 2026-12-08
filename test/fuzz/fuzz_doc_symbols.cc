@@ -26,18 +26,16 @@ shared_ptr<sorbet::realmain::options::Options> mkOpts(string_view contents) {
     return opts;
 }
 
-unique_ptr<sorbet::core::GlobalState> mkGlobalState(const sorbet::realmain::options::Options &opts,
-                                                    unique_ptr<sorbet::KeyValueStore> &kvStore) {
+unique_ptr<sorbet::core::GlobalState> mkGlobalState(const sorbet::realmain::options::Options &opts) {
     auto gs = make_unique<sorbet::core::GlobalState>(
         (make_shared<sorbet::core::ErrorQueue>(*typeErrors, *console, make_shared<core::NullFlusher>())));
-    sorbet::payload::createInitialGlobalState(gs, opts, kvStore);
+    sorbet::payload::createInitialGlobalState(gs, opts);
     return gs;
 }
 
 unique_ptr<sorbet::realmain::lsp::SingleThreadedLSPWrapper> mkLSPWrapper(string_view contents) {
-    unique_ptr<sorbet::KeyValueStore> kvStore;
     auto opts = mkOpts(contents);
-    static const auto commonGs = mkGlobalState(*opts, kvStore);
+    static const auto commonGs = mkGlobalState(*opts);
     // TODO how to use opts and avoid another mkOpts()?
     auto lspWrapper = sorbet::realmain::lsp::SingleThreadedLSPWrapper::createWithGlobalState(
         commonGs->deepCopy(true), mkOpts(contents), console, true);

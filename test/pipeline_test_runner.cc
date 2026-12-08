@@ -130,8 +130,10 @@ UnorderedSet<string> knownExpectations = {"parse-tree",
 
 void testSerialize(core::GlobalState &gs, const ast::ParsedFile &expr) {
     auto &savedFile = expr.file.data(gs);
-    auto saved = core::serialize::Serializer::storeTree(savedFile, expr);
-    auto restored = core::serialize::Serializer::loadTree(gs, savedFile, saved.data());
+    auto saved = core::serialize::Serializer::storeTree(savedFile, expr, gs);
+    if (!saved.empty()) {
+        ENFORCE(core::serialize::Serializer::loadTree(gs, savedFile, saved) != nullptr);
+    }
 }
 
 /** Converts a Sorbet Error object into an equivalent LSP Diagnostic object. */
@@ -549,8 +551,7 @@ TEST_CASE("PerPhaseTest") {
     auto errorQueue = make_shared<core::ErrorQueue>(*logger, *logger, errorCollector);
     auto gs = make_unique<core::GlobalState>(errorQueue);
 
-    unique_ptr<const OwnedKeyValueStore> kvstore = nullptr;
-    payload::createInitialGlobalState(*gs, opts, kvstore);
+    payload::createInitialGlobalState(*gs, opts);
     realmain::pipeline::setGlobalStateOptions(*gs, opts);
 
     for (auto provider : sorbet::pipeline::semantic_extension::SemanticExtensionProvider::getProviders()) {
