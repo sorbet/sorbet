@@ -212,10 +212,6 @@ class NameTable final {
     std::vector<UniqueName> uniqueNames;
     NameHash namesByHash;
 
-    uint32_t nameTableDiffCount = 0;
-    unsigned int utf8NamesWritten_ = 0;
-    unsigned int constantNamesWritten_ = 0;
-    unsigned int uniqueNamesWritten_ = 0;
     bool nameTableFrozen = true;
 
     // Allows hashing states to bypass the name table ID counter.
@@ -246,17 +242,7 @@ public:
         return this->uniqueNames.size();
     }
 
-    bool wasNameTableModified() const {
-        return this->utf8Names.size() > this->utf8NamesWritten_ ||
-               this->constantNames.size() > this->constantNamesWritten_ ||
-               this->uniqueNames.size() > this->uniqueNamesWritten_;
-    }
-
-    uint32_t getNameTableDiffCount() const {
-        return this->nameTableDiffCount;
-    }
-
-    // Copy names and clone history, optionally preserving the ID. Cache bookkeeping and freeze state use defaults.
+    // Copy names and clone history, optionally preserving the ID. The freeze state uses its default.
     std::unique_ptr<NameTable> deepCopy(bool keepId = false) const;
 };
 
@@ -599,22 +585,6 @@ public:
     ErrorBuilder beginIndexerError(Loc loc, ErrorClass what);
 
     int totalErrors() const;
-    bool wasNameTableModified() const {
-        return this->nameTable->wasNameTableModified();
-    }
-    void markNameTableAsCached();
-
-    // Forget the cached name-table prefix so the next cache write stores the whole name table.
-    // NOTE: this should always be paired with clearing the destination kvstore, as any trees that remain may reference
-    // a different name table.
-    void resetNameTableCacheState();
-
-    uint32_t getNameTableDiffCount() const {
-        return this->nameTable->getNameTableDiffCount();
-    }
-    void setNameTableDiffCount(uint32_t count);
-    void incrementNameTableDiffCount();
-
     int globalStateId;
     bool silenceErrors = false;
     bool autocorrect = false;
@@ -693,9 +663,6 @@ public:
     // Contains a location / symbol / variable reference that various Sorbet passes are looking for.
     // See ErrorQueue#queryResponse
     lsp::Query lspQuery;
-
-    // Stores a UUID that uniquely identifies this GlobalState in kvstore.
-    uint32_t kvstoreUuid = 0;
 
     FlowId creation; // used to track flow of global states
 

@@ -28,8 +28,6 @@ class SerializerImpl {
 public:
     static Pickler pickleNameTable(const GlobalState &gs);
     static void pickleNameTable(Pickler &p, const GlobalState &gs);
-    static void pickleNameTableDiff(Pickler &p, const GlobalState &gs);
-    static void unpickleNameTableDiff(UnPickler &p, GlobalState &result);
     static Pickler pickleSymbolTable(const GlobalState &gs);
     static void pickleSymbolTable(Pickler &p, const GlobalState &gs);
     static Pickler pickleFileTable(const GlobalState &gs, bool payloadOnly);
@@ -63,7 +61,6 @@ public:
     static void unpickleSymbolTable(UnPickler &g, GlobalState &result);
     static void unpickleNameTable(UnPickler &g, GlobalState &result);
     static void unpickleFileTable(UnPickler &g, GlobalState &result);
-    static uint32_t unpickleGSUUID(UnPickler &p);
     static LocOffsets unpickleLocOffsets(UnPickler &p);
     static Loc unpickleLoc(UnPickler &p);
     static ast::ExpressionPtr unpickleExpr(UnPickler &p, const GlobalState &);
@@ -901,13 +898,6 @@ TypeParameter SerializerImpl::unpickleTypeParameter(UnPickler &p, const GlobalSt
     return result;
 }
 
-uint32_t SerializerImpl::unpickleGSUUID(UnPickler &p) {
-    if (p.getU4() != Serializer::VERSION) {
-        Exception::raise("Payload version mismatch");
-    }
-    return p.getU4();
-}
-
 Pickler SerializerImpl::pickleFileTable(const GlobalState &gs, bool payloadOnly) {
     Pickler p;
     SerializerImpl::pickleFileTable(p, gs, payloadOnly);
@@ -1098,79 +1088,6 @@ void SerializerImpl::unpickleNameTable(UnPickler &p, GlobalState &result) {
         }
     }
 }
-void SerializerImpl::pickleNameTableDiff(Pickler &p, const GlobalState &gs) {
-    const auto &names = *gs.nameTable;
-    auto startUtf8 = names.utf8NamesWritten_;
-    auto numNewUtf8 = names.utf8Names.size() - startUtf8;
-    p.putU4(startUtf8);
-    p.putU4(numNewUtf8);
-
-    for (unsigned int i = startUtf8; i < names.utf8Names.size(); i++) {
-        p.putU4(core::NameHash::hashMixUTF8(names.utf8Names[i].utf8));
-        pickle(p, names.utf8Names[i]);
-    }
-
-    auto startConstant = names.constantNamesWritten_;
-    auto numNewConstant = names.constantNames.size() - startConstant;
-    p.putU4(startConstant);
-    p.putU4(numNewConstant);
-
-    for (unsigned int i = startConstant; i < names.constantNames.size(); i++) {
-        p.putU4(core::NameHash::hashMixConstant(names.constantNames[i].original.rawId()));
-        pickle(p, names.constantNames[i]);
-    }
-
-    auto startUnique = names.uniqueNamesWritten_;
-    auto numNewUnique = names.uniqueNames.size() - startUnique;
-    p.putU4(startUnique);
-    p.putU4(numNewUnique);
-
-    for (unsigned int i = startUnique; i < names.uniqueNames.size(); i++) {
-        auto &n = names.uniqueNames[i];
-        p.putU4(core::NameHash::hashMixUnique(n.uniqueNameKind, n.num, n.original.rawId()));
-        pickle(p, n);
-    }
-}
-
-void SerializerImpl::unpickleNameTableDiff(UnPickler &p, GlobalState &result) {
-    auto &names = *result.nameTable;
-    auto startUtf8 = p.getU4();
-    auto numNewUtf8 = p.getU4();
-    ENFORCE(names.utf8Names.size() == startUtf8);
-
-    for (uint32_t i = startUtf8; i < startUtf8 + numNewUtf8; i++) {
-        auto hash = p.getU4();
-        names.utf8Names.emplace_back(unpickleUTF8Name(p, result));
-        auto &bucket = names.namesByHash.lookupBucket(hash, NameHash::Bucket::isEmpty());
-        bucket.hash = hash;
-        bucket.rawId = core::NameRef(result, core::NameKind::UTF8, i).rawId();
-    }
-
-    auto startConstant = p.getU4();
-    auto numNewConstant = p.getU4();
-    ENFORCE(names.constantNames.size() == startConstant);
-
-    for (uint32_t i = startConstant; i < startConstant + numNewConstant; i++) {
-        auto hash = p.getU4();
-        names.constantNames.emplace_back(unpickleConstantName(p, result));
-        auto &bucket = names.namesByHash.lookupBucket(hash, NameHash::Bucket::isEmpty());
-        bucket.hash = hash;
-        bucket.rawId = core::NameRef(result, core::NameKind::CONSTANT, i).rawId();
-    }
-
-    auto startUnique = p.getU4();
-    auto numNewUnique = p.getU4();
-    ENFORCE(names.uniqueNames.size() == startUnique);
-
-    for (uint32_t i = startUnique; i < startUnique + numNewUnique; i++) {
-        auto hash = p.getU4();
-        names.uniqueNames.emplace_back(unpickleUniqueName(p, result));
-        auto &bucket = names.namesByHash.lookupBucket(hash, NameHash::Bucket::isEmpty());
-        bucket.hash = hash;
-        bucket.rawId = core::NameRef(result, core::NameKind::UNIQUE, i).rawId();
-    }
-}
-
 void SerializerImpl::pickle(Pickler &p, LocOffsets loc) {
     p.putU4(loc.beginLoc);
     // The length of the loc likely encodes as a smaller varint.
@@ -1192,67 +1109,6 @@ LocOffsets SerializerImpl::unpickleLocOffsets(UnPickler &p) {
     uint32_t start = p.getU4();
     uint32_t length = p.getU4();
     return LocOffsets{start, start + length};
-}
-
-vector<uint8_t> Serializer::storeUUID(const GlobalState &gs) {
-    Pickler p;
-    p.putU4(Serializer::VERSION);
-    p.putU4(gs.kvstoreUuid);
-    return p.result();
-}
-
-vector<uint8_t> Serializer::storeNameTableDiff(const GlobalState &gs) {
-    Pickler p;
-    p.putU4(Serializer::VERSION);
-    SerializerImpl::pickleNameTableDiff(p, gs);
-    return p.result();
-}
-
-void Serializer::loadAndAppendNameTableDiff(GlobalState &gs, const uint8_t *const data) {
-    UnPickler p(data, gs.tracer());
-    if (p.getU4() != Serializer::VERSION) {
-        Exception::raise("Payload version mismatch");
-    }
-    SerializerImpl::unpickleNameTableDiff(p, gs);
-}
-
-vector<uint8_t> Serializer::storeNameTableDiffCountAndHashSize(uint32_t count, const GlobalState &gs) {
-    const auto &names = *gs.nameTable;
-    Pickler p;
-    p.putU4(Serializer::VERSION);
-    p.putU4(count);
-    p.putU4(names.namesByHash.size());
-    p.putU4(names.utf8Names.size());
-    p.putU4(names.constantNames.size());
-    p.putU4(names.uniqueNames.size());
-    return p.result();
-}
-
-uint32_t Serializer::loadNameTableDiffCountAndResizeNamesHash(GlobalState &gs, const uint8_t *const data) {
-    auto &names = *gs.nameTable;
-    names.utf8Names.clear();
-    names.constantNames.clear();
-    names.uniqueNames.clear();
-    names.namesByHash.clear();
-
-    UnPickler p(data, gs.tracer());
-    if (p.getU4() != Serializer::VERSION) {
-        Exception::raise("Payload version mismatch");
-    }
-    auto diffCount = p.getU4();
-    auto namesByHashSize = p.getU4();
-    auto utf8NamesSize = p.getU4();
-    auto constantNamesSize = p.getU4();
-    auto uniqueNamesSize = p.getU4();
-    names.namesByHash.resize(namesByHashSize);
-    names.utf8Names.reserve(nextPowerOfTwo(utf8NamesSize));
-    names.constantNames.reserve(nextPowerOfTwo(constantNamesSize));
-    names.uniqueNames.reserve(nextPowerOfTwo(uniqueNamesSize));
-    return diffCount;
-}
-
-string Serializer::nameTableDiffKey(uint32_t index) {
-    return fmt::format("NameTableDiff:{}", index);
 }
 
 Serializer::SerializedGlobalState Serializer::store(const GlobalState &gs) {
@@ -1285,11 +1141,6 @@ void Serializer::loadSymbolTable(GlobalState &gs, const uint8_t *const symbolTab
     ENFORCE_NO_TIMER(gs.symbolsUsedTotal() == 0, "Can't load into a non-empty symbol table");
     UnPickler p(symbolTableData, gs.tracer());
     SerializerImpl::unpickleSymbolTable(p, gs);
-}
-
-uint32_t Serializer::loadGlobalStateUUID(const GlobalState &gs, const uint8_t *const data) {
-    UnPickler p(data, gs.tracer());
-    return SerializerImpl::unpickleGSUUID(p);
 }
 
 string Serializer::fileKey(const core::File &file) {

@@ -238,7 +238,7 @@ void runAutogen(core::GlobalState &gs, options::Options &opts, WorkerPool &worke
     ENFORCE(indexResult.hasResult(), "There's no cancellation in autogen");
     auto indexed = move(indexResult.result());
 
-    cache::maybeCacheGlobalStateAndFiles(OwnedKeyValueStore::abort(move(kvstore)), opts, gs, workers, indexed);
+    cache::maybeCacheFiles(OwnedKeyValueStore::abort(move(kvstore)), opts, gs, workers, indexed);
 
     // Only need to compute hashes when running to compute a FileHash
     auto foundHashes = nullptr;
@@ -488,7 +488,7 @@ int realmain(int argc, char *argv[]) {
     logger->trace("building initial global state");
 
     unique_ptr<const OwnedKeyValueStore> kvstore = cache::maybeCreateKeyValueStore(logger, opts);
-    payload::createInitialGlobalState(*gs, opts, kvstore);
+    payload::createInitialGlobalState(*gs, opts);
     pipeline::setGlobalStateOptions(*gs, opts);
 
     // This is here, not in setGlobalStateOptions, because this makes us allocate memory, potentially lots of it.
@@ -561,7 +561,7 @@ int realmain(int argc, char *argv[]) {
                       sorbet::full_version_string);
 
         auto output = make_shared<lsp::LSPStdout>(logger);
-        auto sessionCache = cache::SessionCache::make(move(kvstore), *gs, logger, opts);
+        auto sessionCache = cache::SessionCache::make(move(kvstore), logger, opts);
         lsp::LSPLoop loop(move(gs), *workers, make_shared<lsp::LSPConfiguration>(opts, output, logger),
                           move(sessionCache));
         gs = loop.runLSP(make_shared<lsp::LSPFDInput>(logger, STDIN_FILENO)).value_or(nullptr);
@@ -631,9 +631,9 @@ int realmain(int argc, char *argv[]) {
             // Cache these before any packager rewrites, so that the cache is still
             // usable regardless of whether `--sorbet-packages` was passed.
             // Want to keep the kvstore around so we can still write to it later.
-            kvstore = cache::ownIfUnchanged(
-                *gs, cache::maybeCacheGlobalStateAndFiles(OwnedKeyValueStore::abort(move(kvstore)), opts, *gs, *workers,
-                                                          packageIndexed));
+            auto cached =
+                cache::maybeCacheFiles(OwnedKeyValueStore::abort(move(kvstore)), opts, *gs, *workers, packageIndexed);
+            kvstore = cached == nullptr ? nullptr : make_unique<OwnedKeyValueStore>(move(cached));
 
             // Populate the packageDB by processing only the __package.rb files.
             // Only need to compute hashes when running to compute a FileHash
@@ -691,9 +691,9 @@ int realmain(int argc, char *argv[]) {
 
                 // Cache these before any packager rewrites, so that the cache is still usable
                 // regardless of whether `--sorbet-packages` was passed.
-                kvstore = cache::ownIfUnchanged(
-                    *gs, cache::maybeCacheGlobalStateAndFiles(OwnedKeyValueStore::abort(move(kvstore)), opts, *gs,
-                                                              *workers, nonPackageIndexed));
+                auto cached = cache::maybeCacheFiles(OwnedKeyValueStore::abort(move(kvstore)), opts, *gs, *workers,
+                                                     nonPackageIndexed);
+                kvstore = cached == nullptr ? nullptr : make_unique<OwnedKeyValueStore>(move(cached));
 
                 // If we're not running in package-directed mode, there will only be a single iteration of this loop and
                 // we can safely free the cache early.
@@ -794,8 +794,7 @@ int realmain(int argc, char *argv[]) {
             optsForMinimize.cacheSensitiveOptions.sorbetPackages = false;
 
             unique_ptr<core::GlobalState> gsForMinimize = make_unique<core::GlobalState>(gs->errorQueue);
-            auto kvstore = nullptr;
-            payload::createInitialGlobalState(*gsForMinimize, optsForMinimize, kvstore);
+            payload::createInitialGlobalState(*gsForMinimize, optsForMinimize);
             pipeline::setGlobalStateOptions(*gsForMinimize, optsForMinimize);
 
             Minimize::indexAndResolveForMinimize(*gs, *gsForMinimize, optsForMinimize, *workers, opts.minimizeRBI);

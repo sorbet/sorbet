@@ -657,8 +657,8 @@ pair<bool, core::packages::Stratum> LSPTypechecker::runSlowPath(LSPFileUpdates &
             if (mode == SlowPathMode::Init) {
                 // Cache these before any packager rewrites, so that the cache is still
                 // usable regardless of whether `--sorbet-packages` was passed.
-                cache::maybeCacheGlobalStateAndFiles(OwnedKeyValueStore::abort(std::move(ownedKvstore)),
-                                                     this->config->opts, *this->gs, workers, packageIndexed);
+                cache::maybeCacheFiles(OwnedKeyValueStore::abort(std::move(ownedKvstore)), this->config->opts,
+                                       *this->gs, workers, packageIndexed);
             }
 
             // Close the store after indexing; the next phase reopens the private session cache.
@@ -742,8 +742,8 @@ pair<bool, core::packages::Stratum> LSPTypechecker::runSlowPath(LSPFileUpdates &
                 if (mode == SlowPathMode::Init) {
                     // Cache these before any packager rewrites, so that the cache is still usable
                     // regardless of whether `--sorbet-packages` was passed.
-                    cache::maybeCacheGlobalStateAndFiles(OwnedKeyValueStore::abort(std::move(ownedKvstore)),
-                                                         this->config->opts, *this->gs, workers, nonPackagedIndexed);
+                    cache::maybeCacheFiles(OwnedKeyValueStore::abort(std::move(ownedKvstore)), this->config->opts,
+                                           *this->gs, workers, nonPackagedIndexed);
                 }
 
                 // Close the store after indexing; the next phase reopens the private session cache.

@@ -2076,7 +2076,6 @@ unique_ptr<GlobalState> GlobalState::deepCopyGlobalState(bool keepId) const {
 
     result->files = make_shared<FileTable>(*this->files);
     result->lspQuery = this->lspQuery;
-    result->kvstoreUuid = this->kvstoreUuid;
 
     result->classAndModules.reserve(this->classAndModules.capacity());
     for (auto &sym : this->classAndModules) {
@@ -2128,7 +2127,6 @@ unique_ptr<GlobalState> GlobalState::copyForIndexThread(
     result->files = this->files;
 
     // Additional options that might be used during indexing are manually copied over here
-    result->kvstoreUuid = this->kvstoreUuid;
 
     // The rewriter runs semantic extensions on every class body, so index threads need them too.
     for (auto &semanticExtension : this->semanticExtensions) {
@@ -2158,7 +2156,6 @@ unique_ptr<GlobalState> GlobalState::copyForLSPTypechecker(
 
     // Additional options that might be used during indexing are manually copied over here
     result->files = make_shared<FileTable>(*this->files);
-    result->kvstoreUuid = this->kvstoreUuid;
 
     if (packagerEnabled) {
         // This option only makes sense in CLI mode
@@ -2193,7 +2190,6 @@ unique_ptr<GlobalState> GlobalState::copyForSlowPath(const vector<string> &extra
     // We share the file table entries with the original GlobalState, and uuid to ensure that we remain compatible with
     // the session cache.
     result->files = make_shared<FileTable>(*this->files);
-    result->kvstoreUuid = this->kvstoreUuid;
 
     // NOTE: This the only situation where we share the name table, as this GlobalState will be stashed away in LSP's
     // undo state while the copy is used for typechecking. As there's only ever one in use at a given time, it's safe to
@@ -2395,30 +2391,6 @@ bool GlobalState::shouldReportErrorOn(FileRef file, ErrorClass what) const {
     ENFORCE_NO_TIMER(level <= StrictLevel::Strong);
 
     return level >= what.minLevel;
-}
-
-void GlobalState::markNameTableAsCached() {
-    auto &names = *this->nameTable;
-    names.utf8NamesWritten_ = names.utf8Names.size();
-    names.constantNamesWritten_ = names.constantNames.size();
-    names.uniqueNamesWritten_ = names.uniqueNames.size();
-}
-
-void GlobalState::resetNameTableCacheState() {
-    kvstoreUuid = 0;
-    auto &names = *this->nameTable;
-    names.nameTableDiffCount = 0;
-    names.utf8NamesWritten_ = 0;
-    names.constantNamesWritten_ = 0;
-    names.uniqueNamesWritten_ = 0;
-}
-
-void GlobalState::setNameTableDiffCount(uint32_t count) {
-    nameTable->nameTableDiffCount = count;
-}
-
-void GlobalState::incrementNameTableDiffCount() {
-    nameTable->nameTableDiffCount++;
 }
 
 void GlobalState::trace(string_view msg) const {

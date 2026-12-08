@@ -1,7 +1,6 @@
 #include "main/cache/cache.h"
 #include "absl/cleanup/cleanup.h"
 #include "common/FileOps.h"
-#include "common/Random.h"
 #include "common/concurrency/ConcurrentQueue.h"
 #include "common/exception/Exception.h"
 #include "common/kvstore/CacheLock.h"
@@ -45,74 +44,6 @@ unique_ptr<OwnedKeyValueStore> maybeCreateKeyValueStore(shared_ptr<::spdlog::log
 }
 
 namespace {
-
-/**
- * Returns 'true' if the given GlobalState was originally created from the current contents of
- * kvstore (e.g., kvstore has not since been modified).
- */
-bool kvstoreChangedSinceGsCreation(const core::GlobalState &gs, const unique_ptr<OwnedKeyValueStore> &kvstore) {
-    const uint8_t *maybeUUIDBytes = kvstore->read(core::serialize::Serializer::NAME_TABLE_UUID_KEY).data;
-    if (maybeUUIDBytes) {
-        // If `NAME_TABLE_UUID_KEY` is in kvstore but it's not what `gs.kvstoreUuid` contains, this implies that some
-        // other process wrote a different GlobalState to the cache.
-        return gs.kvstoreUuid != core::serialize::Serializer::loadGlobalStateUUID(gs, maybeUUIDBytes);
-    } else {
-        // `NAME_TABLE_UUID_KEY` is not in kvstore, which implies the cache is empty. If kvstoreUuid != 0, that implies
-        // we tried to write GlobalState to the cache once before, and since we don't see `NAME_TABLE_UUID_KEY` in there
-        // now, someone else overwrote/dropped the cache.
-        return gs.kvstoreUuid != 0;
-    }
-}
-
-/**
- * Writes the GlobalState to kvstore, but only if it was modified. Returns 'true' if the cache
- * now contains the contents of the current GlobalState (either because it already contained it, or
- * it was just written).
- */
-bool retainGlobalState(core::GlobalState &gs, const unique_ptr<OwnedKeyValueStore> &kvstore) {
-    if (!kvstore) {
-        return false;
-    }
-
-    if (gs.hadCriticalError()) {
-        // If an exception or InternalError happened, something has gone wrong, and we don't know
-        // what the contents of GlobalState might be. Don't write into the cache.
-        return false;
-    }
-
-    // Verify that no other GlobalState was written to kvstore between when we read GlobalState and wrote it
-    // into the database.
-    if (kvstoreChangedSinceGsCreation(gs, kvstore)) {
-        // Either
-        //   - `NAME_TABLE_UUID_KEY` is not in kvstore && `gs.kvstoreUuid != 0` (kvstore overwritten
-        //      with empty cache after we'd already written GlobalState to the cache once), or
-        //   - `NAME_TABLE_UUID_KEY` is in kvstore, BUT it's not what `gs.kvstoreUuid` contains
-        //      (some other process wrote a different GlobalState to the cache)
-        return false;
-    }
-
-    // Generate a new UUID, since this GS has changed since it was read.
-    //
-    // It would be valid to always generate a new UUID and write it to the cache, but as an
-    // optimization we can skip that when nothing has been modified.
-    if (gs.wasNameTableModified()) {
-        Timer timeit(gs.tracer(), "retainGlobalState.writeNameTable");
-        gs.kvstoreUuid = Random::uniformU4();
-        kvstore->write(core::serialize::Serializer::NAME_TABLE_UUID_KEY, core::serialize::Serializer::storeUUID(gs));
-
-        // Write the diff entry before updating the metadata (diff count + hash size), so that a
-        // failure to write the diff doesn't corrupt the existing cached data.
-        kvstore->write(core::serialize::Serializer::nameTableDiffKey(gs.getNameTableDiffCount()),
-                       core::serialize::Serializer::storeNameTableDiff(gs));
-
-        gs.incrementNameTableDiffCount();
-        kvstore->write(core::serialize::Serializer::NAME_TABLE_DIFF_COUNT_AND_HASH_SIZE_KEY,
-                       core::serialize::Serializer::storeNameTableDiffCountAndHashSize(gs.getNameTableDiffCount(), gs));
-        gs.markNameTableAsCached();
-    }
-
-    return true;
-}
 
 bool cacheTreesAndFiles(const core::GlobalState &gs, WorkerPool &workers, absl::Span<const ast::ParsedFile> parsedFiles,
                         const unique_ptr<OwnedKeyValueStore> &kvstore) {
@@ -187,29 +118,14 @@ bool cacheTreesAndFiles(const core::GlobalState &gs, WorkerPool &workers, absl::
 
 } // namespace
 
-unique_ptr<OwnedKeyValueStore> ownIfUnchanged(const core::GlobalState &gs, unique_ptr<KeyValueStore> kvstore) {
-    if (kvstore == nullptr) {
-        return nullptr;
-    }
-
-    auto ownedKvstore = make_unique<OwnedKeyValueStore>(move(kvstore));
-    if (kvstoreChangedSinceGsCreation(gs, ownedKvstore)) {
-        // Some other process has written to kvstore; don't use.
-        return nullptr;
-    }
-
-    return ownedKvstore;
-}
-
-unique_ptr<KeyValueStore> maybeCacheGlobalStateAndFiles(unique_ptr<KeyValueStore> kvstore, const options::Options &opts,
-                                                        core::GlobalState &gs, WorkerPool &workers,
-                                                        const vector<ast::ParsedFile> &indexed) {
+unique_ptr<KeyValueStore> maybeCacheFiles(unique_ptr<KeyValueStore> kvstore, const options::Options &opts,
+                                          const core::GlobalState &gs, WorkerPool &workers,
+                                          const vector<ast::ParsedFile> &indexed) {
     if (kvstore == nullptr) {
         return kvstore;
     }
     auto ownedKvstore = make_unique<OwnedKeyValueStore>(move(kvstore));
-    auto cacheHasGlobalState = retainGlobalState(gs, ownedKvstore);
-    if (cacheHasGlobalState) {
+    if (!gs.hadCriticalError()) {
         cacheTreesAndFiles(gs, workers, indexed, ownedKvstore);
         auto sizeBytes = ownedKvstore->cacheSize();
         kvstore = OwnedKeyValueStore::bestEffortCommit(gs.tracer(), move(ownedKvstore));
@@ -316,7 +232,7 @@ void SessionCache::reapOldCaches(const options::Options &opts) {
     }
 }
 
-unique_ptr<SessionCache> SessionCache::make(unique_ptr<const OwnedKeyValueStore> kvstore, core::GlobalState &gs,
+unique_ptr<SessionCache> SessionCache::make(unique_ptr<const OwnedKeyValueStore> kvstore,
                                             shared_ptr<::spdlog::logger> logger, const options::Options &opts) {
     if (kvstore == nullptr || opts.cacheDir.empty()) {
         return nullptr;
@@ -336,17 +252,12 @@ unique_ptr<SessionCache> SessionCache::make(unique_ptr<const OwnedKeyValueStore>
 
     // Explicit construction because the constructor is private.
     auto sessionCache = unique_ptr<SessionCache>(new SessionCache{std::move(path)});
+    // The copy can observe a newer database because copyTo releases the original transaction. Opening the
+    // copy checks its format. Each entry is self-contained, so no name table needs to be reconciled.
     auto copy = sessionCache->open(logger, opts);
     if (copy == nullptr) [[unlikely]] {
         ENFORCE(false, "Session cache directory disappeared");
         return nullptr;
-    }
-
-    // copyTo releases the original transaction, so another writer may have changed the shared cache before copying.
-    if (kvstoreChangedSinceGsCreation(gs, copy)) {
-        OwnedKeyValueStore::clear(std::move(copy));
-        prodCounterInc("session_cache.cleared");
-        gs.resetNameTableCacheState();
     }
 
     return sessionCache;

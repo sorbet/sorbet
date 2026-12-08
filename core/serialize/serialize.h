@@ -8,21 +8,6 @@ class Serializer {
 public:
     static const uint32_t VERSION = 6;
 
-    static constexpr std::string_view NAME_TABLE_UUID_KEY = "NameTableUUID";
-    static constexpr std::string_view NAME_TABLE_DIFF_COUNT_AND_HASH_SIZE_KEY = "NameTableDiffCountAndHashSize";
-
-    static std::string nameTableDiffKey(uint32_t index);
-
-    // Serialize only the UUID from a global state.
-    static std::vector<uint8_t> storeUUID(const GlobalState &gs);
-
-    static std::vector<uint8_t> storeNameTableDiff(const GlobalState &gs);
-
-    static void loadAndAppendNameTableDiff(GlobalState &gs, const uint8_t *const data);
-
-    static std::vector<uint8_t> storeNameTableDiffCountAndHashSize(uint32_t count, const GlobalState &gs);
-    static uint32_t loadNameTableDiffCountAndResizeNamesHash(GlobalState &gs, const uint8_t *const data);
-
     struct SerializedGlobalState {
         std::vector<uint8_t> symbolTableData;
         std::vector<uint8_t> nameTableData;
@@ -59,8 +44,6 @@ public:
 
     // Initialize only the symbol table of `gs` by deserializing the payload.
     static void loadSymbolTable(GlobalState &gs, const uint8_t *const symbolTableData);
-
-    static uint32_t loadGlobalStateUUID(const GlobalState &gs, const uint8_t *const data);
 
     // Requires the current source length and hash to match before loading a cached tree. This avoids
     // using locations that could point past the end of the current file.
