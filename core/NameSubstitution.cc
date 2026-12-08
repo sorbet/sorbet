@@ -2,55 +2,129 @@
 #include "core/GlobalState.h"
 #include "core/Names.h"
 #include "core/Unfreeze.h"
+#include <type_traits>
 using namespace std;
 namespace sorbet::core {
 
+template <class MapUtf8, class MapConstant, class MapUnique>
+void NameSubstitution::mapNames(const GlobalState &from, MapUtf8 utf8, MapConstant constant, MapUnique mapUnique) {
+    static_assert(is_invocable_r_v<NameRef, MapUtf8, uint32_t, string_view>);
+    static_assert(is_invocable_r_v<NameRef, MapConstant, uint32_t, NameRef>);
+    static_assert(is_invocable_r_v<NameRef, MapUnique, uint32_t, const UniqueName &, NameRef>);
+
+    const auto &names = *from.nameTable;
+    utf8NameSubstitution.reserve(names.utf8Names.size());
+    constantNameSubstitution.reserve(names.constantNames.size());
+    uniqueNameSubstitution.reserve(names.uniqueNames.size());
+
+    for (uint32_t i = 0; i < names.utf8Names.size(); ++i) {
+        utf8NameSubstitution.emplace_back(std::invoke(utf8, i, names.utf8Names[i].utf8));
+    }
+    // Constants and unique names may wrap one another. Visit each dependency before its users.
+    for (uint32_t i = 0; i < names.uniqueNames.size(); ++i) {
+        const auto &name = names.uniqueNames[i];
+        if (name.original.kind() == NameKind::CONSTANT) {
+            while (name.original.constantIndex() >= constantNameSubstitution.size()) {
+                const auto index = constantNameSubstitution.size();
+                const auto original = substitute(names.constantNames[index].original);
+                constantNameSubstitution.emplace_back(std::invoke(constant, index, original));
+            }
+        }
+        uniqueNameSubstitution.emplace_back(std::invoke(mapUnique, i, name, substitute(name.original)));
+    }
+    while (constantNameSubstitution.size() < names.constantNames.size()) {
+        const auto index = constantNameSubstitution.size();
+        const auto original = substitute(names.constantNames[index].original);
+        constantNameSubstitution.emplace_back(std::invoke(constant, index, original));
+    }
+}
+
 NameSubstitution::NameSubstitution(const GlobalState &from, GlobalState &to)
-    : toNameTableId(to.nameTable->nameTableId) {
+    : NameSubstitution(to.nameTable->nameTableId) {
     Timer timeit(to.tracer(), "NameSubstitution.new", from.creation);
-
     SLOW_DEBUG_ONLY(from.sanityCheck());
-
     {
         UnfreezeNameTable unfreezeNames(to);
-        const auto &fromNames = *from.nameTable;
-        utf8NameSubstitution.reserve(fromNames.utf8Names.size());
-        constantNameSubstitution.reserve(fromNames.constantNames.size());
-        uniqueNameSubstitution.reserve(fromNames.uniqueNames.size());
-        int i = -1;
-        for (const UTF8Name &nm : fromNames.utf8Names) {
-            i++;
-            ENFORCE_NO_TIMER(utf8NameSubstitution.size() == i, "UTF8 name substitution has wrong size");
-            utf8NameSubstitution.emplace_back(to.enterNameUTF8(nm.utf8));
-        }
-        // UniqueNames and ConstantNames may reference each other, necessitating some special logic here to avoid
-        // crashing. We process UniqueNames first because there are fewer of them, so fewer loop iterations require
-        // this special check. Tested in `core_test.cc`.
-        i = -1;
-        for (const UniqueName &nm : fromNames.uniqueNames) {
-            i++;
-            ENFORCE(uniqueNameSubstitution.size() == i, "Unique name substitution has wrong size");
-            if (nm.original.kind() == NameKind::CONSTANT &&
-                nm.original.constantIndex() >= constantNameSubstitution.size()) {
-                // Note: Duplicate of loop body below. If you change one, change the other!
-                for (uint32_t i = constantNameSubstitution.size(); i <= nm.original.constantIndex(); i++) {
-                    auto &cnst = fromNames.constantNames[i];
-                    ENFORCE_NO_TIMER(constantNameSubstitution.size() == i, "Constant name substitution has wrong size");
-                    // N.B.: cnst may reference a UniqueName, but since names are linearizeable we should have
-                    // already substituted it by now.
-                    constantNameSubstitution.emplace_back(to.enterNameConstant(substitute(cnst.original)));
-                }
-            }
+        mapNames(
+            from, [&](uint32_t, string_view name) { return to.enterNameUTF8(name); },
+            [&](uint32_t, NameRef original) { return to.enterNameConstant(original); },
+            [&](uint32_t, const UniqueName &name, NameRef original) {
+                return to.freshNameUnique(name.uniqueNameKind, original, name.num);
+            });
+    }
+    mergeExtensions(from, to);
+}
 
-            uniqueNameSubstitution.emplace_back(to.freshNameUnique(nm.uniqueNameKind, substitute(nm.original), nm.num));
+PendingSubstitution NameSubstitution::lookupExisting(const GlobalState &from, const GlobalState &to) {
+    Timer timeit(to.tracer(), "NameSubstitution.lookupExisting", from.creation);
+    SLOW_DEBUG_ONLY(from.sanityCheck());
+    ENFORCE_NO_TIMER(to.nameTable->nameTableFrozen);
+
+    PendingSubstitution result(from, to.nameTable->nameTableId);
+    const auto record = [&](NameKind kind, uint32_t index, NameRef resolved) {
+        if (!resolved.exists()) {
+            result.missing.emplace_back(from, kind, index);
         }
-        for (i = constantNameSubstitution.size(); i < fromNames.constantNames.size(); i++) {
-            ENFORCE_NO_TIMER(constantNameSubstitution.size() == i, "Constant name substitution has wrong size");
-            auto &nm = fromNames.constantNames[i];
-            constantNameSubstitution.emplace_back(to.enterNameConstant(substitute(nm.original)));
+        return resolved;
+    };
+    result.substitution.mapNames(
+        from, [&](uint32_t i, string_view name) { return record(NameKind::UTF8, i, to.lookupNameUTF8(name)); },
+        [&](uint32_t i, NameRef original) {
+            return record(NameKind::CONSTANT, i,
+                          original.exists() ? to.lookupNameConstant(original) : NameRef::noName());
+        },
+        [&](uint32_t i, const UniqueName &name, NameRef original) {
+            return record(NameKind::UNIQUE, i,
+                          original.exists() ? to.lookupNameUnique(name.uniqueNameKind, original, name.num)
+                                            : NameRef::noName());
+        });
+    prodCounterAdd("types.input.names.batch.visited", from.namesUsedTotal());
+    prodCounterAdd("types.input.names.batch.unresolved", result.missing.size());
+    return result;
+}
+
+NameSubstitution PendingSubstitution::finish(GlobalState &to) && {
+    substitution.insertMissing(from.get(), to, missing);
+    substitution.mergeExtensions(from.get(), to);
+    return std::move(substitution);
+}
+
+void NameSubstitution::insertMissing(const GlobalState &from, GlobalState &to, absl::Span<const NameRef> missing) {
+    ENFORCE_NO_TIMER(to.nameTable->nameTableId == toNameTableId);
+    if (missing.empty()) {
+        return;
+    }
+    Timer timeit(to.tracer(), "NameSubstitution.insertMissing", from.creation);
+    const auto before = to.namesUsedTotal();
+    UnfreezeNameTable unfreezeNames(to);
+    const auto &names = *from.nameTable;
+    // Missing entries are in dependency order. enterName also resolves a miss
+    // that was just inserted from another worker's table.
+    for (auto unresolved : missing) {
+        switch (unresolved.kind()) {
+            case NameKind::UTF8: {
+                const auto i = unresolved.utf8Index();
+                utf8NameSubstitution[i] = to.enterNameUTF8(names.utf8Names[i].utf8);
+                break;
+            }
+            case NameKind::CONSTANT: {
+                const auto i = unresolved.constantIndex();
+                constantNameSubstitution[i] = to.enterNameConstant(substitute(names.constantNames[i].original));
+                break;
+            }
+            case NameKind::UNIQUE: {
+                const auto i = unresolved.uniqueIndex();
+                const auto &name = names.uniqueNames[i];
+                uniqueNameSubstitution[i] =
+                    to.freshNameUnique(name.uniqueNameKind, substitute(name.original), name.num);
+                break;
+            }
         }
     }
+    prodCounterAdd("types.input.names.batch.inserted", to.namesUsedTotal() - before);
+}
 
+void NameSubstitution::mergeExtensions(const GlobalState &from, GlobalState &to) {
     for (auto &extension : to.semanticExtensions) {
         extension->merge(from, to, *this);
     }

@@ -1,6 +1,7 @@
 #ifndef SORBET_CORE_NAME_SUBSTITUTION_H
 #define SORBET_CORE_NAME_SUBSTITUTION_H
 
+#include "absl/types/span.h"
 #include "common/common.h"
 #include "core/FileHash.h"
 #include "core/NameRef.h"
@@ -10,6 +11,8 @@
 namespace sorbet::core {
 class GlobalState;
 
+class PendingSubstitution;
+
 /**
  * With the ast::substitute pass, NameSubstitution makes it possible to rewrite ASTs from one GlobalState into ASTs
  * from a second GlobalState.
@@ -18,8 +21,13 @@ class GlobalState;
  * names into `to` where needed. Then, that table can be used to rewrite multiple ASTs from `from`.
  */
 class NameSubstitution final {
+    friend class PendingSubstitution;
+    
 public:
     NameSubstitution(const GlobalState &from, GlobalState &to);
+
+    // Look up names without changing either table. Join all lookups before inserting missing names into to.
+    static PendingSubstitution lookupExisting(const GlobalState &from, const GlobalState &to);
 
     NameRef substitute(NameRef from) const {
         from.sanityCheckSubstitution(*this);
@@ -58,6 +66,27 @@ private:
     std::vector<NameRef> uniqueNameSubstitution;
 
     int toNameTableId;
+
+    explicit NameSubstitution(int toNameTableId) : toNameTableId(toNameTableId) {}
+
+    template <class Utf8, class Constant, class Unique>
+    void mapNames(const GlobalState &from, Utf8 utf8, Constant constant, Unique unique);
+    void insertMissing(const GlobalState &from, GlobalState &to, absl::Span<const NameRef> missing);
+    void mergeExtensions(const GlobalState &from, GlobalState &to);
+};
+
+class PendingSubstitution final {
+    friend class NameSubstitution;
+
+    NameSubstitution substitution;
+    std::reference_wrapper<const GlobalState> from;
+    std::vector<NameRef> missing;
+
+    PendingSubstitution(const GlobalState &from, int toNameTableId) : substitution(toNameTableId), from(from) {}
+
+public:
+    // The source state must still be alive. Only unresolved names are visited here.
+    NameSubstitution finish(GlobalState &to) &&;
 };
 
 /**
