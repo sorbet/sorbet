@@ -24,7 +24,6 @@ cc_library(
     }),
     visibility = ["//visibility:public"],
     deps = [
-        "//common/kvstore",
         "//core",
         "//core/serialize",
         "//main/options",

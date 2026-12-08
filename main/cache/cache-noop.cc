@@ -9,13 +9,9 @@ unique_ptr<OwnedKeyValueStore> maybeCreateKeyValueStore(shared_ptr<::spdlog::log
     return nullptr;
 }
 
-unique_ptr<OwnedKeyValueStore> ownIfUnchanged(const core::GlobalState &gs, unique_ptr<KeyValueStore> kvstore) {
-    return nullptr;
-}
-
-unique_ptr<KeyValueStore> maybeCacheGlobalStateAndFiles(unique_ptr<KeyValueStore> kvstore, const options::Options &opts,
-                                                        core::GlobalState &gs, WorkerPool &workers,
-                                                        const vector<ast::ParsedFile> &indexed) {
+unique_ptr<KeyValueStore> maybeCacheFiles(unique_ptr<KeyValueStore> kvstore, const options::Options &opts,
+                                          const core::GlobalState &gs, WorkerPool &workers,
+                                          const vector<ast::ParsedFile> &indexed) {
     return kvstore;
 }
 
@@ -27,7 +23,7 @@ string_view SessionCache::kvstorePath() const {
 
 void SessionCache::reapOldCaches(const options::Options &opts) {}
 
-unique_ptr<SessionCache> SessionCache::make(unique_ptr<const OwnedKeyValueStore> kvstore, core::GlobalState &gs,
+unique_ptr<SessionCache> SessionCache::make(unique_ptr<const OwnedKeyValueStore> kvstore,
                                             shared_ptr<::spdlog::logger> logger, const options::Options &opts) {
     return nullptr;
 }

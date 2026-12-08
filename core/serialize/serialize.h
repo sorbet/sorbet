@@ -6,21 +6,6 @@
 namespace sorbet::core::serialize {
 class Serializer {
 public:
-    static constexpr std::string_view NAME_TABLE_UUID_KEY = "NameTableUUID";
-    static constexpr std::string_view NAME_TABLE_DIFF_COUNT_AND_HASH_SIZE_KEY = "NameTableDiffCountAndHashSize";
-
-    static std::string nameTableDiffKey(uint32_t index);
-
-    // Serialize only the UUID from a global state.
-    static std::vector<uint8_t> storeUUID(const GlobalState &gs);
-
-    static std::vector<uint8_t> storeNameTableDiff(const GlobalState &gs);
-
-    static void loadAndAppendNameTableDiff(GlobalState &gs, absl::Span<const uint8_t> data);
-
-    static std::vector<uint8_t> storeNameTableDiffCountAndHashSize(uint32_t count, const GlobalState &gs);
-    static uint32_t loadNameTableDiffCountAndResizeNamesHash(GlobalState &gs, absl::Span<const uint8_t> data);
-
     struct SerializedGlobalState {
         std::vector<uint8_t> symbolTableData;
         std::vector<uint8_t> nameTableData;
@@ -60,8 +45,6 @@ public:
 
     // Initialize only the symbol table of `gs` by deserializing the payload.
     static void loadSymbolTable(GlobalState &gs, absl::Span<const uint8_t> symbolTableData);
-
-    static uint32_t loadGlobalStateUUID(const GlobalState &gs, absl::Span<const uint8_t> data);
 
     // Loads a cached AST, enters its names into gs, and restores the cached FileHash on file.
     // The on-disk cache is keyed by path, so return nullptr if the stored source hash or length

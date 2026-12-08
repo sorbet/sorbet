@@ -29,21 +29,14 @@ namespace sorbet::realmain::cache {
 std::unique_ptr<OwnedKeyValueStore> maybeCreateKeyValueStore(std::shared_ptr<::spdlog::logger> logger,
                                                              const options::Options &opts);
 
-// Returns an owned key value store if kvstore is unchanged since gs was created, or false otherwise.
-std::unique_ptr<OwnedKeyValueStore> ownIfUnchanged(const core::GlobalState &gs, std::unique_ptr<KeyValueStore> kvstore);
-
-// If kvstore is not null, caches global state and the given files to disk if they have changed. Can silently fail to
-// cache
-std::unique_ptr<KeyValueStore> maybeCacheGlobalStateAndFiles(std::unique_ptr<KeyValueStore> kvstore,
-                                                             const options::Options &opts, core::GlobalState &gs,
-                                                             WorkerPool &workers,
-                                                             const std::vector<ast::ParsedFile> &indexed);
+// If kvstore is not null, cache newly indexed files and return the store for reuse. Writes can silently fail.
+std::unique_ptr<KeyValueStore> maybeCacheFiles(std::unique_ptr<KeyValueStore> kvstore, const options::Options &opts,
+                                               const core::GlobalState &gs, WorkerPool &workers,
+                                               const std::vector<ast::ParsedFile> &indexed);
 
 // For situations where it's necessary to have unique ownership of the cache for the duration of the session, the
 // `SessionCache` is a good option. It makes a copy of an existing `KeyValueStore`, and provides a mechanism for
-// reopening that unique copy. This ensures that the name table present in the kvstore will not change unless it's by
-// something with access to the `SessionCache`, making it easier to coexist with other processes that might want to use
-// and mutate the cache directory specified by `--cache-dir`.
+// reopening that unique copy so indexing can access a stable snapshot while other processes use --cache-dir.
 class SessionCache {
     // The path to the session-unique copy of the cache that was created during initialization.
     std::string path;
@@ -67,9 +60,8 @@ public:
     static void reapOldCaches(const options::Options &opts);
 
     // Copy kvstore into a private session and close the original. Returns nullptr if caching is disabled or kvstore
-    // is null. If the copied name table does not match gs, clear the session kvstore and reset gs's cache bookkeeping
-    // so subsequent writes populate the entire name table. A non-null result can be reopened for use with gs.
-    static std::unique_ptr<SessionCache> make(std::unique_ptr<const OwnedKeyValueStore> kvstore, core::GlobalState &gs,
+    // is null.
+    static std::unique_ptr<SessionCache> make(std::unique_ptr<const OwnedKeyValueStore> kvstore,
                                               std::shared_ptr<::spdlog::logger> logger, const options::Options &opts);
 
     // Open the session cache, acquiring ownership on the calling thread.

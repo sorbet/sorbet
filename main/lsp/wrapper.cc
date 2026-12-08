@@ -37,9 +37,9 @@ createGlobalStateAndOtherObjects(string_view rootPath, options::Options &options
     auto gs = make_unique<core::GlobalState>(make_shared<core::ErrorQueue>(*typeErrorsConsoleOut, *loggerOut));
 
     unique_ptr<const OwnedKeyValueStore> kvstore = cache::maybeCreateKeyValueStore(loggerOut, options);
-    payload::createInitialGlobalState(*gs, options, kvstore);
+    payload::createInitialGlobalState(*gs, options);
     pipeline::setGlobalStateOptions(*gs, options);
-    auto sessionCache = cache::SessionCache::make(move(kvstore), *gs, loggerOut, options);
+    auto sessionCache = cache::SessionCache::make(move(kvstore), loggerOut, options);
     return make_pair(move(gs), move(sessionCache));
 }
 
