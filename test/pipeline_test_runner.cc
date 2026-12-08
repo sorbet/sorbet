@@ -130,8 +130,9 @@ UnorderedSet<string> knownExpectations = {"parse-tree",
 
 void testSerialize(core::GlobalState &gs, const ast::ParsedFile &expr) {
     auto &savedFile = expr.file.data(gs);
-    auto saved = core::serialize::Serializer::storeTree(savedFile, expr);
+    auto saved = core::serialize::Serializer::storeTree(gs, savedFile, expr);
     auto restored = core::serialize::Serializer::loadTree(gs, savedFile, saved);
+    ENFORCE((restored == nullptr) == (expr.tree == nullptr));
 }
 
 /** Converts a Sorbet Error object into an equivalent LSP Diagnostic object. */
@@ -339,8 +340,9 @@ vector<ast::ParsedFile> index(core::GlobalState &gs, absl::Span<core::FileRef> f
             core::UnfreezeNameTable nameTableAccess(gs); // possibly enters mangled names
             core::MutableContext ctx(gs, core::Symbols::root(), desugared.file);
             localNamed = local_vars::LocalVars::run(ctx, move(rewritten));
-            testSerialize(gs, localNamed);
         }
+
+        testSerialize(gs, localNamed);
 
         handler.addObserved(gs, "index-tree", [&]() { return localNamed.tree.toString(gs); });
         handler.addObserved(gs, "index-tree-raw", [&]() { return localNamed.tree.showRaw(gs); });

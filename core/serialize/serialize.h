@@ -32,8 +32,26 @@ public:
 
     static std::string fileKey(const core::File &file);
 
-    // Serializes an AST and file hash.
-    static std::vector<uint8_t> storeTree(const core::File &file, const ast::ParsedFile &tree);
+    // Two compressed blocks: source identity and a tree-local dictionary, then file hash and AST.
+    // A null AST is serialized as a record that loads back as nullptr.
+    static std::vector<uint8_t> storeTree(const GlobalState &gs, const core::File &file, const ast::ParsedFile &tree);
+
+    struct TreeNameDictionary {
+        // Index zero is noName, including for trees that don't use names.
+        std::vector<NameRef> names;
+
+        // The AST block borrows the cache value. The caller must keep the kvstore read transaction alive to ensure that
+        // the Span remains valid.
+        absl::Span<const uint8_t> ast;
+
+    };
+
+    // Check the source before entering names. An empty AST span indicates a miss.
+    static TreeNameDictionary loadTreeNameDictionary(GlobalState &gs, const core::File &file,
+                                                     absl::Span<const uint8_t> data);
+    // The dictionary's names must belong to gs.
+    static ast::ExpressionPtr loadTreeWithNameDictionary(const GlobalState &gs, core::File &file,
+                                                         const TreeNameDictionary &dictionary);
 
     // Load the global state out of buffers that contain the symbol table, name table, and file table. This is only
     // intended to be used for loading the payload out of buffers that are compiled in to the binary.
@@ -45,16 +63,11 @@ public:
 
     static uint32_t loadGlobalStateUUID(const GlobalState &gs, absl::Span<const uint8_t> data);
 
-    // Loads the AST and file hash for the given file. Mutates file to indicate that it is cached and to store the
-    // cached file hash.
-    // This routine is used for the on-disk key-value cache. The on-disk cache stores these trees at a key that contains
-    // the file path only. We store the hash of the file contents in the value along with the original file size and the
-    // serialized tree. It is possible, but exceedingly unlikely, that the user updates a file to contain new contents
-    // but that happens to hash to the same value. If this happens, and the new file is smaller than the old file,
-    // Sorbet could encounter memory errors pretty printing `loc`s in error messages as they will point to invalid
-    // offsets in the file's text. To prevent that memory error entirely, we compare the file hash and its source
-    // length. If `loadTree` encounters a file with a different sized source text, it returns `nullptr`.
-    static ast::ExpressionPtr loadTree(const GlobalState &gs, core::File &file, absl::Span<const uint8_t> data);
+    // Loads a cached AST, enters its names into gs, and restores the cached FileHash on file.
+    // The on-disk cache is keyed by path, so return nullptr if the stored source hash or length
+    // differs from the current file. The length check protects against a hash collision with a
+    // shorter file: cached AST locations could otherwise point past the end of the current source.
+    static ast::ExpressionPtr loadTree(GlobalState &gs, core::File &file, absl::Span<const uint8_t> data);
 };
 }; // namespace sorbet::core::serialize
 
