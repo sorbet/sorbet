@@ -68,11 +68,18 @@ TEST_CASE_FIXTURE(CacheProtocolTest, "LSPUsesCache") {
     // Keys don't change with the file contents.
     REQUIRE_EQ(key, updatedKey);
 
+    auto setInputs = [&](const char *contents) {
+        for (auto path : {relativeFilepath, "helper.rb", "consumer.rb"}) {
+            lspWrapper->opts->inputFileNames.push_back(fmt::format("{}/{}", rootPath, path));
+        }
+        writeFilesToFS({{relativeFilepath, contents},
+                        {"helper.rb", "# typed: true\nclass CachedHelper; end\n"},
+                        {"consumer.rb", "# typed: true\nclass Consumer < CachedHelper; end\n"}});
+    };
+
     // LSP should write a cache to disk corresponding to initialization state.
     {
-        writeFilesToFS({{relativeFilepath, fileContents}});
-
-        lspWrapper->opts->inputFileNames.push_back(filePath);
+        setInputs(fileContents);
         assertErrorDiagnostics(
             initializeLSP(),
             {{relativeFilepath, 4, "Expected `Integer` but found `String(\"hello\")` for method result type"}});
@@ -123,26 +130,26 @@ TEST_CASE_FIXTURE(CacheProtocolTest, "LSPUsesCache") {
     // state has not changed.
     {
         resetState();
-        lspWrapper->opts->inputFileNames.push_back(filePath);
-        writeFilesToFS({{relativeFilepath, fileContents}});
+        setInputs(fileContents);
         assertErrorDiagnostics(
             initializeLSP(),
             {{relativeFilepath, 4, "Expected `Integer` but found `String(\"hello\")` for method result type"}});
 
         auto counters = getCounters();
         CHECK_EQ(counters.getCounter("types.input.files.kvstore.miss"), 0);
-        CHECK_GT(counters.getCounter("types.input.files.kvstore.hit"), 0);
+        CHECK_EQ(counters.getCounter("types.input.files.kvstore.hit"), 3);
+        CHECK_GT(counters.getCounter("types.input.names.batch.visited"), 0);
     }
 
-    // LSP should not use the cached file when a file on disk changes.
+    // LSP should still use the two unchanged entries when one file goes stale.
     {
         resetState();
-        lspWrapper->opts->inputFileNames.push_back(filePath);
-        writeFilesToFS({{relativeFilepath, updatedFileContents}});
+        setInputs(updatedFileContents);
         assertErrorDiagnostics(initializeLSP(), {});
 
         auto counters = getCounters();
         CHECK_EQ(counters.getCounter("types.input.files.kvstore.miss"), 1);
+        CHECK_EQ(counters.getCounter("types.input.files.kvstore.hit"), 2);
     }
 
     // LSP should update the cache when seeing an updated file during initialization.

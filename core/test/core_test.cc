@@ -205,6 +205,51 @@ TEST_CASE("Substitute") {
     REQUIRE_EQ("<U other>", other2.showRaw(gs2));
 }
 
+TEST_CASE("Complete parallel name lookups with shared missing dependencies") {
+    GlobalState first(errorQueue);
+    GlobalState second(errorQueue);
+    GlobalState target(errorQueue);
+    first.initEmpty();
+    second.initEmpty();
+    target.initEmpty();
+
+    NameRef existing;
+    {
+        UnfreezeNameTable thaw(target);
+        existing = target.enterNameUTF8("BatchedExisting");
+    }
+    const auto makeNames = [](GlobalState &gs, bool enterExistingFirst) {
+        UnfreezeNameTable thaw(gs);
+        if (enterExistingFirst) {
+            gs.enterNameUTF8("BatchedExisting");
+        }
+        const auto constant = gs.enterNameConstant("BatchedMissing");
+        const auto unique = gs.freshNameUnique(UniqueNameKind::Struct, constant, 42);
+        const auto wrapper = gs.enterNameConstant(unique);
+        return make_pair(gs.enterNameUTF8("BatchedExisting"), wrapper);
+    };
+    const auto [firstExisting, firstMissing] = makeNames(first, false);
+    const auto [secondExisting, secondMissing] = makeNames(second, true);
+
+    const auto before = target.namesUsedTotal();
+    auto firstLookup = NameSubstitution::lookupExisting(first, target);
+    auto secondLookup = NameSubstitution::lookupExisting(second, target);
+    CHECK_EQ(target.namesUsedTotal(), before);
+
+    auto firstMap = std::move(firstLookup).finish(target);
+    const auto afterFirst = target.namesUsedTotal();
+    auto secondMap = std::move(secondLookup).finish(target);
+    CHECK_EQ(afterFirst, before + 4);
+    CHECK_EQ(target.namesUsedTotal(), afterFirst);
+    CHECK_EQ(firstMap.substitute(firstExisting), existing);
+    CHECK_EQ(secondMap.substitute(secondExisting), existing);
+    const auto wrapper = firstMap.substitute(firstMissing);
+    CHECK_EQ(secondMap.substitute(secondMissing), wrapper);
+    const auto unique = wrapper.dataCnst(target)->original.dataUnique(target);
+    CHECK_EQ(unique->num, 42);
+    CHECK_EQ(unique->original, target.lookupNameConstant("BatchedMissing"));
+}
+
 TEST_CASE("NameRefOwnershipUsesNameTableId") {
     GlobalState gs(errorQueue);
     gs.initEmpty();
