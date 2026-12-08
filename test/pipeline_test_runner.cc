@@ -339,8 +339,9 @@ vector<ast::ParsedFile> index(core::GlobalState &gs, absl::Span<core::FileRef> f
             core::UnfreezeNameTable nameTableAccess(gs); // possibly enters mangled names
             core::MutableContext ctx(gs, core::Symbols::root(), desugared.file);
             localNamed = local_vars::LocalVars::run(ctx, move(rewritten));
-            testSerialize(gs, localNamed);
         }
+
+        testSerialize(gs, localNamed);
 
         handler.addObserved(gs, "index-tree", [&]() { return localNamed.tree.toString(gs); });
         handler.addObserved(gs, "index-tree-raw", [&]() { return localNamed.tree.showRaw(gs); });

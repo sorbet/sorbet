@@ -28,7 +28,8 @@ unique_ptr<KeyValueStore> openCache(shared_ptr<::spdlog::logger> logger, string 
     // the number of files stored * the number of flavors used. For this reason, we need to be very careful when
     // considering adding a new cache flavor.
     auto flavor = "default";
-    auto version = fmt::format("{}|{}", sorbet::full_version_string, opts.cacheSensitiveOptions.serialize());
+    auto version = fmt::format("{}|{}|tree-name-dictionary-v1", sorbet::full_version_string,
+                               opts.cacheSensitiveOptions.serialize());
     return make_unique<KeyValueStore>(std::move(logger), version, std::move(cacheDir), flavor, opts.maxCacheSizeBytes);
 }
 } // namespace
@@ -147,8 +148,10 @@ bool cacheTreesAndFiles(const core::GlobalState &gs, WorkerPool &workers, absl::
 
                     auto &file = job->file.data(gs);
                     if (!job->cached() && !file.hasIndexErrors()) {
-                        threadResult.emplace_back(core::serialize::Serializer::fileKey(file),
-                                                  core::serialize::Serializer::storeTree(file, *job));
+                        auto data = core::serialize::Serializer::storeTree(file, *job, gs);
+                        if (!data.empty()) {
+                            threadResult.emplace_back(core::serialize::Serializer::fileKey(file), std::move(data));
+                        }
                         // Stream out compressed files so that writes happen in parallel with processing.
                         if (processedByThread > 100) {
                             resultq->push(move(threadResult), processedByThread);

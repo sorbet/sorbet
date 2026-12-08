@@ -228,7 +228,7 @@ ast::ExpressionPtr fetchTreeFromCache(core::GlobalState &gs, core::FileRef fref,
         return nullptr;
     }
 
-    auto tree = core::serialize::Serializer::loadTree(gs, file, maybeCached.data);
+    auto tree = core::serialize::Serializer::loadTree(gs, file, {maybeCached.data, maybeCached.len});
     if (tree == nullptr) {
         prodCounterInc("types.input.files.kvstore.miss");
         return nullptr;
@@ -613,7 +613,7 @@ struct IndexSubstitutionJob {
 
     IndexSubstitutionJob(core::GlobalState &to, IndexResult res)
         : threadGs{std::move(res.gs)}, subst{}, trees{std::move(res.trees)}, numTreesProcessed{res.numTreesProcessed} {
-        if (absl::c_any_of(this->trees, [](auto &parsed) { return !parsed.cached(); })) {
+        if (!trees.empty()) {
             this->subst.emplace(*this->threadGs, to);
         }
     }
@@ -669,10 +669,8 @@ ast::ParsedFilesOrCancelled mergeIndexResults(core::GlobalState &cgs, const opti
 
                         if (job.subst.has_value()) {
                             for (auto &tree : job.trees) {
-                                if (!tree.cached()) {
-                                    core::Context ctx(cgs, core::Symbols::root(), tree.file);
-                                    tree = ast::Substitute::run(ctx, *job.subst, move(tree));
-                                }
+                                core::Context ctx(cgs, core::Symbols::root(), tree.file);
+                                tree = ast::Substitute::run(ctx, *job.subst, move(tree));
                             }
                         }
 

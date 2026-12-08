@@ -7,12 +7,16 @@
 
 namespace sorbet::core {
 class NameRef;
+class SymbolRef;
 } // namespace sorbet::core
 
 namespace sorbet::core::serialize {
+class TreeNameWriter;
+
 class Pickler {
     std::vector<uint8_t> data;
     uint8_t zeroCounter = 0;
+    TreeNameWriter *treeNames = nullptr;
 
 public:
     void putU4(uint32_t u);
@@ -24,14 +28,16 @@ public:
     void putStr(std::string_view s);
     void putBytes(absl::Span<const uint8_t> bytes);
     void putNameRef(NameRef name);
+    void checkTreeSymbol(SymbolRef symbol) const;
     std::vector<uint8_t> result();
-    Pickler() = default;
+    explicit Pickler(TreeNameWriter *treeNames = nullptr) : treeNames(treeNames) {}
 };
 
 class UnPickler {
     int pos;
     uint8_t zeroCounter = 0;
     std::vector<uint8_t> data;
+    absl::Span<const NameRef> dictionaryNames;
 
 public:
     uint32_t getU4();
@@ -43,7 +49,8 @@ public:
     std::string_view getStr();
     absl::Span<const uint8_t> getBytes();
     NameRef getNameRef();
-    explicit UnPickler(const uint8_t *const compressed, spdlog::logger &tracer);
+    explicit UnPickler(const uint8_t *const compressed, spdlog::logger &tracer,
+                       absl::Span<const NameRef> dictionaryNames = {});
 };
 
 } // namespace sorbet::core::serialize
