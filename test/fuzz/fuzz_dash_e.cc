@@ -32,7 +32,7 @@ unique_ptr<core::GlobalState> buildInitialGlobalState() {
 
     logger->trace("Doing on-start initialization");
 
-    payload::createInitialGlobalState(*gs, *opts, kvstore);
+    payload::createInitialGlobalState(*gs, *opts);
     return gs;
 }
 

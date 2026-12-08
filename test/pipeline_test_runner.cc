@@ -550,8 +550,7 @@ TEST_CASE("PerPhaseTest") {
     auto errorQueue = make_shared<core::ErrorQueue>(*logger, *logger, errorCollector);
     auto gs = make_unique<core::GlobalState>(errorQueue);
 
-    unique_ptr<const OwnedKeyValueStore> kvstore = nullptr;
-    payload::createInitialGlobalState(*gs, opts, kvstore);
+    payload::createInitialGlobalState(*gs, opts);
     realmain::pipeline::setGlobalStateOptions(*gs, opts);
 
     for (auto provider : sorbet::pipeline::semantic_extension::SemanticExtensionProvider::getProviders()) {

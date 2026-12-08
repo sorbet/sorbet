@@ -1,7 +1,6 @@
 #include "doctest/doctest.h"
 // has to go first as it violates our requirements
 #include "common/counters/Counters_impl.h"
-#include "common/kvstore/KeyValueStore.h"
 #include "common/timers/Timer.h"
 #include "core/Error.h"
 #include "core/ErrorQueue.h"
@@ -46,8 +45,7 @@ shared_ptr<LSPConfiguration> makeConfig(options::Options &opts = nullOpts) {
 unique_ptr<core::GlobalState> makeGS() {
     auto gs = make_unique<core::GlobalState>(
         (make_shared<core::ErrorQueue>(*logger, *logger, make_shared<core::NullFlusher>())));
-    unique_ptr<const OwnedKeyValueStore> kvstore;
-    payload::createInitialGlobalState(*gs, nullOpts, kvstore);
+    payload::createInitialGlobalState(*gs, nullOpts);
     return gs;
 }
 
