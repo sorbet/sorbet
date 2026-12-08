@@ -5,6 +5,10 @@
 #include "absl/types/span.h"
 #include "common/common.h"
 
+namespace sorbet::core {
+class NameRef;
+} // namespace sorbet::core
+
 namespace sorbet::core::serialize {
 class Pickler {
     std::vector<uint8_t> data;
@@ -19,6 +23,7 @@ public:
     }
     void putStr(std::string_view s);
     void putBytes(absl::Span<const uint8_t> bytes);
+    void putNameRef(NameRef name);
     std::vector<uint8_t> result();
     Pickler() = default;
 };
@@ -37,6 +42,7 @@ public:
     }
     std::string_view getStr();
     absl::Span<const uint8_t> getBytes();
+    NameRef getNameRef();
     explicit UnPickler(const uint8_t *const compressed, spdlog::logger &tracer);
 };
 

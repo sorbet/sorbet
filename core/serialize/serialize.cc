@@ -66,12 +66,20 @@ public:
     static LocOffsets unpickleLocOffsets(UnPickler &p);
     static Loc unpickleLoc(UnPickler &p);
     static ast::ExpressionPtr unpickleExpr(UnPickler &p, const GlobalState &);
-    static NameRef unpickleNameRef(UnPickler &p);
     static unique_ptr<const FileHash> unpickleFileHash(UnPickler &p);
     static unique_ptr<ast::UnresolvedConstantLit> unpickleUnresolvedConstantLit(UnPickler &p, const GlobalState &gs);
 
     SerializerImpl() = delete;
 };
+
+void Pickler::putNameRef(NameRef name) {
+    putU4(name.rawId());
+}
+
+NameRef UnPickler::getNameRef() {
+    // Legacy cache hits refer to the main state's IDs, even when loaded on an indexing worker.
+    return NameRef::fromRawUnchecked(getU4());
+}
 
 void Pickler::putStr(string_view s) {
     putU4(s.size());
@@ -471,7 +479,7 @@ void SerializerImpl::pickle(Pickler &p, const TypePtr &what) {
         case TypePtr::Tag::NamedLiteralType: {
             auto c = cast_type_nonnull<NamedLiteralType>(what);
             p.putU1((uint8_t)c.kind);
-            p.putU4(c.name.rawId());
+            p.putNameRef(c.name);
             break;
         }
         case TypePtr::Tag::IntegerLiteralType: {
@@ -566,7 +574,7 @@ TypePtr SerializerImpl::unpickleType(UnPickler &p, const GlobalState *gs) {
             return OrType::make_shared(unpickleType(p, gs), unpickleType(p, gs));
         case TypePtr::Tag::NamedLiteralType: {
             auto kind = (core::NamedLiteralType::Kind)p.getU1();
-            auto name = NameRef::fromRawUnchecked(p.getU4());
+            auto name = p.getNameRef();
             switch (kind) {
                 case NamedLiteralType::Kind::String:
                     return make_type<NamedLiteralType>(Symbols::String(), name);
@@ -1266,7 +1274,7 @@ ast::ExpressionPtr Serializer::loadTree(const core::GlobalState &gs, core::File 
 
 void SerializerImpl::pickle(Pickler &p, const File &f, const ast::UnresolvedConstantLit &lit) {
     pickle(p, lit.loc);
-    p.putU4(lit.cnst.rawId());
+    p.putNameRef(lit.cnst);
     pickle(p, f, lit.scope);
 }
 
@@ -1283,7 +1291,7 @@ void SerializerImpl::pickle(Pickler &p, const File &f, const ast::ExpressionPtr 
         case ast::Tag::Send: {
             auto &s = ast::cast_tree_nonnull<ast::Send>(what);
             pickle(p, s.loc);
-            p.putU4(s.fun.rawId());
+            p.putNameRef(s.fun);
             pickle(p, s.funLoc);
             p.putU1(std::bit_cast<uint8_t>(s.flags));
             p.putU4(s.numPosArgs());
@@ -1355,7 +1363,7 @@ void SerializerImpl::pickle(Pickler &p, const File &f, const ast::ExpressionPtr 
         case ast::Tag::Local: {
             auto &a = ast::cast_tree_nonnull<ast::Local>(what);
             pickle(p, a.loc);
-            p.putU4(a.localVariable._name.rawId());
+            p.putNameRef(a.localVariable._name);
             p.putU4(a.localVariable.unique);
             break;
         }
@@ -1426,7 +1434,7 @@ void SerializerImpl::pickle(Pickler &p, const File &f, const ast::ExpressionPtr 
         case ast::Tag::Cast: {
             auto &c = ast::cast_tree_nonnull<ast::Cast>(what);
             pickle(p, c.loc);
-            p.putU4(c.cast.rawId());
+            p.putNameRef(c.cast);
             pickle(p, c.type);
             pickle(p, f, c.arg);
             pickle(p, f, c.typeExpr);
@@ -1464,7 +1472,7 @@ void SerializerImpl::pickle(Pickler &p, const File &f, const ast::ExpressionPtr 
             pickle(p, c.loc);
             pickle(p, c.declLoc);
             p.putU1(std::bit_cast<uint8_t>(c.flags));
-            p.putU4(c.name.rawId());
+            p.putNameRef(c.name);
             p.putU4(c.symbol.id());
             p.putU4(c.params.size());
             pickle(p, f, c.rhs);
@@ -1544,7 +1552,7 @@ void SerializerImpl::pickle(Pickler &p, const File &f, const ast::ExpressionPtr 
             auto &a = ast::cast_tree_nonnull<ast::UnresolvedIdent>(what);
             pickle(p, a.loc);
             p.putU1(static_cast<uint8_t>(a.kind));
-            p.putU4(a.name.rawId());
+            p.putNameRef(a.name);
             break;
         }
 
@@ -1574,7 +1582,7 @@ void SerializerImpl::pickle(Pickler &p, const File &f, const ast::ExpressionPtr 
         case ast::Tag::RuntimeMethodDefinition: {
             auto &a = ast::cast_tree_nonnull<ast::RuntimeMethodDefinition>(what);
             pickle(p, a.loc);
-            p.putU4(a.name.rawId());
+            p.putNameRef(a.name);
             p.putU1(a.isSelfMethod);
             break;
         }
@@ -1594,7 +1602,7 @@ void SerializerImpl::pickle(Pickler &p, const File &f, const ast::ExpressionPtr 
 unique_ptr<ast::UnresolvedConstantLit> SerializerImpl::unpickleUnresolvedConstantLit(UnPickler &p,
                                                                                      const GlobalState &gs) {
     auto loc = unpickleLocOffsets(p);
-    NameRef cnst = unpickleNameRef(p);
+    NameRef cnst = p.getNameRef();
     auto scope = unpickleExpr(p, gs);
     return make_unique<ast::UnresolvedConstantLit>(loc, std::move(scope), cnst);
 }
@@ -1608,7 +1616,7 @@ ast::ExpressionPtr SerializerImpl::unpickleExpr(serialize::UnPickler &p, const G
     switch (static_cast<ast::Tag>(kind)) {
         case ast::Tag::Send: {
             auto loc = unpickleLocOffsets(p);
-            NameRef fun = unpickleNameRef(p);
+            NameRef fun = p.getNameRef();
             auto funLoc = unpickleLocOffsets(p);
             auto flagsU1 = p.getU1();
             auto flags = std::bit_cast<ast::Send::Flags>(flagsU1);
@@ -1660,7 +1668,7 @@ ast::ExpressionPtr SerializerImpl::unpickleExpr(serialize::UnPickler &p, const G
         }
         case ast::Tag::Local: {
             auto loc = unpickleLocOffsets(p);
-            NameRef nm = unpickleNameRef(p);
+            NameRef nm = p.getNameRef();
             auto unique = p.getU4();
             LocalVariable lv(nm, unique);
             return ast::make_expression<ast::Local>(loc, lv);
@@ -1763,7 +1771,7 @@ ast::ExpressionPtr SerializerImpl::unpickleExpr(serialize::UnPickler &p, const G
             auto declLoc = unpickleLocOffsets(p);
             auto flagsU1 = p.getU1();
             auto flags = std::bit_cast<ast::MethodDef::Flags>(flagsU1);
-            NameRef name = unpickleNameRef(p);
+            NameRef name = p.getNameRef();
             auto symbol = MethodRef::fromRaw(p.getU4());
             auto argsSize = p.getU4();
             auto rhs = unpickleExpr(p, gs);
@@ -1837,7 +1845,7 @@ ast::ExpressionPtr SerializerImpl::unpickleExpr(serialize::UnPickler &p, const G
         case ast::Tag::UnresolvedIdent: {
             auto loc = unpickleLocOffsets(p);
             auto kind = (ast::UnresolvedIdent::Kind)p.getU1();
-            NameRef name = unpickleNameRef(p);
+            NameRef name = p.getNameRef();
             return ast::make_expression<ast::UnresolvedIdent>(loc, kind, name);
         }
         case ast::Tag::ConstantLit: {
@@ -1856,7 +1864,7 @@ ast::ExpressionPtr SerializerImpl::unpickleExpr(serialize::UnPickler &p, const G
         }
         case ast::Tag::RuntimeMethodDefinition: {
             auto loc = unpickleLocOffsets(p);
-            NameRef name = unpickleNameRef(p);
+            NameRef name = p.getNameRef();
             auto isSelfMethod = p.getU1();
             return ast::make_expression<ast::RuntimeMethodDefinition>(loc, name, isSelfMethod);
         }
@@ -1867,24 +1875,6 @@ ast::ExpressionPtr SerializerImpl::unpickleExpr(serialize::UnPickler &p, const G
     }
 
     Exception::raise("Not handled {}", kind);
-}
-
-NameRef SerializerImpl::unpickleNameRef(UnPickler &p) {
-    NameRef name = NameRef::fromRawUnchecked(p.getU4());
-
-    // We don't call NameRef::sanityCheck here because basically the only thing that method is going
-    // to do is attempt to const_cast (!!) the GlobalState and re-enter the NameRef, in an attempt
-    // to ENFORCE that re-entering the thing with the given name produces the same result.
-    //
-    // For unpickled NameRefs, that might not be the case: the GlobalState we're unpickling a tree
-    // that contains NameRef with might be a tree created by `GlobalState::copyForIndex*`, which
-    // doesn't have a complete name table (it will only have the names created by generate_names.cc)
-    // which normally isn't important because mergeIndexResults skips ast::Substitute::run for trees
-    // which came out of the cache (e.g., it assumes those trees are getting merged into a
-    // GlobalState which was already fetched from the cache and thus already had the name table
-    // loaded via Serializer::loadGlobalState).
-
-    return name;
 }
 
 } // namespace sorbet::core::serialize
