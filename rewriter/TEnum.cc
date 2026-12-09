@@ -21,7 +21,7 @@ enum class FromWhere {
 };
 
 bool isTEnum(core::MutableContext ctx, ast::ClassDef *klass) {
-    if (klass->kind != ast::ClassDef::Kind::Class || klass->ancestors.empty()) {
+    if (klass->flags.kind != ast::ClassDef::Kind::Class || klass->ancestors.empty()) {
         return false;
     }
     static constexpr core::NameRef tEnum[] = {

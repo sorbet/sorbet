@@ -104,7 +104,7 @@ public:
         def.id = defs.size() - 1;
 
         // mark it as being either a `Class` or a `Module`
-        if (original.kind == ast::ClassDef::Kind::Class) {
+        if (original.flags.kind == ast::ClassDef::Kind::Class) {
             def.type = Definition::Type::Class;
         } else {
             def.type = Definition::Type::Module;
@@ -137,7 +137,7 @@ public:
         refs[it->second.id()].definitionLoc = original.loc;
 
         // if this is a class, then the first ancestor is the parent class
-        if (original.kind == ast::ClassDef::Kind::Class && !original.ancestors.empty()) {
+        if (original.flags.kind == ast::ClassDef::Kind::Class && !original.ancestors.empty()) {
             // we need to do name resolution for that class "outside" of the class body, so handle this before we've
             // modified the current scoping
             ast::ConstTreeWalk::apply(ctx, *this, original.ancestors.front());
@@ -173,7 +173,7 @@ public:
             if (it == refsByLoc.end()) {
                 continue;
             }
-            if (original.kind == ast::ClassDef::Kind::Class && &ancst == &original.ancestors.front()) {
+            if (original.flags.kind == ast::ClassDef::Kind::Class && &ancst == &original.ancestors.front()) {
                 def.parent_ref = it->second;
             }
             refs[it->second.id()].parent_of = def.id;

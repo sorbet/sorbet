@@ -317,7 +317,7 @@ public:
                                        ClassDef::ANCESTORS_store ancestors, ClassDef::RHS_store rhs,
                                        ClassDef::Kind kind) {
         return make_expression<ClassDef>(loc, declLoc, core::Symbols::todo(), std::move(name), std::move(ancestors),
-                                         std::move(rhs), kind);
+                                         std::move(rhs), ClassDef::Flags(kind));
     }
 
     static ExpressionPtr Class(core::LocOffsets loc, core::LocOffsets declLoc, ExpressionPtr name,

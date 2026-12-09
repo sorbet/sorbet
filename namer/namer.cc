@@ -239,7 +239,7 @@ public:
         auto &klass = ast::cast_tree_nonnull<ast::ClassDef>(tree);
 
         core::FoundClass found;
-        found.classKind = ast::ClassDef::kindToFoundClassKind(klass.kind);
+        found.classKind = ast::ClassDef::kindToFoundClassKind(klass.flags.kind);
         found.loc = klass.loc;
         found.declLoc = klass.declLoc;
         found.withinExplicitRootScope = currentOwnerWithinExplicitRootScope() || isExplicitlyRootScoped(klass.name);

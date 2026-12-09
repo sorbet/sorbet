@@ -399,7 +399,18 @@ public:
         Module,
         Class,
     };
-    Kind kind;
+
+    struct Flags {
+        Kind kind : 1;
+
+        Flags(Kind kind) : kind{kind} {}
+
+        bool operator==(const Flags &other) const noexcept = default;
+        bool operator!=(const Flags &other) const noexcept = default;
+    };
+    static_assert(sizeof(Flags) == sizeof(uint8_t));
+
+    Flags flags;
 
     static core::FoundClass::Kind kindToFoundClassKind(Kind kind);
     static constexpr int EXPECTED_RHS_COUNT = 4;
@@ -416,7 +427,7 @@ public:
     ANCESTORS_store singletonAncestors;
 
     ClassDef(core::LocOffsets loc, core::LocOffsets declLoc, core::ClassOrModuleRef symbol, ExpressionPtr name,
-             ANCESTORS_store ancestors, RHS_store rhs, ClassDef::Kind kind);
+             ANCESTORS_store ancestors, RHS_store rhs, Flags flags);
 
     ExpressionPtr deepCopy() const;
     bool structurallyEqual(const core::GlobalState &gs, const ExpressionPtr &other, const core::FileRef file) const;

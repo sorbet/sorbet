@@ -174,7 +174,7 @@ void DefLocSaver::preTransformClassDef(core::Context ctx, const ast::ClassDef &c
         matchesQuery(ctx, lit, lspQuery, lit->symbol());
     }
 
-    if (classDef.kind == ast::ClassDef::Kind::Class && !classDef.ancestors.empty() &&
+    if (classDef.flags.kind == ast::ClassDef::Kind::Class && !classDef.ancestors.empty() &&
         shouldLeaveAncestorForIDE(classDef.ancestors.front())) {
         auto lit = ast::cast_tree<ast::ConstantLit>(classDef.ancestors.front());
         matchesQuery(ctx, lit, lspQuery, lit->symbol());

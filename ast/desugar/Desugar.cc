@@ -2652,7 +2652,7 @@ ExpressionPtr liftTopLevel(DesugarContext dctx, core::LocOffsets loc, Expression
         rhs.emplace_back(move(what));
     }
     return make_expression<ClassDef>(loc, loc, core::Symbols::root(), MK::EmptyTree(), move(ancestors), move(rhs),
-                                     ClassDef::Kind::Class);
+                                     ClassDef::Flags(ClassDef::Kind::Class));
 }
 } // namespace
 

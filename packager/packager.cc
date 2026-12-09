@@ -302,7 +302,7 @@ private:
     }
 
     bool hasParentClass(const ast::ClassDef &def) const {
-        return def.kind == ast::ClassDef::Kind::Class && !def.ancestors.empty() &&
+        return def.flags.kind == ast::ClassDef::Kind::Class && !def.ancestors.empty() &&
                ast::isa_tree<ast::UnresolvedConstantLit>(def.ancestors[0]);
     }
 };

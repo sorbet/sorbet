@@ -3203,7 +3203,8 @@ ast::ExpressionPtr Desugarer::desugar(pm_node_t *node) {
             auto name = MK::EmptyTree();
 
             return ast::make_expression<ast::ClassDef>(classDefLoc, declLoc, core::Symbols::root(), move(name),
-                                                       move(ancestors), move(classBody), ast::ClassDef::Kind::Class);
+                                                       move(ancestors), move(classBody),
+                                                       ast::ClassDef::Flags(ast::ClassDef::Kind::Class));
         }
         case PM_POST_EXECUTION_NODE: { // The END keyword and body, like `END { ... }`
             return make_unsupported_node(location, "Postexe");
