@@ -7,6 +7,7 @@
 #include "core/ErrorQueue.h"
 #include "core/Names.h"
 #include "core/Unfreeze.h"
+#include "infer/environment.h"
 #include "infer/infer.h"
 #include "local_vars/local_vars.h"
 #include "namer/namer.h"
@@ -178,6 +179,98 @@ TEST_CASE("Infer") {
         REQUIRE(core::Types::equiv(gs, barOrfoo2, foo2Orbar));
         REQUIRE(core::Types::equiv(gs, barOrfoo1, foo1Orbar));
         REQUIRE(core::Types::equiv(gs, foo1Orfoo2, foo2Orfoo1));
+    }
+}
+
+namespace {
+// A block with the given arguments and one binding per entry of `binds`. Instruction values are left empty:
+// `initializeBasicBlockArgs` only looks at the shape of the block.
+unique_ptr<cfg::BasicBlock> makeBlock(const vector<int> &args, const vector<int> &binds) {
+    auto bb = make_unique<cfg::BasicBlock>();
+    for (auto arg : args) {
+        bb->args.emplace_back(cfg::LocalRef(arg));
+    }
+    for (auto bind : binds) {
+        auto &binding = bb->exprs.emplace_back();
+        binding.bind.variable = cfg::LocalRef(bind);
+    }
+    return bb;
+}
+} // namespace
+
+TEST_CASE("InitializeBasicBlockArgs") {
+    core::GlobalState gs(errorQueue);
+    gs.initEmpty();
+
+    SUBCASE("AddsEachArgumentUntyped") {
+        auto bb = makeBlock({1, 2, 3}, {4, 5, 6, 7});
+        Environment env(core::Loc::none());
+        env.initializeBasicBlockArgs(*bb);
+
+        // Only the arguments get entries. Variables written by the block's bindings are added later, while
+        // the bindings are processed.
+        REQUIRE_EQ(3, env.vars().size());
+        for (auto arg : {1, 2, 3}) {
+            auto it = env.vars().find(cfg::LocalRef(arg));
+            REQUIRE(it != env.vars().end());
+            CHECK(it->second.typeAndOrigins.type == nullptr);
+            CHECK(it->second.typeAndOrigins.origins.empty());
+        }
+        for (auto bind : {4, 5, 6, 7}) {
+            CHECK_FALSE(env.vars().contains(cfg::LocalRef(bind)));
+        }
+    }
+
+    SUBCASE("ReservesRoomForEveryBinding") {
+        // Each binding writes at most one variable, so after `initializeBasicBlockArgs` the map must hold
+        // every argument plus one variable per binding without rehashing.
+        for (auto [numArgs, numBinds] : vector<pair<int, int>>{{0, 1}, {1, 0}, {3, 4}, {2, 30}, {10, 1000}}) {
+            CAPTURE(numArgs);
+            CAPTURE(numBinds);
+            vector<int> args, binds;
+            for (int i = 0; i < numArgs; i++) {
+                args.emplace_back(1 + i);
+            }
+            for (int i = 0; i < numBinds; i++) {
+                binds.emplace_back(1 + numArgs + i);
+            }
+            auto bb = makeBlock(args, binds);
+            Environment env(core::Loc::none());
+            env.initializeBasicBlockArgs(*bb);
+            CHECK_EQ(numArgs, env.vars().size());
+            CHECK_GE(env.vars().capacity(), numArgs + numBinds);
+        }
+    }
+
+    SUBCASE("EmptyBlock") {
+        auto bb = makeBlock({}, {});
+        Environment env(core::Loc::none());
+        env.initializeBasicBlockArgs(*bb);
+        CHECK(env.vars().empty());
+    }
+
+    SUBCASE("BindingsThatWriteArgumentsDontAddEntries") {
+        // `x = x + 1` style blocks: the binding target is also an argument.
+        auto bb = makeBlock({1, 2}, {1, 2, 1});
+        Environment env(core::Loc::none());
+        env.initializeBasicBlockArgs(*bb);
+        CHECK_EQ(2, env.vars().size());
+        CHECK_GE(env.vars().capacity(), 2);
+    }
+
+    SUBCASE("ArgumentsBecomeNilWhenUninitialized") {
+        auto bb = makeBlock({1, 2}, {3});
+        Environment env(core::Loc::none());
+        env.initializeBasicBlockArgs(*bb);
+
+        core::Context ctx(gs, core::Symbols::root(), core::FileRef());
+        env.setUninitializedVarsToNil(ctx, core::Loc::none());
+        REQUIRE_EQ(2, env.vars().size());
+        for (const auto &[var, state] : env.vars()) {
+            CAPTURE(var.id());
+            CHECK(state.typeAndOrigins.type == core::Types::nilClass());
+            CHECK_EQ(1, state.typeAndOrigins.origins.size());
+        }
     }
 }
 
