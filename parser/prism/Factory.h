@@ -29,8 +29,9 @@ public:
     }
 
     template <typename T> T *calloc(size_t count) const {
-        void *p = this->malloc(count * sizeof(T));
-        std::memset(p, 0, count * sizeof(T));
+        const size_t sz = count * sizeof(T);
+        void *p = this->malloc(sz);
+        std::memset(p, 0, sz);
         return static_cast<T *>(p);
     }
 
