@@ -43,6 +43,12 @@ ClassDef{
 
     Literal{ value = 0 }
 
+    Literal{ value = 4294967296 }
+
+    Literal{ value = 0 }
+
+    Literal{ value = 0 }
+
     Literal{ value = 123 }
 
     Literal{ value = 123 }

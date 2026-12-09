@@ -8,6 +8,7 @@
 #include "core/errors/desugar.h"
 
 #include "absl/strings/str_replace.h"
+#include <cstdint>
 
 using namespace std;
 
@@ -2878,9 +2879,10 @@ ast::ExpressionPtr Desugarer::desugar(pm_node_t *node) {
                 } else if (valueString.find('_') != string::npos) {
                     valueString = "0";
                 } else {
-                    // Handle prefixed integer literals (e.g., 0x, 0b, 0o, 0d) without underscores
-                    // Prism has already parsed their values so we use the precomputed value directly
-                    valueString = to_string(intNode->value.value);
+                    // The legacy parser converts the magnitude before applying the sign, using 0 on overflow.
+                    const auto &integer = intNode->value;
+                    auto magnitude = integer.length <= 2 ? pm_integer_uint64_value(&integer) : 0;
+                    valueString = magnitude <= INT64_MAX ? to_string(magnitude) : "0";
                 }
 
                 // Add the optional sign back if it was present

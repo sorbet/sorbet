@@ -591,9 +591,7 @@ void AssertionsRewriter::rewriteNodesAsArray(pm_node_t *node, pm_node_list_t &no
             arr = rewriteNode(arr);
 
             // Replace nodes list with single array element
-            pm_node_t **buffer = prism.calloc<pm_node_t *>(1);
-            buffer[0] = arr;
-            nodes = (pm_node_list){.size = 1, .capacity = 1, .nodes = buffer};
+            nodes = prism.copyNodesToList(absl::MakeSpan(&arr, 1));
         }
 
         if (auto type = parseComment(ctx, parser, inlineComment.value(), absl::MakeSpan(typeParams))) {

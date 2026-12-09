@@ -434,7 +434,7 @@ pm_node_t *CommentsAssociator::walkBody(pm_node_t *node, pm_node_t *body) {
     if (typeAliasAllowedInContext() && body == nullptr) {
         auto loc = translateLocation(node->location);
         int endLine = core::Loc::pos2Detail(ctx.file.data(ctx), loc.endPos()).line;
-        pm_node_list_t nodes = prism.emptyNodeList();
+        pm_node_list_t nodes{};
 
         maybeInsertStandalonePlaceholders(nodes, 0, lastLine, endLine);
         lastLine = endLine;
@@ -446,7 +446,7 @@ pm_node_t *CommentsAssociator::walkBody(pm_node_t *node, pm_node_t *body) {
     }
 
     if (body == nullptr) {
-        pm_node_list_t nodes = prism.emptyNodeList();
+        pm_node_list_t nodes{};
         processTrailingComments(node, nodes);
 
         if (nodes.size > 0) {
@@ -475,7 +475,7 @@ pm_node_t *CommentsAssociator::walkBody(pm_node_t *node, pm_node_t *body) {
     }
 
     // The body is a single node, we'll need to wrap it if we find standalone RBS comments
-    pm_node_list_t beforeNodes = prism.emptyNodeList();
+    pm_node_list_t beforeNodes{};
 
     // Visit standalone RBS comments before the body node
     auto bodyLoc = translateLocation(body->location);
@@ -486,30 +486,18 @@ pm_node_t *CommentsAssociator::walkBody(pm_node_t *node, pm_node_t *body) {
     walkNode(body);
 
     // Visit standalone RBS comments after the body node
-    pm_node_list_t afterNodes = prism.emptyNodeList();
+    pm_node_list_t afterNodes{};
     processTrailingComments(node, afterNodes);
 
     if (beforeNodes.size > 0 || afterNodes.size > 0) {
-        pm_node_list_t nodes = prism.nodeListWithCapacity(beforeNodes.size + 1 + afterNodes.size);
-
-        // Add before nodes
-        for (size_t i = 0; i < beforeNodes.size; i++) {
-            prism.appendNode(nodes, beforeNodes.nodes[i]);
-        }
-
-        // Add the body node
-        prism.appendNode(nodes, body);
-
-        // Add after nodes
-        for (size_t i = 0; i < afterNodes.size; i++) {
-            prism.appendNode(nodes, afterNodes.nodes[i]);
-        }
-
-        // Create a StatementsNode with all the combined nodes
-        auto bodyLoc = translateLocation(body->location);
-        pm_node_t *statements = prism.StatementsNode(bodyLoc, absl::MakeSpan(nodes.nodes, nodes.size));
-
-        return statements;
+        auto before = absl::MakeSpan(beforeNodes.nodes, beforeNodes.size);
+        auto after = absl::MakeSpan(afterNodes.nodes, afterNodes.size);
+        vector<pm_node_t *> nodes;
+        nodes.reserve(before.size() + 1 + after.size());
+        nodes.insert(nodes.end(), before.begin(), before.end());
+        nodes.push_back(body);
+        nodes.insert(nodes.end(), after.begin(), after.end());
+        return prism.StatementsNode(bodyLoc, absl::MakeSpan(nodes));
     }
 
     return body;

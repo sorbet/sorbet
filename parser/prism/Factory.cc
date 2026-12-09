@@ -2,7 +2,9 @@
 #include "core/Symbols.h"
 #include "parser/prism/Helpers.h"
 #include "parser/prism/Parser.h"
+#include <algorithm>
 #include <array>
+#include <cstdint>
 
 extern "C" {
 #include "prism/internal/arena.h"
@@ -16,20 +18,15 @@ using namespace std::literals::string_view_literals;
 
 pm_node_list_t Factory::copyNodesToList(absl::Span<pm_node_t *> nodes) const {
     if (nodes.empty()) {
-        return (pm_node_list_t){.size = 0, .capacity = 0, .nodes = nullptr};
+        return {};
+    }
+    if (nodes.size() > UINT32_MAX) {
+        Exception::raise("Too many nodes for a Prism node list");
     }
 
-    auto size = nodes.size();
-
-    if (size == 0) {
-        return (pm_node_list_t){.size = 0, .capacity = 0, .nodes = nullptr};
-    }
-
-    auto result = this->calloc<pm_node_t *>(size);
-    for (size_t i = 0; i < size; i++) {
-        result[i] = nodes[i];
-    }
-    return (pm_node_list_t){.size = size, .capacity = size, .nodes = result};
+    auto *result = PM_ARENA_ALLOC_ARRAY(parser.arena, pm_node_t *, nodes.size());
+    std::copy(nodes.begin(), nodes.end(), result);
+    return {.size = static_cast<uint32_t>(nodes.size()), .nodes = result};
 }
 
 pm_arguments_node_t *Factory::createArgumentsNode(absl::Span<pm_node_t *> args, pm_location_t loc) const {
@@ -497,7 +494,7 @@ pm_node_t *Factory::Block(core::LocOffsets loc, pm_node_t *body) const {
     pm_location_t zeroLoc = parser.getZeroWidthLocation();
 
     *block = (pm_block_node_t){.base = initializeBaseNode(PM_BLOCK_NODE, parser.convertLocOffsets(loc)),
-                               .locals = {.size = 0, .capacity = 0, .ids = nullptr},
+                               .locals = {},
                                .parameters = nullptr,
                                .body = body,
                                .opening_loc = zeroLoc,
@@ -559,18 +556,6 @@ pm_node_t *Factory::StatementsNode(core::LocOffsets loc, absl::Span<pm_node_t *>
 
 void *Factory::malloc(size_t size) const {
     return pm_arena_alloc(parser.arena, size, alignof(max_align_t));
-}
-
-pm_node_list_t Factory::emptyNodeList() const {
-    return {.size = 0, .capacity = 0, .nodes = nullptr};
-}
-
-pm_node_list_t Factory::nodeListWithCapacity(size_t capacity) const {
-    if (capacity == 0) {
-        return emptyNodeList();
-    }
-    auto *nodes = calloc<pm_node_t *>(capacity);
-    return {.size = 0, .capacity = capacity, .nodes = nodes};
 }
 
 void Factory::appendNode(pm_node_list_t &list, pm_node_t *node) const {

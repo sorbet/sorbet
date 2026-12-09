@@ -122,12 +122,8 @@ public:
     // Use this to allocate memory that will be owned by Prism.
     void *malloc(size_t size) const;
 
-    pm_node_list_t emptyNodeList() const;
-    pm_node_list_t nodeListWithCapacity(size_t capacity) const;
-    void appendNode(pm_node_list_t &list, pm_node_t *node) const;
-
-private:
     pm_node_list_t copyNodesToList(absl::Span<pm_node_t *> nodes) const;
+    void appendNode(pm_node_list_t &list, pm_node_t *node) const;
 };
 
 } // namespace sorbet::parser::Prism

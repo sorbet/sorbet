@@ -10,8 +10,8 @@ def register_sorbet_dependencies():
 
     http_archive(
         name = "prism",
-        url = "https://github.com/ruby/prism/releases/download/v2.1.0/libprism-src.tar.gz",
-        sha256 = "f2333ba5f8c4be0fafdea11317254ab22ba5934990f6a8bc1d2fde0d0571fc0e",
+        url = "https://github.com/ruby/prism/releases/download/v2.2.0/libprism-src.tar.gz",
+        sha256 = "90ca78764859d84cf9df0bf6efcbf5fc0778832497cfaa713c8d0d7dc29e95bf",
         build_file = "@com_stripe_ruby_typer//third_party:prism.BUILD",
         strip_prefix = "libprism-src",
     )
