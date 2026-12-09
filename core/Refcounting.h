@@ -2,6 +2,7 @@
 #define SORBET_REFCOUNTING_H
 
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
 #include <utility>
 

@@ -5,8 +5,20 @@
 namespace sorbet {
 using namespace std;
 
+void FileSystem::readFileInto(const string &path, FileOps::AllocateReadBuffer allocate) const {
+    auto contents = readFile(path);
+    auto *dest = allocate(contents.size());
+    if (!contents.empty()) {
+        contents.copy(dest, contents.size());
+    }
+}
+
 string OSFileSystem::readFile(const string &path) const {
     return FileOps::read(path);
+}
+
+void OSFileSystem::readFileInto(const string &path, FileOps::AllocateReadBuffer allocate) const {
+    FileOps::readInto(path, allocate);
 }
 
 void OSFileSystem::writeFile(const string &filename, string_view text) {
