@@ -4,6 +4,7 @@
 #include "absl/types/span.h"
 #include "common/common.h"
 #include "core/LocOffsets.h"
+#include <cstring>
 #include <string_view>
 #include <vector>
 extern "C" {
@@ -28,10 +29,9 @@ public:
     }
 
     template <typename T> T *calloc(size_t count) const {
-        void *p = ::xcalloc(count, sizeof(T));
-        if (!p) {
-            throw std::bad_alloc{};
-        }
+        const size_t sz = count * sizeof(T);
+        void *p = this->malloc(sz);
+        std::memset(p, 0, sz);
         return static_cast<T *>(p);
     }
 
@@ -119,14 +119,12 @@ public:
     pm_node_t *Block(core::LocOffsets loc, pm_node_t *body) const;
     pm_node_t *StatementsNode(core::LocOffsets loc, absl::Span<pm_node_t *> body) const;
 
-    // Wrappers around Prism's allocator functions, which raise `std::bad_alloc` instead of returning `nullptr`.
-    // Use these to allocate memory that will be owned by Prism.
+    // Use this to allocate memory that will be owned by Prism.
     void *malloc(size_t size) const;
-    void *realloc(void *ptr, size_t size) const;
-    void free(void *ptr) const;
 
     pm_node_list_t emptyNodeList() const;
     pm_node_list_t nodeListWithCapacity(size_t capacity) const;
+    void appendNode(pm_node_list_t &list, pm_node_t *node) const;
 
 private:
     pm_node_list_t copyNodesToList(absl::Span<pm_node_t *> nodes) const;

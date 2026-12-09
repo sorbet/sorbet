@@ -42,12 +42,12 @@
         |   |   +-- name: :WithoutRuntime
         |   |   +-- delimiter_loc: (5,2)-(5,12) = " -> String"
         |   |   +-- name_loc: (5,2)-(5,12) = " -> String"
-        |   +-- call_operator_loc: (5,2)-(5,2) = ""
+        |   +-- call_operator_loc: nil
         |   +-- name: :sig
-        |   +-- message_loc: (5,2)-(5,2) = ""
-        |   +-- opening_loc: (5,2)-(5,2) = ""
+        |   +-- message_loc: nil
+        |   +-- opening_loc: nil
         |   +-- arguments: nil
-        |   +-- closing_loc: (5,2)-(5,2) = ""
+        |   +-- closing_loc: nil
         |   +-- equal_loc: nil
         |   +-- block:
         |       @ BlockNode (location: (5,0)-(5,12))
@@ -58,17 +58,17 @@
         |       |   +-- CallNodeFlags: nil
         |       |   +-- receiver:
         |       |   |   @ SelfNode (location: (5,2)-(5,12))
-        |       |   +-- call_operator_loc: (5,6)-(5,6) = ""
+        |       |   +-- call_operator_loc: nil
         |       |   +-- name: :returns
-        |       |   +-- message_loc: (5,6)-(5,6) = ""
-        |       |   +-- opening_loc: (5,6)-(5,6) = ""
+        |       |   +-- message_loc: nil
+        |       |   +-- opening_loc: nil
         |       |   +-- arguments:
         |       |   |   @ ArgumentsNode (location: (5,6)-(5,12))
         |       |   |   +-- ArgumentsNodeFlags: nil
         |       |   |   +-- arguments: (length: 1)
         |       |   |       +-- @ ConstantReadNode (location: (5,6)-(5,12))
         |       |   |           +-- name: :String
-        |       |   +-- closing_loc: (5,6)-(5,6) = ""
+        |       |   +-- closing_loc: nil
         |       |   +-- equal_loc: nil
         |       |   +-- block: nil
         |       +-- opening_loc: (1,0)-(1,0) = ""
@@ -94,10 +94,10 @@
             |           |   |   +-- name: :T
             |           |   |   +-- delimiter_loc: (7,20)-(7,26) = "String"
             |           |   |   +-- name_loc: (7,20)-(7,26) = "String"
-            |           |   +-- call_operator_loc: (7,20)-(7,20) = ""
+            |           |   +-- call_operator_loc: nil
             |           |   +-- name: :let
-            |           |   +-- message_loc: (7,20)-(7,20) = ""
-            |           |   +-- opening_loc: (7,20)-(7,20) = ""
+            |           |   +-- message_loc: nil
+            |           |   +-- opening_loc: nil
             |           |   +-- arguments:
             |           |   |   @ ArgumentsNode (location: (7,20)-(7,26))
             |           |   |   +-- ArgumentsNodeFlags: nil
@@ -117,7 +117,7 @@
             |           |   |       |   +-- block: nil
             |           |   |       +-- @ ConstantReadNode (location: (7,20)-(7,26))
             |           |   |           +-- name: :String
-            |           |   +-- closing_loc: (7,20)-(7,20) = ""
+            |           |   +-- closing_loc: nil
             |           |   +-- equal_loc: nil
             |           |   +-- block: nil
             |           +-- operator_loc: (7,4)-(7,5) = "="
