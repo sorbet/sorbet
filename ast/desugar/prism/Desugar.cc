@@ -9,6 +9,7 @@
 #include "core/errors/desugar.h"
 
 #include "absl/strings/str_replace.h"
+#include <cstdint>
 
 using namespace std;
 
@@ -2883,21 +2884,10 @@ ast::ExpressionPtr Desugarer::desugar(pm_node_t *node) {
                 } else if (valueString.find('_') != string::npos) {
                     valueString = "0";
                 } else {
-                    // Handle prefixed integer literals (e.g., 0x, 0b, 0o, 0) without underscores
-                    // Prism has already parsed their values so we use the precomputed magnitude directly
-                    // A magnitude wider than 32 bits is stored as words, least significant first
+                    // The legacy parser converts the magnitude before applying the sign, using 0 on overflow.
                     const auto &integer = intNode->value;
-                    uint64_t magnitude = 0;
-                    if (integer.values == nullptr) {
-                        magnitude = integer.value;
-                    } else if (integer.length == 2) {
-                        magnitude = (static_cast<uint64_t>(integer.values[1]) << 32) | integer.values[0];
-                    }
-                    // Like Sorbet's parser, use `0` for a magnitude that doesn't fit in an `int64_t`
-                    if (magnitude > static_cast<uint64_t>(numeric_limits<int64_t>::max())) {
-                        magnitude = 0;
-                    }
-                    valueString = to_string(magnitude);
+                    auto magnitude = integer.length <= 2 ? pm_integer_uint64_value(&integer) : 0;
+                    valueString = magnitude <= INT64_MAX ? to_string(magnitude) : "0";
                 }
 
                 // Add the optional sign back if it was present

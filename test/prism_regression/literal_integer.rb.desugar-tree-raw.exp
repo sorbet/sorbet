@@ -102,5 +102,9 @@ ClassDef{
     Literal{ value = 0 }
 
     Literal{ value = 0 }
+
+    Literal{ value = 0 }
+
+    Literal{ value = 0 }
   ]
 }
