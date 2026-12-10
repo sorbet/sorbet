@@ -1,5 +1,4 @@
 #include "rewriter/Flatten.h"
-#include "ast/BehaviorHelpers.h"
 #include "ast/Helpers.h"
 #include "ast/ast.h"
 #include "ast/treemap/treemap.h"
@@ -280,12 +279,12 @@ class FlattenWalk {
 
         // generate the nested `class << self` blocks as needed and add them to the class
         for (auto &body : nestedClassBodies) {
-            auto definesBehavior = ast::BehaviorHelpers::checkBodyDefinesBehavior(body);
+            // Definitions that rewriters build never define behavior, even around code the user wrote.
             auto classDef = ast::MK::Class(loc, loc,
                                            ast::make_expression<ast::UnresolvedIdent>(core::LocOffsets::none(),
                                                                                       ast::UnresolvedIdent::Kind::Class,
                                                                                       core::Names::singleton()),
-                                           {}, std::move(body), definesBehavior);
+                                           {}, std::move(body), /* definesBehavior */ false);
             rhs.emplace_back(std::move(classDef));
         }
 

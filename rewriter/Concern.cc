@@ -1,5 +1,4 @@
 #include "rewriter/Concern.h"
-#include "ast/BehaviorHelpers.h"
 #include "ast/Helpers.h"
 #include "ast/ast.h"
 #include "core/Names.h"
@@ -107,8 +106,9 @@ void Concern::run(core::MutableContext ctx, ast::ClassDef *klass) {
                     }
                     auto name =
                         ast::MK::UnresolvedConstant(loc, ast::MK::EmptyTree(), core::Names::Constants::ClassMethods());
-                    auto definesBehavior = ast::BehaviorHelpers::checkBodyDefinesBehavior(rhs);
-                    classMethodsNode = ast::MK::Module(loc, loc, std::move(name), std::move(rhs), definesBehavior);
+                    // Definitions that rewriters build never define behavior, even around code the user wrote.
+                    classMethodsNode =
+                        ast::MK::Module(loc, loc, std::move(name), std::move(rhs), /* definesBehavior */ false);
                 }
                 continue;
             }
@@ -124,9 +124,8 @@ void Concern::run(core::MutableContext ctx, ast::ClassDef *klass) {
                 } else {
                     // We don't have a ClassMethods module yet. Let's use the defined module (mod)
                     auto loc = mod->loc;
-                    auto definesBehavior = ast::BehaviorHelpers::checkBodyDefinesBehavior(mod->rhs);
-                    classMethodsNode =
-                        ast::MK::Module(loc, loc, std::move(mod->name), std::move(mod->rhs), definesBehavior);
+                    classMethodsNode = ast::MK::Module(loc, loc, std::move(mod->name), std::move(mod->rhs),
+                                                       mod->flags.definesBehavior);
                 }
                 continue;
             }
