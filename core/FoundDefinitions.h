@@ -120,6 +120,7 @@ struct FoundClass final {
     Kind classKind;
 
     std::string toString(const core::GlobalState &gs, const FoundDefinitions &foundDefs, uint32_t id) const;
+    std::string show(const GlobalState &gs, ClassOrModuleRef owner) const;
 };
 CheckSize(FoundClass, 28, 4);
 
