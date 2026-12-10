@@ -628,8 +628,11 @@ ExpressionPtr desugarOnelinePattern(DesugarContext dctx, core::LocOffsets loc, p
 
 bool locReported = false;
 
-ClassDef::RHS_store scopeNodeToBody(DesugarContext dctx, unique_ptr<parser::Node> node) {
+// Desugars a class or module body. Also returns whether it defines behavior
+// (`ClassDef::Flags::definesBehavior`), checking each statement as it's desugared.
+pair<ClassDef::RHS_store, bool> scopeNodeToBody(DesugarContext dctx, unique_ptr<parser::Node> node) {
     ClassDef::RHS_store body;
+    auto definesBehavior = false;
     // Reset uniqueCounter within this scope (to keep numbers small)
     uint32_t uniqueCounter = 1;
     // Blocks never persist across a class/module boundary
@@ -642,12 +645,14 @@ ClassDef::RHS_store scopeNodeToBody(DesugarContext dctx, unique_ptr<parser::Node
     if (begin != nullptr && begin->stmts.size() != 1) {
         body.reserve(begin->stmts.size());
         for (auto &stat : begin->stmts) {
-            body.emplace_back(node2TreeImpl(dctx1, stat));
+            auto &desugared = body.emplace_back(node2TreeImpl(dctx1, stat));
+            definesBehavior = definesBehavior || BehaviorHelpers::statementDefinesBehavior(desugared);
         };
     } else {
-        body.emplace_back(node2TreeImpl(dctx1, node));
+        auto &desugared = body.emplace_back(node2TreeImpl(dctx1, node));
+        definesBehavior = BehaviorHelpers::statementDefinesBehavior(desugared);
     }
-    return body;
+    return {move(body), definesBehavior};
 }
 
 Send *asTLet(ExpressionPtr &arg) {
@@ -1656,8 +1661,7 @@ ExpressionPtr node2TreeImplBody(DesugarContext dctx, parser::Node *what) {
                 DesugarContext dctx1(dctx.ctx, dctx.uniqueCounter, dctx.enclosingBlockParamLoc,
                                      dctx.enclosingBlockParamName, dctx.enclosingMethodName, dctx.inAnyBlock, true,
                                      dctx.preserveConcreteSyntax);
-                ClassDef::RHS_store body = scopeNodeToBody(dctx1, move(module->body));
-                auto definesBehavior = BehaviorHelpers::checkBodyDefinesBehavior(body);
+                auto [body, definesBehavior] = scopeNodeToBody(dctx1, move(module->body));
                 ExpressionPtr res = MK::Module(module->loc, module->declLoc, node2TreeImpl(dctx, module->name),
                                                move(body), definesBehavior);
                 result = move(res);
@@ -1666,14 +1670,13 @@ ExpressionPtr node2TreeImplBody(DesugarContext dctx, parser::Node *what) {
                 DesugarContext dctx1(dctx.ctx, dctx.uniqueCounter, dctx.enclosingBlockParamLoc,
                                      dctx.enclosingBlockParamName, dctx.enclosingMethodName, dctx.inAnyBlock, false,
                                      dctx.preserveConcreteSyntax);
-                ClassDef::RHS_store body = scopeNodeToBody(dctx1, move(klass->body));
+                auto [body, definesBehavior] = scopeNodeToBody(dctx1, move(klass->body));
                 ClassDef::ANCESTORS_store ancestors;
                 if (klass->superclass == nullptr) {
                     ancestors.emplace_back(MK::Constant(loc, core::Symbols::todo()));
                 } else {
                     ancestors.emplace_back(node2TreeImpl(dctx, klass->superclass));
                 }
-                auto definesBehavior = BehaviorHelpers::checkBodyDefinesBehavior(body);
                 ExpressionPtr res = MK::Class(klass->loc, klass->declLoc, node2TreeImpl(dctx, klass->name),
                                               move(ancestors), move(body), definesBehavior);
                 result = move(res);
@@ -1752,9 +1755,8 @@ ExpressionPtr node2TreeImplBody(DesugarContext dctx, parser::Node *what) {
                 DesugarContext dctx1(dctx.ctx, dctx.uniqueCounter, dctx.enclosingBlockParamLoc,
                                      dctx.enclosingBlockParamName, dctx.enclosingMethodName, dctx.inAnyBlock, false,
                                      dctx.preserveConcreteSyntax);
-                ClassDef::RHS_store body = scopeNodeToBody(dctx1, move(sclass->body));
+                auto [body, definesBehavior] = scopeNodeToBody(dctx1, move(sclass->body));
                 ClassDef::ANCESTORS_store emptyAncestors;
-                auto definesBehavior = BehaviorHelpers::checkBodyDefinesBehavior(body);
                 ExpressionPtr res =
                     MK::Class(sclass->loc, sclass->declLoc,
                               make_expression<UnresolvedIdent>(sclass->expr->loc, UnresolvedIdent::Kind::Class,
@@ -2655,7 +2657,8 @@ ExpressionPtr liftTopLevel(DesugarContext dctx, core::LocOffsets loc, Expression
     } else {
         rhs.emplace_back(move(what));
     }
-    auto flags = ClassDef::Flags(ClassDef::Kind::Class, BehaviorHelpers::checkBodyDefinesBehavior(rhs));
+    // Nothing reads whether `<root>` defines behavior: top-level code belongs to no class.
+    auto flags = ClassDef::Flags(ClassDef::Kind::Class, /* definesBehavior */ false);
     return make_expression<ClassDef>(loc, loc, core::Symbols::root(), MK::EmptyTree(), move(ancestors), move(rhs),
                                      flags);
 }
