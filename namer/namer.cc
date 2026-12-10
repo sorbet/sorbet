@@ -44,8 +44,12 @@ using AllFoundDefinitions = vector<pair<core::FileRef, unique_ptr<core::FoundDef
 
 using namespace core::packages;
 
-// [file, owner, originalName, withinExplicitRootScope]
-using PackageMangledClassKey = tuple<core::FileRef, core::ClassOrModuleRef, core::NameRef, bool>;
+// [file, owner, originalName, withinExplicitRootScope, behaviorlessModule]
+//
+// A class definition's key also says whether it's a `module` without behavior (see
+// `isBehaviorlessModule`), so that isolating a `class` or behavior on a restricted package namespace
+// doesn't isolate a plain `module` definition of the same namespace in the same file.
+using PackageMangledClassKey = tuple<core::FileRef, core::ClassOrModuleRef, core::NameRef, bool, bool>;
 // PackageMangledClassKey → owner::mangledName
 using PackageMangledClasses = UnorderedMap<PackageMangledClassKey, core::ClassOrModuleRef>;
 
@@ -56,6 +60,10 @@ using PackageMangledStaticFields = UnorderedMap<PackageMangledStaticFieldKey, co
 
 bool isBehaviorlessModule(core::FoundClass::Kind kind, bool definesBehavior) {
     return kind != core::FoundClass::Kind::Class && !definesBehavior;
+}
+
+bool namerDefinesBehavior(core::Context ctx, const ast::ClassDef &klass) {
+    return klass.flags.definesBehavior && !ctx.file.data(ctx).isRBI();
 }
 
 core::ClassOrModuleRef methodOwner(core::Context ctx, core::SymbolRef owner, bool isSelfMethod) {
@@ -313,8 +321,7 @@ public:
         }
 
         auto &foundClass = klassName.klass(*foundDefs);
-        if (foundClass.name != core::Names::Constants::Root() && !ctx.file.data(ctx).isRBI() &&
-            klass.flags.definesBehavior) {
+        if (foundClass.name != core::Names::Constants::Root() && namerDefinesBehavior(ctx, klass)) {
             // TODO(dmitry) This won't find errors in fast-incremental mode.
             foundClass.definesBehavior = true;
         }
@@ -1528,6 +1535,16 @@ private:
             return true;
         }
 
+        // Even if the definition has a suitable name, we still might need to mangle it if it's a `class` or it
+        // defines behavior when the package is an outer package that wasn't imported by all its nested packages.
+        if (!isBehaviorlessModule(klass.classKind, klass.definesBehavior) &&
+            namespacePackage == package->mangledName() &&
+            isRestrictedPackageNamespace(ctx, namespacePackage, packageRegistryOwner)) {
+            reportPackageNamespaceDefinitionError(ctx, klass, klass.show(ctx, owner), namespacePackage,
+                                                  packageRegistryOwner);
+            return true;
+        }
+
         return false;
     }
 
@@ -1557,9 +1574,9 @@ private:
     }
 
     void reportPackageNamespaceDefinitionError(core::MutableContext ctx, const core::FoundClass &klass,
-                                               core::ClassOrModuleRef symbol) {
+                                               string_view namespaceName, core::packages::MangledName namespacePackage,
+                                               core::ClassOrModuleRef packageRegistryOwner) {
         if (auto e = ctx.beginError(klass.declLoc, core::errors::Namer::PackageNamespaceDefinition)) {
-            auto namespaceName = symbol.show(ctx);
             auto isClass = klass.classKind == core::FoundClass::Kind::Class;
             auto restriction = isClass ? (klass.definesBehavior ? "be a `class` that defines behavior" : "be a `class`")
                                        : "define behavior";
@@ -1568,9 +1585,8 @@ private:
                     ? (isClass ? "make it a `module` and move its behavior onto a constant nested inside it"
                                : "move its behavior onto a constant nested inside it")
                     : "make it a `module`";
-            auto data = symbol.data(ctx);
-            auto &ownerInfo = ctx.state.packageDB().getPackageInfo(data->package);
-            ownerInfo.explainSubpackageNamespaceError(ctx, e, namespaceName, restriction, data->packageRegistryOwner,
+            auto &ownerInfo = ctx.state.packageDB().getPackageInfo(namespacePackage);
+            ownerInfo.explainSubpackageNamespaceError(ctx, e, namespaceName, restriction, packageRegistryOwner,
                                                       namespaceName, alternative);
         }
     }
@@ -1686,7 +1702,8 @@ private:
                     shouldMangle = true;
                 }
             }
-            PackageMangledClassKey key{ctx.file, owner, klass.name, klass.withinExplicitRootScope};
+            PackageMangledClassKey key{ctx.file, owner, klass.name, klass.withinExplicitRootScope,
+                                       isBehaviorlessModule(klass.classKind, klass.definesBehavior)};
             if (shouldMangle) {
                 auto previous = packageMangledClasses.find(key);
                 if (previous != packageMangledClasses.end()) {
@@ -1704,10 +1721,11 @@ private:
         }
         ENFORCE(symbol.exists());
 
-        if (!isBehaviorlessModule(klass.classKind, klass.definesBehavior) &&
-            isOwnRestrictedPackageNamespace(ctx, symbol)) {
-            reportPackageNamespaceDefinitionError(ctx, klass, symbol);
-        }
+        // A `class` or behavior on a restricted namespace of this file's package is isolated (see
+        // `shouldMangleClassDefinition`), so it never reaches the namespace's own symbol.
+        ENFORCE(isBehaviorlessModule(klass.classKind, klass.definesBehavior) ||
+                    !isOwnRestrictedPackageNamespace(ctx, symbol),
+                "`{}` should have been isolated", symbol.show(ctx));
 
         const bool isUnknown = klass.classKind == core::FoundClass::Kind::Unknown;
         const bool isModule = klass.classKind == core::FoundClass::Kind::Module;
@@ -2541,12 +2559,15 @@ class TreeSymbolizer {
     const PackageMangledStaticFields &packageMangledStaticFields;
     size_t explicitRootScopeDepth = 0;
 
+    // `behaviorlessModule` says whether the outermost name is a `module` definition without behavior
+    // (see `PackageMangledClassKey`). The names that scope it are implicit owners, which count as such.
     core::SymbolRef squashNames(core::Context ctx, core::SymbolRef owner, ast::ExpressionPtr &node,
-                                bool withinExplicitRootScope) {
+                                bool withinExplicitRootScope, bool behaviorlessModule) {
         struct Walker {
             core::Context ctx;
             const PackageMangledClasses &packageMangledClasses;
             bool withinExplicitRootScope;
+            bool behaviorlessModule;
             core::SymbolRef newOwner;
 
             ast::ExpressionPtr onRoot(ast::ExpressionPtr root) {
@@ -2576,8 +2597,9 @@ class TreeSymbolizer {
             ast::ExpressionPtr onPart(std::unique_ptr<ast::UnresolvedConstantLit> constLit, bool isOutermost) {
                 ENFORCE(newOwner.exists());
 
-                auto mangled = packageMangledClasses.find(
-                    {ctx.file, newOwner.asClassOrModuleRef(), constLit->cnst, withinExplicitRootScope});
+                auto mangled =
+                    packageMangledClasses.find({ctx.file, newOwner.asClassOrModuleRef(), constLit->cnst,
+                                                withinExplicitRootScope, !isOutermost || behaviorlessModule});
                 core::SymbolRef existing =
                     mangled != packageMangledClasses.end()
                         ? mangled->second
@@ -2595,7 +2617,7 @@ class TreeSymbolizer {
                 newOwner = existing;
                 return ast::make_expression<ast::ConstantLit>(existing, std::move(constLit));
             }
-        } walker{ctx, packageMangledClasses, withinExplicitRootScope, owner};
+        } walker{ctx, packageMangledClasses, withinExplicitRootScope, behaviorlessModule, owner};
 
         if (!ast::isa_tree<ast::UnresolvedConstantLit>(node)) {
             node = walker.onRoot(std::move(node));
@@ -2637,8 +2659,10 @@ public:
         } else {
             auto symbol = klass.symbol;
             if (symbol == core::Symbols::todo()) {
-                auto squashedSymbol =
-                    squashNames(ctx, ctx.owner.enclosingClass(ctx), klass.name, withinExplicitRootScope);
+                auto behaviorlessModule = isBehaviorlessModule(ast::ClassDef::kindToFoundClassKind(klass.flags.kind),
+                                                               namerDefinesBehavior(ctx, klass));
+                auto squashedSymbol = squashNames(ctx, ctx.owner.enclosingClass(ctx), klass.name,
+                                                  withinExplicitRootScope, behaviorlessModule);
                 ENFORCE(squashedSymbol.exists());
                 klass.symbol = squashedSymbol.asClassOrModuleRef();
             } else {
@@ -2716,7 +2740,8 @@ public:
 
         // squashNames removes the leading `::`; preserve it for the same lookup key used by SymbolDefiner.
         auto withinExplicitRootScope = explicitRootScopeDepth > 0 || isExplicitlyRootScoped(asgn.lhs);
-        auto maybeScope = squashNames(ctx, contextClass(ctx, ctx.owner), lhs.scope, withinExplicitRootScope);
+        auto maybeScope = squashNames(ctx, contextClass(ctx, ctx.owner), lhs.scope, withinExplicitRootScope,
+                                      /* behaviorlessModule */ true);
         ENFORCE(maybeScope.exists());
 
         if (!maybeScope.isClassOrModule()) {

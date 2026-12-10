@@ -3,7 +3,7 @@
 module PrivateSub::Sub
   class Thing; end
 
-  PrivateSub::Sub::Thing # error: Non-private reference to private constant `PrivateSub::Sub` referenced
+  PrivateSub::Sub::Thing
 end
 
-PrivateSub::Sub::Thing # error: Non-private reference to private constant `PrivateSub::Sub` referenced
+PrivateSub::Sub::Thing
