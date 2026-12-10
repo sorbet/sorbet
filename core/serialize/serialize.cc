@@ -18,7 +18,6 @@ template class std::vector<uint32_t>;
 using namespace std;
 
 namespace sorbet::core::serialize {
-const uint32_t Serializer::VERSION;
 
 // These helper methods are declared in a class inside of an anonymous namespace
 // or inline so that `GlobalState` can forward-declare and `friend` the entire
@@ -836,9 +835,6 @@ TypeParameter SerializerImpl::unpickleTypeParameter(UnPickler &p, const GlobalSt
 }
 
 uint32_t SerializerImpl::unpickleGSUUID(UnPickler &p) {
-    if (p.getU4() != Serializer::VERSION) {
-        Exception::raise("Payload version mismatch");
-    }
     return p.getU4();
 }
 
@@ -1130,30 +1126,24 @@ LocOffsets SerializerImpl::unpickleLocOffsets(UnPickler &p) {
 
 vector<uint8_t> Serializer::storeUUID(const GlobalState &gs) {
     Pickler p;
-    p.putU4(Serializer::VERSION);
     p.putU4(gs.kvstoreUuid);
     return p.result();
 }
 
 vector<uint8_t> Serializer::storeNameTableDiff(const GlobalState &gs) {
     Pickler p;
-    p.putU4(Serializer::VERSION);
     SerializerImpl::pickleNameTableDiff(p, gs);
     return p.result();
 }
 
 void Serializer::loadAndAppendNameTableDiff(GlobalState &gs, const uint8_t *const data) {
     UnPickler p(data, gs.tracer());
-    if (p.getU4() != Serializer::VERSION) {
-        Exception::raise("Payload version mismatch");
-    }
     SerializerImpl::unpickleNameTableDiff(p, gs);
 }
 
 vector<uint8_t> Serializer::storeNameTableDiffCountAndHashSize(uint32_t count, const GlobalState &gs) {
     const auto &names = *gs.nameTable;
     Pickler p;
-    p.putU4(Serializer::VERSION);
     p.putU4(count);
     p.putU4(names.namesByHash.size());
     p.putU4(names.utf8Names.size());
@@ -1170,9 +1160,6 @@ uint32_t Serializer::loadNameTableDiffCountAndResizeNamesHash(GlobalState &gs, c
     names.namesByHash.clear();
 
     UnPickler p(data, gs.tracer());
-    if (p.getU4() != Serializer::VERSION) {
-        Exception::raise("Payload version mismatch");
-    }
     auto diffCount = p.getU4();
     auto namesByHashSize = p.getU4();
     auto utf8NamesSize = p.getU4();
