@@ -3,7 +3,6 @@
 #include "absl/strings/match.h"
 #include "absl/strings/str_join.h"
 #include "absl/strings/str_replace.h"
-#include "ast/BehaviorHelpers.h"
 #include "ast/Helpers.h"
 #include "ast/ParamParsing.h"
 #include "ast/packager/packager.h"
@@ -307,7 +306,7 @@ public:
 
         auto &foundClass = klassName.klass(*foundDefs);
         if (foundClass.name != core::Names::Constants::Root() && !ctx.file.data(ctx).isRBI() &&
-            ast::BehaviorHelpers::checkClassDefinesBehavior(klass)) {
+            klass.flags.definesBehavior) {
             // TODO(dmitry) This won't find errors in fast-incremental mode.
             foundClass.definesBehavior = true;
         }

@@ -52,26 +52,6 @@ bool BehaviorHelpers::statementDefinesBehavior(const ExpressionPtr &expr) {
     return result;
 }
 
-bool BehaviorHelpers::checkBodyDefinesBehavior(const ClassDef::RHS_store &rhs) {
-    return absl::c_any_of(rhs, [](auto &stat) { return statementDefinesBehavior(stat); });
-}
-
-bool BehaviorHelpers::checkClassDefinesBehavior(const ast::ClassDef &klass) {
-    for (auto &ancst : klass.ancestors) {
-        auto cnst = ast::cast_tree<ast::ConstantLit>(ancst);
-        if (cnst && cnst->original() != nullptr) {
-            return true;
-        }
-    }
-    for (auto &ancst : klass.singletonAncestors) {
-        auto cnst = ast::cast_tree<ast::ConstantLit>(ancst);
-        if (cnst && cnst->original() != nullptr) {
-            return true;
-        }
-    }
-    return checkBodyDefinesBehavior(klass.rhs);
-}
-
 bool BehaviorHelpers::checkEmptyDeep(const ExpressionPtr &expr) {
     bool result = false;
 

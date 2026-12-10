@@ -17,7 +17,7 @@ requires: []
  defining_ref=[OnlyDescribe]
 [def id=3]
  type=module
- defines_behavior=0
+ defines_behavior=1
  is_empty=1
  defining_ref=[OnlyModuleFunction]
 [def id=4]
@@ -43,7 +43,7 @@ requires: []
  defining_ref=[S]
 [def id=8]
  type=module
- defines_behavior=1
+ defines_behavior=0
  is_empty=0
  defining_ref=[StructWithBlock]
 [def id=9]
@@ -53,7 +53,7 @@ requires: []
  defining_ref=[X]
 [def id=10]
  type=module
- defines_behavior=1
+ defines_behavior=0
  is_empty=0
  defining_ref=[DataWithBlock]
 [def id=11]

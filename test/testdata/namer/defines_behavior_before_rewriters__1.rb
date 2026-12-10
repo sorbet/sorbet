@@ -6,34 +6,35 @@
 # whether its body counts as defining behavior.
 
 # Only `it` blocks, which the Minitest rewriter turns into methods.
-class OnlyTests
+class OnlyTests # error: `OnlyTests` has behavior defined in multiple files
   it "works" do; end
 end
 
 # Only `describe`, which the Minitest rewriter turns into a nested class.
-class OnlyDescribe
+class OnlyDescribe # error: `OnlyDescribe` has behavior defined in multiple files
   describe "nested" do; end
 end
 
 # Only `module_function`, which the rewriter removes.
-module OnlyModuleFunction
+module OnlyModuleFunction # error: `OnlyModuleFunction` has behavior defined in multiple files
   module_function
 end
 
 # Nothing written in the body; the `T::Struct` rewriter adds `initialize`.
-class EmptyStruct < T::Struct # error: `EmptyStruct` has behavior defined in multiple files
+class EmptyStruct < T::Struct
 end
 
 # `describe` blocks containing only `it`, or only `let`. The Minitest rewriter
-# turns each into a nested class.
-class DescribeOnlyIt
+# turns each into a nested class, which never counts as defining behavior: the
+# `describe` call counts toward the enclosing class instead.
+class DescribeOnlyIt # error: `DescribeOnlyIt` has behavior defined in multiple files
   describe "with it" do
     it "works" do; end
   end
 end
 
-class DescribeOnlyLet
-  describe "with let" do # error: `DescribeOnlyLet::<describe 'with let'>` has behavior defined in multiple files
+class DescribeOnlyLet # error: `DescribeOnlyLet` has behavior defined in multiple files
+  describe "with let" do
     let(:x) { 1 }
   end
 end

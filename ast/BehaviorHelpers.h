@@ -26,13 +26,6 @@ public:
     // `extend` and literals don't count, and neither do sends and method definitions marked
     // `isRewriterSynthesized`. Groups of statements count if any statement in them does.
     static bool statementDefinesBehavior(const ExpressionPtr &stat);
-
-    // Whether any statement in `rhs`, a class/module body, defines behavior.
-    static bool checkBodyDefinesBehavior(const ClassDef::RHS_store &rhs);
-
-    // Whether `klass`'s body defines behavior, or `klass` has a resolved ancestor. Ancestors only
-    // count once namer and resolver have turned them into `ConstantLit`s with an `original`.
-    static bool checkClassDefinesBehavior(const ast::ClassDef &klass);
 };
 
 } // namespace sorbet::ast
