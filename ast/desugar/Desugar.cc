@@ -1670,7 +1670,8 @@ ExpressionPtr node2TreeImplBody(DesugarContext dctx, parser::Node *what) {
                 DesugarContext dctx1(dctx.ctx, dctx.uniqueCounter, dctx.enclosingBlockParamLoc,
                                      dctx.enclosingBlockParamName, dctx.enclosingMethodName, dctx.inAnyBlock, false,
                                      dctx.preserveConcreteSyntax);
-                auto [body, definesBehavior] = scopeNodeToBody(dctx1, move(klass->body));
+                auto [body, bodyDefinesBehavior] = scopeNodeToBody(dctx1, move(klass->body));
+                auto definesBehavior = bodyDefinesBehavior || klass->superclass != nullptr;
                 ClassDef::ANCESTORS_store ancestors;
                 if (klass->superclass == nullptr) {
                     ancestors.emplace_back(MK::Constant(loc, core::Symbols::todo()));
