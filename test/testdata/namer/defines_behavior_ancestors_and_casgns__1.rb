@@ -1,0 +1,34 @@
+# typed: false
+# uniquely-defined-behavior: true
+
+# Each class or module here is defined in both files. The definitions in this
+# file have no method or call in their body: only a superclass, an `include`
+# or `extend`, or a constant assignment that a rewriter turns into a class.
+# The definitions in the other file define methods.
+
+class Parent; end
+module Mixin; end
+
+class OnlySuperclass < Parent
+end
+
+module OnlyInclude
+  include Mixin
+end
+
+module OnlyExtend
+  extend Mixin
+end
+
+class IncludeOnOtherReceiver
+  Parent.include Mixin
+end
+
+StructAssign = Struct.new(:a)
+
+StructAssignWithBlock = Struct.new(:a) do
+end
+
+DataAssign = Data.define(:a)
+
+ClassNewAssign = Class.new(Parent)
