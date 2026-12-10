@@ -45,10 +45,14 @@ using AllFoundDefinitions = vector<pair<core::FileRef, unique_ptr<core::FoundDef
 using namespace core::packages;
 
 // [file, owner, originalName, withinExplicitRootScope]
-using PackageMangledSymbolKey = tuple<core::FileRef, core::ClassOrModuleRef, core::NameRef, bool>;
-// PackageMangledSymbolKey → owner::mangledName
-using PackageMangledClasses = UnorderedMap<PackageMangledSymbolKey, core::ClassOrModuleRef>;
-using PackageMangledStaticFields = UnorderedMap<PackageMangledSymbolKey, core::FieldRef>;
+using PackageMangledClassKey = tuple<core::FileRef, core::ClassOrModuleRef, core::NameRef, bool>;
+// PackageMangledClassKey → owner::mangledName
+using PackageMangledClasses = UnorderedMap<PackageMangledClassKey, core::ClassOrModuleRef>;
+
+// [file, owner, originalName, withinExplicitRootScope]
+using PackageMangledStaticFieldKey = tuple<core::FileRef, core::ClassOrModuleRef, core::NameRef, bool>;
+// PackageMangledStaticFieldKey → owner::mangledName
+using PackageMangledStaticFields = UnorderedMap<PackageMangledStaticFieldKey, core::FieldRef>;
 
 core::ClassOrModuleRef methodOwner(core::Context ctx, core::SymbolRef owner, bool isSelfMethod) {
     ENFORCE(owner.exists() && owner != core::Symbols::todo());
@@ -1634,9 +1638,9 @@ private:
                     shouldMangle = true;
                 }
             }
+            PackageMangledClassKey key{ctx.file, owner, klass.name, klass.withinExplicitRootScope};
             if (shouldMangle) {
-                auto previous =
-                    packageMangledClasses.find({ctx.file, owner, klass.name, klass.withinExplicitRootScope});
+                auto previous = packageMangledClasses.find(key);
                 if (previous != packageMangledClasses.end()) {
                     name = previous->second.data(ctx)->name;
                 } else {
@@ -1647,7 +1651,7 @@ private:
             symbol = ctx.state.enterClassOrModuleSymbol(ctx.locAt(klass.declLoc), owner, name);
 
             if (shouldMangle) {
-                packageMangledClasses[{ctx.file, owner, klass.name, klass.withinExplicitRootScope}] = symbol;
+                packageMangledClasses[key] = symbol;
             }
         }
         ENFORCE(symbol.exists());
