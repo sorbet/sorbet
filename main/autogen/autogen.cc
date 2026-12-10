@@ -324,14 +324,11 @@ public:
         ref.is_defining_ref = true;
         ref.definitionLoc = original.loc;
 
-        // Constant definitions always count as non-empty behavior-defining definitions
+        // Constant definitions always count as non-empty behavior-defining definitions.
         //
-        // TODO(jez) Namer doesn't agree. Under autogen, the rewriters that turn something like
-        // `Foo = Struct.new(...) do ... end` into a class are off, so autogen sees a constant
-        // assignment here, which defines behavior. Without autogen, namer sees the `ClassDef` that the
-        // rewriter builds, and rewriter-built definitions never define behavior. So reopening `Foo`
-        // with behavior in another file is an error for pay-server's autoloader, but not for
-        // `--uniquely-defined-behavior`. Namer should match autogen here.
+        // Under autogen, the rewriters that turn something like `Foo = Struct.new(...) do ... end`
+        // into a class are off, so autogen sees the constant assignment. Without autogen, those
+        // rewriters build a class whose `definesBehavior` flag is set, so namer agrees.
         def.defines_behavior = true;
         def.is_empty = false;
     }

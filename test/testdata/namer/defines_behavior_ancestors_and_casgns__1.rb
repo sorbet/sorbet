@@ -24,11 +24,11 @@ class IncludeOnOtherReceiver # error: `IncludeOnOtherReceiver` has behavior defi
   Parent.include Mixin
 end
 
-StructAssign = Struct.new(:a)
+StructAssign = Struct.new(:a) # error: `StructAssign` has behavior defined in multiple files
 
-StructAssignWithBlock = Struct.new(:a) do
+StructAssignWithBlock = Struct.new(:a) do # error: `StructAssignWithBlock` has behavior defined in multiple files
 end
 
-DataAssign = Data.define(:a)
+DataAssign = Data.define(:a) # error: `DataAssign` has behavior defined in multiple files
 
-ClassNewAssign = Class.new(Parent)
+ClassNewAssign = Class.new(Parent) # error: `ClassNewAssign` has behavior defined in multiple files

@@ -168,7 +168,7 @@ vector<ast::ExpressionPtr> Struct::run(core::MutableContext ctx, ast::Assign *as
         ancestors.emplace_back(ast::MK::UnresolvedConstant(loc, ast::MK::Constant(loc, core::Symbols::root()),
                                                            core::Names::Constants::Struct()));
 
-        // Definitions that rewriters build never define behavior, even around code the user wrote.
+        // This `Foo$1` class is purely synthetic (not a real class), so we don't need to say that it defines behavior.
         stats.emplace_back(ast::MK::Class(loc, loc, structUniqueName.deepCopy(), std::move(ancestors), std::move(body),
                                           /* definesBehavior */ false));
     }
@@ -197,9 +197,9 @@ vector<ast::ExpressionPtr> Struct::run(core::MutableContext ctx, ast::Assign *as
             // NOTE: the code in this block _STEALS_ trees. No _return empty_'s should go after it
         }
 
-        // Definitions that rewriters build never define behavior, even around code the user wrote.
+        // Classes created from constant assignments define behavior
         stats.emplace_back(ast::MK::Class(loc, loc, move(asgn->lhs), std::move(ancestors), std::move(body),
-                                          /* definesBehavior */ false));
+                                          /* definesBehavior */ true));
     }
 
     return stats;
