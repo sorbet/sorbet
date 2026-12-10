@@ -1,3 +1,4 @@
+#include "ast/BehaviorHelpers.h"
 #include "ast/Helpers.h"
 
 using namespace std;

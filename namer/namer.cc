@@ -3,6 +3,7 @@
 #include "absl/strings/match.h"
 #include "absl/strings/str_join.h"
 #include "absl/strings/str_replace.h"
+#include "ast/BehaviorHelpers.h"
 #include "ast/Helpers.h"
 #include "ast/ParamParsing.h"
 #include "ast/packager/packager.h"

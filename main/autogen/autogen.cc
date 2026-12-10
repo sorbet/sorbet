@@ -1,5 +1,6 @@
 #include "main/autogen/autogen.h"
 #include "absl/algorithm/container.h"
+#include "ast/BehaviorHelpers.h"
 #include "ast/Helpers.h"
 #include "ast/ast.h"
 #include "ast/treemap/treemap.h"
