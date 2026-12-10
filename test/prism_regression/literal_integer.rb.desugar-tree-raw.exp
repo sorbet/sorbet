@@ -71,6 +71,14 @@ ClassDef{
 
     Literal{ value = -511 }
 
+    Literal{ value = 511 }
+
+    Literal{ value = 0 }
+
+    Literal{ value = 511 }
+
+    Literal{ value = -511 }
+
     Literal{ value = 42 }
 
     Literal{ value = 0 }
@@ -82,6 +90,16 @@ ClassDef{
     Literal{ value = 0 }
 
     Literal{ value = -42 }
+
+    Literal{ value = 0 }
+
+    Literal{ value = 4294967296 }
+
+    Literal{ value = -4294967296 }
+
+    Literal{ value = 9223372036854775807 }
+
+    Literal{ value = 0 }
 
     Literal{ value = 0 }
   ]

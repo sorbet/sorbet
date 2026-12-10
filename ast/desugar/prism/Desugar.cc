@@ -2864,8 +2864,8 @@ ast::ExpressionPtr Desugarer::desugar(pm_node_t *node) {
             }
 
             // Check for prefixed literals starting from the current index
-            if (valueString.size() > index + 1 && valueString[index] == '0' &&
-                (valueString[index + 1] == '0' || !isdigit(static_cast<unsigned char>(valueString[index + 1])))) {
+            // A leading `0` followed by a digit is an octal prefix too, e.g. `0755` is 493
+            if (valueString.size() > index + 1 && valueString[index] == '0') {
                 // When it comes to prefixed integer literals, Sorbet's parser is inconsistent:
                 // If it's a decimal literal, we remove the prefix, but keep the underscore
                 // Example: `0d1_23` is 123, needs to be translated to `1_23`
@@ -2878,9 +2878,21 @@ ast::ExpressionPtr Desugarer::desugar(pm_node_t *node) {
                 } else if (valueString.find('_') != string::npos) {
                     valueString = "0";
                 } else {
-                    // Handle prefixed integer literals (e.g., 0x, 0b, 0o, 0d) without underscores
-                    // Prism has already parsed their values so we use the precomputed value directly
-                    valueString = to_string(intNode->value.value);
+                    // Handle prefixed integer literals (e.g., 0x, 0b, 0o, 0) without underscores
+                    // Prism has already parsed their values so we use the precomputed magnitude directly
+                    // A magnitude wider than 32 bits is stored as words, least significant first
+                    const auto &integer = intNode->value;
+                    uint64_t magnitude = 0;
+                    if (integer.values == nullptr) {
+                        magnitude = integer.value;
+                    } else if (integer.length == 2) {
+                        magnitude = (static_cast<uint64_t>(integer.values[1]) << 32) | integer.values[0];
+                    }
+                    // Like Sorbet's parser, use `0` for a magnitude that doesn't fit in an `int64_t`
+                    if (magnitude > static_cast<uint64_t>(numeric_limits<int64_t>::max())) {
+                        magnitude = 0;
+                    }
+                    valueString = to_string(magnitude);
                 }
 
                 // Add the optional sign back if it was present
