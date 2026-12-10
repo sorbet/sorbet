@@ -1,4 +1,5 @@
 #include "rewriter/ClassNew.h"
+#include "ast/BehaviorHelpers.h"
 #include "ast/Helpers.h"
 #include "ast/ast.h"
 #include "core/Context.h"
@@ -93,7 +94,9 @@ vector<ast::ExpressionPtr> ClassNew::run(core::MutableContext ctx, ast::Assign *
     auto declLoc = block != nullptr ? core::LocOffsets(asgn->loc.beginPos(), block->loc.beginPos()) : loc;
 
     vector<ast::ExpressionPtr> stats;
-    stats.emplace_back(ast::MK::Class(loc, declLoc, std::move(asgn->lhs), std::move(ancestors), std::move(body)));
+    auto definesBehavior = ast::BehaviorHelpers::checkBodyDefinesBehavior(body);
+    stats.emplace_back(
+        ast::MK::Class(loc, declLoc, std::move(asgn->lhs), std::move(ancestors), std::move(body), definesBehavior));
     return stats;
 }
 

@@ -403,7 +403,11 @@ public:
     struct Flags {
         Kind kind : 1;
 
-        Flags(Kind kind) : kind{kind} {}
+        // This is meant to capture "what the user wrote" for things like runtime loading, etc.,
+        // which means that rewriters that add or move code into an existing ClassDef don't change it.
+        bool definesBehavior : 1;
+
+        Flags(Kind kind, bool definesBehavior) : kind{kind}, definesBehavior{definesBehavior} {}
 
         bool operator==(const Flags &other) const noexcept = default;
         bool operator!=(const Flags &other) const noexcept = default;

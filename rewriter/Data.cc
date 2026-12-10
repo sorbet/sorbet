@@ -1,4 +1,5 @@
 #include "rewriter/Data.h"
+#include "ast/BehaviorHelpers.h"
 #include "ast/Helpers.h"
 #include "ast/ast.h"
 #include "core/Context.h"
@@ -133,7 +134,9 @@ vector<ast::ExpressionPtr> Data::run(core::MutableContext ctx, ast::Assign *asgn
                                                        core::Names::Constants::Data()));
 
     vector<ast::ExpressionPtr> stats;
-    stats.emplace_back(ast::MK::Class(loc, loc, std::move(asgn->lhs), std::move(ancestors), std::move(body)));
+    auto definesBehavior = ast::BehaviorHelpers::checkBodyDefinesBehavior(body);
+    stats.emplace_back(
+        ast::MK::Class(loc, loc, std::move(asgn->lhs), std::move(ancestors), std::move(body), definesBehavior));
     return stats;
 }
 

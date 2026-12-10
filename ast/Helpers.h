@@ -315,20 +315,21 @@ public:
 
     static ExpressionPtr ClassOrModule(core::LocOffsets loc, core::LocOffsets declLoc, ExpressionPtr name,
                                        ClassDef::ANCESTORS_store ancestors, ClassDef::RHS_store rhs,
-                                       ClassDef::Kind kind) {
+                                       ClassDef::Kind kind, bool definesBehavior) {
         return make_expression<ClassDef>(loc, declLoc, core::Symbols::todo(), std::move(name), std::move(ancestors),
-                                         std::move(rhs), ClassDef::Flags(kind));
+                                         std::move(rhs), ClassDef::Flags(kind, definesBehavior));
     }
 
     static ExpressionPtr Class(core::LocOffsets loc, core::LocOffsets declLoc, ExpressionPtr name,
-                               ClassDef::ANCESTORS_store ancestors, ClassDef::RHS_store rhs) {
+                               ClassDef::ANCESTORS_store ancestors, ClassDef::RHS_store rhs, bool definesBehavior) {
         return MK::ClassOrModule(loc, declLoc, std::move(name), std::move(ancestors), std::move(rhs),
-                                 ClassDef::Kind::Class);
+                                 ClassDef::Kind::Class, definesBehavior);
     }
 
     static ExpressionPtr Module(core::LocOffsets loc, core::LocOffsets declLoc, ExpressionPtr name,
-                                ClassDef::RHS_store rhs) {
-        return MK::ClassOrModule(loc, declLoc, std::move(name), {}, std::move(rhs), ClassDef::Kind::Module);
+                                ClassDef::RHS_store rhs, bool definesBehavior) {
+        return MK::ClassOrModule(loc, declLoc, std::move(name), {}, std::move(rhs), ClassDef::Kind::Module,
+                                 definesBehavior);
     }
 
     static ExpressionPtr Array(core::LocOffsets loc, Array::ENTRY_store entries) {

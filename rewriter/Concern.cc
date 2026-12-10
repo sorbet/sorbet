@@ -1,4 +1,5 @@
 #include "rewriter/Concern.h"
+#include "ast/BehaviorHelpers.h"
 #include "ast/Helpers.h"
 #include "ast/ast.h"
 #include "core/Names.h"
@@ -106,7 +107,8 @@ void Concern::run(core::MutableContext ctx, ast::ClassDef *klass) {
                     }
                     auto name =
                         ast::MK::UnresolvedConstant(loc, ast::MK::EmptyTree(), core::Names::Constants::ClassMethods());
-                    classMethodsNode = ast::MK::Module(loc, loc, std::move(name), std::move(rhs));
+                    auto definesBehavior = ast::BehaviorHelpers::checkBodyDefinesBehavior(rhs);
+                    classMethodsNode = ast::MK::Module(loc, loc, std::move(name), std::move(rhs), definesBehavior);
                 }
                 continue;
             }
@@ -122,7 +124,9 @@ void Concern::run(core::MutableContext ctx, ast::ClassDef *klass) {
                 } else {
                     // We don't have a ClassMethods module yet. Let's use the defined module (mod)
                     auto loc = mod->loc;
-                    classMethodsNode = ast::MK::Module(loc, loc, std::move(mod->name), std::move(mod->rhs));
+                    auto definesBehavior = ast::BehaviorHelpers::checkBodyDefinesBehavior(mod->rhs);
+                    classMethodsNode =
+                        ast::MK::Module(loc, loc, std::move(mod->name), std::move(mod->rhs), definesBehavior);
                 }
                 continue;
             }

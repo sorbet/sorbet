@@ -1,6 +1,7 @@
 #include "Desugar.h"
 #include "parser/prism/Helpers.h"
 
+#include "ast/BehaviorHelpers.h"
 #include "ast/Helpers.h"
 #include "ast/Trees.h"
 #include "ast/desugar/DuplicateHashKeyCheck.h"
@@ -2242,7 +2243,8 @@ ast::ExpressionPtr Desugarer::desugar(pm_node_t *node) {
             auto body = this->enterClassContext(enclosingBlockParamLoc, enclosingBlockParamName)
                             .desugarClassOrModule(classNode->body);
 
-            return MK::Class(location, declLoc, move(name), move(ancestors), move(body));
+            auto definesBehavior = ast::BehaviorHelpers::checkBodyDefinesBehavior(body);
+            return MK::Class(location, declLoc, move(name), move(ancestors), move(body), definesBehavior);
         }
         case PM_CLASS_VARIABLE_AND_WRITE_NODE: { // And-assignment to a class variable, e.g. `@@a &&= 1`
             return desugarVariableOpAssign<pm_class_variable_and_write_node, OpAssignKind::And,
@@ -3051,7 +3053,8 @@ ast::ExpressionPtr Desugarer::desugar(pm_node_t *node) {
             auto body = this->enterModuleContext(enclosingBlockParamLoc, enclosingBlockParamName)
                             .desugarClassOrModule(moduleNode->body);
 
-            return MK::Module(location, declLoc, move(name), move(body));
+            auto definesBehavior = ast::BehaviorHelpers::checkBodyDefinesBehavior(body);
+            return MK::Module(location, declLoc, move(name), move(body), definesBehavior);
         }
         case PM_MULTI_TARGET_NODE: { // A multi-target like the `(x2, y2)` in `p1, (x2, y2) = a`
             auto multiTargetNode = down_cast_nonnull<pm_multi_target_node>(node);
@@ -3202,9 +3205,10 @@ ast::ExpressionPtr Desugarer::desugar(pm_node_t *node) {
             auto declLoc = classDefLoc;
             auto name = MK::EmptyTree();
 
+            auto flags = ast::ClassDef::Flags(ast::ClassDef::Kind::Class,
+                                              ast::BehaviorHelpers::checkBodyDefinesBehavior(classBody));
             return ast::make_expression<ast::ClassDef>(classDefLoc, declLoc, core::Symbols::root(), move(name),
-                                                       move(ancestors), move(classBody),
-                                                       ast::ClassDef::Flags(ast::ClassDef::Kind::Class));
+                                                       move(ancestors), move(classBody), flags);
         }
         case PM_POST_EXECUTION_NODE: { // The END keyword and body, like `END { ... }`
             return make_unsupported_node(location, "Postexe");
@@ -3340,7 +3344,9 @@ ast::ExpressionPtr Desugarer::desugar(pm_node_t *node) {
             auto singletonClassName = ast::make_expression<ast::UnresolvedIdent>(
                 receiverLoc, ast::UnresolvedIdent::Kind::Class, core::Names::singleton());
 
-            return MK::Class(location, declLoc, move(singletonClassName), ast::ClassDef::ANCESTORS_store{}, move(body));
+            auto definesBehavior = ast::BehaviorHelpers::checkBodyDefinesBehavior(body);
+            return MK::Class(location, declLoc, move(singletonClassName), ast::ClassDef::ANCESTORS_store{}, move(body),
+                             definesBehavior);
         }
         case PM_SOURCE_ENCODING_NODE: { // The `__ENCODING__` keyword
             return MK::Send0(location, MK::Magic(location), core::Names::getEncoding(), location.copyWithZeroLength());

@@ -3,6 +3,7 @@
 #include "absl/strings/match.h"
 #include "absl/strings/numbers.h"
 #include "absl/strings/str_replace.h"
+#include "ast/BehaviorHelpers.h"
 #include "ast/Helpers.h"
 #include "ast/ast.h"
 #include "ast/desugar/Desugar.h"
@@ -1656,8 +1657,9 @@ ExpressionPtr node2TreeImplBody(DesugarContext dctx, parser::Node *what) {
                                      dctx.enclosingBlockParamName, dctx.enclosingMethodName, dctx.inAnyBlock, true,
                                      dctx.preserveConcreteSyntax);
                 ClassDef::RHS_store body = scopeNodeToBody(dctx1, move(module->body));
-                ExpressionPtr res =
-                    MK::Module(module->loc, module->declLoc, node2TreeImpl(dctx, module->name), move(body));
+                auto definesBehavior = BehaviorHelpers::checkBodyDefinesBehavior(body);
+                ExpressionPtr res = MK::Module(module->loc, module->declLoc, node2TreeImpl(dctx, module->name),
+                                               move(body), definesBehavior);
                 result = move(res);
             },
             [&](parser::Class *klass) {
@@ -1671,8 +1673,9 @@ ExpressionPtr node2TreeImplBody(DesugarContext dctx, parser::Node *what) {
                 } else {
                     ancestors.emplace_back(node2TreeImpl(dctx, klass->superclass));
                 }
+                auto definesBehavior = BehaviorHelpers::checkBodyDefinesBehavior(body);
                 ExpressionPtr res = MK::Class(klass->loc, klass->declLoc, node2TreeImpl(dctx, klass->name),
-                                              move(ancestors), move(body));
+                                              move(ancestors), move(body), definesBehavior);
                 result = move(res);
             },
             [&](parser::Param *param) {
@@ -1751,11 +1754,12 @@ ExpressionPtr node2TreeImplBody(DesugarContext dctx, parser::Node *what) {
                                      dctx.preserveConcreteSyntax);
                 ClassDef::RHS_store body = scopeNodeToBody(dctx1, move(sclass->body));
                 ClassDef::ANCESTORS_store emptyAncestors;
+                auto definesBehavior = BehaviorHelpers::checkBodyDefinesBehavior(body);
                 ExpressionPtr res =
                     MK::Class(sclass->loc, sclass->declLoc,
                               make_expression<UnresolvedIdent>(sclass->expr->loc, UnresolvedIdent::Kind::Class,
                                                                core::Names::singleton()),
-                              move(emptyAncestors), move(body));
+                              move(emptyAncestors), move(body), definesBehavior);
                 result = move(res);
             },
             [&](parser::While *wl) {
@@ -2651,8 +2655,9 @@ ExpressionPtr liftTopLevel(DesugarContext dctx, core::LocOffsets loc, Expression
     } else {
         rhs.emplace_back(move(what));
     }
+    auto flags = ClassDef::Flags(ClassDef::Kind::Class, BehaviorHelpers::checkBodyDefinesBehavior(rhs));
     return make_expression<ClassDef>(loc, loc, core::Symbols::root(), MK::EmptyTree(), move(ancestors), move(rhs),
-                                     ClassDef::Flags(ClassDef::Kind::Class));
+                                     flags);
 }
 } // namespace
 

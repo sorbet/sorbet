@@ -1,4 +1,5 @@
 #include "rewriter/TEnum.h"
+#include "ast/BehaviorHelpers.h"
 #include "ast/Helpers.h"
 #include "ast/ast.h"
 #include "core/Context.h"
@@ -152,8 +153,9 @@ optional<ProcessStatResult> processStat(core::MutableContext ctx, ast::ClassDef 
     ast::ClassDef::ANCESTORS_store parent;
     parent.emplace_back(klass->name.deepCopy());
     ast::ClassDef::RHS_store classRhs;
-    auto classDef =
-        ast::MK::Class(statLocZero, statLocZero, classCnst.deepCopy(), std::move(parent), std::move(classRhs));
+    auto definesBehavior = ast::BehaviorHelpers::checkBodyDefinesBehavior(classRhs);
+    auto classDef = ast::MK::Class(statLocZero, statLocZero, classCnst.deepCopy(), std::move(parent),
+                                   std::move(classRhs), definesBehavior);
 
     auto singletonAsgn = ast::MK::Assign(
         statLocZero, std::move(asgn->lhs),
