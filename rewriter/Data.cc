@@ -133,9 +133,9 @@ vector<ast::ExpressionPtr> Data::run(core::MutableContext ctx, ast::Assign *asgn
                                                        core::Names::Constants::Data()));
 
     vector<ast::ExpressionPtr> stats;
-    // Definitions that rewriters build never define behavior, even around code the user wrote.
+    // Classes created from constant assignments define behavior
     stats.emplace_back(ast::MK::Class(loc, loc, std::move(asgn->lhs), std::move(ancestors), std::move(body),
-                                      /* definesBehavior */ false));
+                                      /* definesBehavior */ true));
     return stats;
 }
 
