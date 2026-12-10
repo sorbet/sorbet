@@ -2241,8 +2241,9 @@ ast::ExpressionPtr Desugarer::desugar(pm_node_t *node) {
                 ancestors.emplace_back(MK::Constant(location, core::Symbols::todo()));
             }
 
-            auto [body, definesBehavior] = this->enterClassContext(enclosingBlockParamLoc, enclosingBlockParamName)
-                                               .desugarClassOrModule(classNode->body);
+            auto [body, bodyDefinesBehavior] = this->enterClassContext(enclosingBlockParamLoc, enclosingBlockParamName)
+                                                   .desugarClassOrModule(classNode->body);
+            auto definesBehavior = bodyDefinesBehavior || classNode->superclass != nullptr;
 
             return MK::Class(location, declLoc, move(name), move(ancestors), move(body), definesBehavior);
         }

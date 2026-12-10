@@ -21,7 +21,7 @@ module OnlyModuleFunction # error: `OnlyModuleFunction` has behavior defined in 
 end
 
 # Nothing written in the body; the `T::Struct` rewriter adds `initialize`.
-class EmptyStruct < T::Struct
+class EmptyStruct < T::Struct # error: `EmptyStruct` has behavior defined in multiple files
 end
 
 # `describe` blocks containing only `it`, or only `let`. The Minitest rewriter

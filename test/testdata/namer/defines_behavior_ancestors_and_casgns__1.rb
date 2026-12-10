@@ -9,18 +9,18 @@
 class Parent; end
 module Mixin; end
 
-class OnlySuperclass < Parent
+class OnlySuperclass < Parent # error: `OnlySuperclass` has behavior defined in multiple files
 end
 
-module OnlyInclude
+module OnlyInclude # error: `OnlyInclude` has behavior defined in multiple files
   include Mixin
 end
 
-module OnlyExtend
+module OnlyExtend # error: `OnlyExtend` has behavior defined in multiple files
   extend Mixin
 end
 
-class IncludeOnOtherReceiver
+class IncludeOnOtherReceiver # error: `IncludeOnOtherReceiver` has behavior defined in multiple files
   Parent.include Mixin
 end
 

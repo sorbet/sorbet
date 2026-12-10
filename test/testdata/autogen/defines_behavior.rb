@@ -40,7 +40,7 @@ class SelfClass # yes
   end
 end
 
-class IncludeOnOtherReceiver # no
+class IncludeOnOtherReceiver # yes
   A.include Mod
 end
 

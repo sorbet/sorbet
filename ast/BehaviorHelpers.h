@@ -22,8 +22,8 @@ public:
     //   end
     // end
     //
-    // Nested classes and modules (but not `class << self`), constant assignments, `include`,
-    // `extend` and literals don't count, and neither do sends and method definitions marked
+    // Nested classes and modules (but not `class << self`), constant assignments,
+    // and literals don't count, and neither do sends and method definitions marked
     // `isRewriterSynthesized`. Groups of statements count if any statement in them does.
     static bool statementDefinesBehavior(const ExpressionPtr &stat);
 };
