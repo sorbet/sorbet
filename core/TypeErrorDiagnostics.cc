@@ -10,7 +10,9 @@ namespace sorbet::core {
 void TypeErrorDiagnostics::maybeAutocorrect(const GlobalState &gs, ErrorBuilder &e, Loc loc,
                                             const TypeConstraint &constrOrig, const TypePtr &expectedType,
                                             const TypePtr &actualType) {
-    if (!loc.exists()) {
+    // Each edit wraps the source at `loc`, which is empty for arguments that Sorbet synthesizes, such as those of a
+    // call with a splat or a bare `super`.
+    if (!loc.exists() || loc.empty()) {
         return;
     }
 
