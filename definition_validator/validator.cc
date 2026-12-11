@@ -750,8 +750,8 @@ void validateOverriding(const core::Context ctx, const ast::ExpressionPtr &tree,
     }
 }
 
-core::LocOffsets getAncestorLoc(const core::GlobalState &gs, const ast::ClassDef &classDef,
-                                const core::ClassOrModuleRef ancestor) {
+optional<core::LocOffsets> findAncestorLoc(const core::GlobalState &gs, const ast::ClassDef &classDef,
+                                           const core::ClassOrModuleRef ancestor) {
     for (const auto &anc : classDef.ancestors) {
         const auto ancConst = ast::cast_tree<ast::ConstantLit>(anc);
         if (ancConst != nullptr && ancConst->symbol().dealias(gs) == ancestor) {
@@ -764,8 +764,12 @@ core::LocOffsets getAncestorLoc(const core::GlobalState &gs, const ast::ClassDef
             return anc.loc();
         }
     }
-    // give up
-    return classDef.loc;
+    return nullopt;
+}
+
+core::LocOffsets getAncestorLoc(const core::GlobalState &gs, const ast::ClassDef &classDef,
+                                const core::ClassOrModuleRef ancestor) {
+    return findAncestorLoc(gs, classDef, ancestor).value_or(classDef.loc);
 }
 
 void validateFinalAncestorHelper(core::Context ctx, const core::ClassOrModuleRef klass, const ast::ClassDef &classDef,
@@ -886,13 +890,19 @@ void validateSealedAncestorHelper(core::Context ctx, const core::ClassOrModuleRe
             continue;
         }
 
+        // Only the definitions of `klass` that name a mixin check it.
+        const auto mixinLoc = findAncestorLoc(ctx, classDef, mixin);
+        if (!mixinLoc.has_value()) {
+            continue;
+        }
+
         auto klassFile = bestNonRBIFile(ctx, klass);
 
         if (absl::c_any_of(mixin.data(ctx)->sealedLocs(ctx),
                            [klassFile](auto loc) { return loc.file() == klassFile; })) {
             continue;
         }
-        if (auto e = ctx.beginError(getAncestorLoc(ctx, classDef, mixin), core::errors::Resolver::SealedAncestor)) {
+        if (auto e = ctx.beginError(mixinLoc.value(), core::errors::Resolver::SealedAncestor)) {
             e.setHeader("`{}` is sealed and cannot be {} in `{}`", mixin.show(ctx), verb, errMsgClass.show(ctx));
             for (auto loc : mixin.data(ctx)->sealedLocs(ctx)) {
                 e.addErrorLine(loc, "`{}` was marked sealed and can only be {} in this file", mixin.show(ctx), verb);
@@ -910,12 +920,14 @@ void validateSealed(core::Context ctx, const core::ClassOrModuleRef klass, const
     }
 
     const auto superClass = klass.data(ctx)->superClass();
-    if (superClass.exists() && superClass.data(ctx)->flags.isSealed) {
+    // Only the definitions of `klass` that name its superclass check it.
+    optional<core::LocOffsets> superClassLoc;
+    if (superClass.exists() && superClass.data(ctx)->flags.isSealed &&
+        (superClassLoc = findAncestorLoc(ctx, classDef, superClass))) {
         auto file = bestNonRBIFile(ctx, klass);
 
         if (!absl::c_any_of(superClass.data(ctx)->sealedLocs(ctx), [file](auto loc) { return loc.file() == file; })) {
-            if (auto e =
-                    ctx.beginError(getAncestorLoc(ctx, classDef, superClass), core::errors::Resolver::SealedAncestor)) {
+            if (auto e = ctx.beginError(superClassLoc.value(), core::errors::Resolver::SealedAncestor)) {
                 e.setHeader("`{}` is sealed and cannot be inherited by `{}`", superClass.show(ctx), klass.show(ctx));
                 for (auto loc : superClass.data(ctx)->sealedLocs(ctx)) {
                     e.addErrorLine(loc, "`{}` was marked sealed and can only be inherited in this file",

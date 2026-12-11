@@ -1,11 +1,11 @@
 # typed: true
 
 module Outer
-  class IncludesSealed  # error: `Outer::Callable` is sealed and cannot be included in `Outer::IncludesSealed`
+  class IncludesSealed
     class Sub < IncludesSealed; end
   end
 
-  class InheritsSealed  # error: `Outer::Base` is sealed and cannot be inherited by `Outer::InheritsSealed`
+  class InheritsSealed
     class Sub < InheritsSealed; end
   end
 
@@ -34,7 +34,7 @@ module Outer
   class RestatesSealedSuperclass < Base  # error: `Outer::Base` is sealed and cannot be inherited by `Outer::RestatesSealedSuperclass`
   end
 
-  class MixesInSealedClassMethodsElsewhere  # error: `Outer::HasSealedClassMethods::ClassMethods` is sealed and cannot be extended in `Outer::MixesInSealedClassMethodsElsewhere`
+  class MixesInSealedClassMethodsElsewhere
     include HasSealedClassMethods  # error: `Outer::HasSealedClassMethods` is sealed and cannot be included in `Outer::MixesInSealedClassMethodsElsewhere`
   end
 end

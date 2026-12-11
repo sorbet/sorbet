@@ -4,11 +4,11 @@
 # read, without restating their ancestors.
 
 module Early
-  class IncludesSealed  # error: `Early::Callable` is sealed and cannot be included in `Early::IncludesSealed`
+  class IncludesSealed
     class Sub < IncludesSealed; end
   end
 
-  class InheritsSealed  # error: `Early::Base` is sealed and cannot be inherited by `Early::InheritsSealed`
+  class InheritsSealed
     class Sub < InheritsSealed; end
   end
 end

@@ -32,7 +32,7 @@ module Outer
   end
 
   # Defined here, and reopened elsewhere to include a sealed module
-  class IncludedElsewhere  # error: `Outer::Callable` is sealed and cannot be included in `Outer::IncludedElsewhere`
+  class IncludedElsewhere
     def foo; end
   end
 end
