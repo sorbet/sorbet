@@ -1006,6 +1006,41 @@ TEST_CASE_FIXTURE(ProtocolTest, "DidChangeConfigurationNotificationUpdatesHighli
                              });
 }
 
+TEST_CASE_FIXTURE(ProtocolTest, "HighlightUntypedEverywhereButTests") {
+    const bool supportsMarkdown = true;
+    const bool supportsCodeActionResolve = true;
+    auto initOptions = make_unique<SorbetInitializationOptions>();
+    initOptions->highlightUntyped = "everywhere-but-tests";
+    assertErrorDiagnostics(initializeLSP(supportsMarkdown, supportsCodeActionResolve, move(initOptions)), {});
+
+    auto contents = "# typed: true\n"
+                    "class A\n"
+                    "  def foo(x)\n"
+                    "    x.foo\n"
+                    "    5\n"
+                    "  end\n"
+                    "end\n";
+
+    // Diagnostics accumulate across requests, so each assertion repeats the earlier files.
+    assertUntypedDiagnostics(send(*openFile("lib/a.rb", contents)),
+                             {
+                                 {"lib/a.rb", 3, "Call to method `foo` on `T.untyped`"},
+                             });
+
+    // Files in a `/test/` directory are tests.
+    assertUntypedDiagnostics(send(*openFile("lib/test/b.rb", contents)),
+                             {
+                                 {"lib/a.rb", 3, "Call to method `foo` on `T.untyped`"},
+                             });
+
+    // A `.test.rb` suffix alone does not make a file a test.
+    assertUntypedDiagnostics(send(*openFile("lib/c.test.rb", contents)),
+                             {
+                                 {"lib/a.rb", 3, "Call to method `foo` on `T.untyped`"},
+                                 {"lib/c.test.rb", 3, "Call to method `foo` on `T.untyped`"},
+                             });
+}
+
 TEST_CASE_FIXTURE(ProtocolTest, "DidChangeConfigurationFollowedByCloseBeforeTypechecking") {
     assertErrorDiagnostics(initializeLSP(), {});
 
