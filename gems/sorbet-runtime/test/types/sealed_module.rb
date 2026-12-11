@@ -100,6 +100,18 @@ class Opus::Types::Test::SealedModuleTest < Critic::Unit::UnitTest
     assert_match(/was declared sealed and can only be extended in/, err.message)
   end
 
+  it "sealed modules <> mixes_in_class_methods" do
+    err = assert_raises(RuntimeError) do
+      require_relative './fixtures/sealed_module/mixes_in_class_methods__1'
+    end
+    assert_match(/ClassMethods was declared sealed and can only be extended in .*mixes_in_class_methods__1\.rb, not .*mixins\.rb/, err.message)
+
+    err = assert_raises(RuntimeError) do
+      require_relative './fixtures/sealed_module/mixes_in_class_methods__2'
+    end
+    assert_match(/ClassMethods was declared sealed and can only be extended in .*mixes_in_class_methods__1\.rb, not .*mixins\.rb/, err.message)
+  end
+
   it "forbids declaring a class as final and then sealed" do
     err = assert_raises(RuntimeError) do
       Class.new do
