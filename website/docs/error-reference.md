@@ -1492,7 +1492,23 @@ To control which packages may import your package at all, rather than which of i
 
 ## 4035
 
-<!-- TODO(jez) docs -->
+> This error is specific to Stripe's custom `--sorbet-packages` mode. If you are at Stripe, please see [go/modularity](http://go/modularity) for more.
+
+If a package contains a sub-package, the modules that make up the path to that sub-package must be plain `module`s that only serve as namespaces, unless the package that owns them is marked `imported_by_nested_packages!`. That is, they may not be `class`es, and they may not define behavior: methods, `sig`s, and other code at the top level of the `module` body. Nested classes and modules do not count as behavior against the enclosing class or module.
+
+For example, if there are two packages `OuterPkg` and `OuterPkg::NestedPkg`, then `OuterPkg` may only be a `class` or define methods if package `OuterPkg` is marked `imported_by_nested_packages!`.
+
+To fix this error, there are two options.
+
+1.  Change `class OuterPkg` to `module OuterPkg`, and move any behavior onto a constant nested inside `OuterPkg`.
+
+2.  If you can't do option 1, mark package `OuterPkg` with `imported_by_nested_packages!` in the `__package.rb` file. This will require that all nested packages like `OuterPkg::NestedPkg` import `OuterPkg`.
+
+    Option 2 is discouraged! Behavior on a namespace that encloses other packages slows down code loading in large codebases.
+
+This error only checks the files of the package that owns `OuterPkg`. A file in `OuterPkg::NestedPkg` may also reopen `OuterPkg` (for example, to write `module OuterPkg; module NestedPkg; ...`), but it may not define behavior there: that's reported as [3713](#3713).
+
+**Why have this error?** This ensures that Sorbet accurately models dependencies (even otherwise-implicit dependencies), between an outer package and it's nested packages. Accurately tracking these dependencies enables sophisticated analyses, like package-directed typechecking.
 
 ## 5001
 
@@ -3078,7 +3094,7 @@ end
 
 If a package contains a sub-package, the modules (or classes) that make up the path to that subpackage may not have a superclass or mixins, unless the package is marked `imported_by_nested_packages!`. For example, if there are two packages `A` and `A::B`, package `A` is not allowed to define mixins on the `A` module or class.
 
-In package-directed mode, `A::B` can be typechecked before `A`, so it must not be able to observe `A` changing. Marking `A` with `imported_by_nested_packages!` requires every package nested under `A` to `import A` (see [3739](#3739)), which guarantees that `A` is typechecked first.
+In package-directed mode, `A::B` can be typechecked before `A`, so it must not be able to observe `A` changing. Marking `A` with `imported_by_nested_packages!` requires every package nested under `A` to `import A` (see [3739](#3739)), which guarantees that `A` is typechecked before, or in the same stratum as, the packages nested under it.
 
 Resolving this error involves moving the functionality off of the package namespace symbol `A` and onto a member of the `A` package instead, moving the sub-package to a different place in the package hierarchy, or (if the mixin is intentional) marking `A` with `imported_by_nested_packages!`. For example,
 
