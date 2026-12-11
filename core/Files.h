@@ -64,7 +64,7 @@ public:
 
     // flag accessors
     // TODO(jez) Delete this, replace with configurable patterns or accessing the packageDB
-    bool isPackagedTest() const;
+    bool isTestPath() const;
 
     bool hasIndexErrors() const;
     void setHasIndexErrors(bool value);
@@ -104,10 +104,8 @@ private:
     struct Flags {
         // some reasonable invariants don't hold for invalid files
         bool hasIndexErrors : 1;
-        // only relevant in --sorbet-packages mode: is the file contained in a `/test/` directory?
+        // is the file contained in a `/test/` directory?
         bool isTestPath : 1;
-        // only relevant in --sorbet-packages mode: is the file a `.test.rb` file?
-        bool isTestFile : 1;
         // Caches whether the file's path ends with `__package.rb`. Should not be accessed directly
         // unless we've already also checked whether `--sorbet-packages` is enabled.
         bool hasPackageRbPath : 1;
