@@ -276,7 +276,7 @@ string File::censorFilePathForSnapshotTests(string_view orig) {
 }
 
 bool File::isPackagedTest() const {
-    return flags.isTestFile || flags.isTestPath;
+    return flags.isTestPath;
 }
 
 bool File::hasIndexErrors() const {

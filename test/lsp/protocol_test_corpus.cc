@@ -1033,10 +1033,11 @@ TEST_CASE_FIXTURE(ProtocolTest, "HighlightUntypedEverywhereButTests") {
                                  {"lib/a.rb", 3, "Call to method `foo` on `T.untyped`"},
                              });
 
-    // Files ending in `.test.rb` are tests, even outside a `/test/` directory.
+    // A `.test.rb` suffix alone does not make a file a test.
     assertUntypedDiagnostics(send(*openFile("lib/c.test.rb", contents)),
                              {
                                  {"lib/a.rb", 3, "Call to method `foo` on `T.untyped`"},
+                                 {"lib/c.test.rb", 3, "Call to method `foo` on `T.untyped`"},
                              });
 }
 
