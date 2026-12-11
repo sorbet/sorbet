@@ -94,10 +94,6 @@ StrictLevel File::fileStrictSigil(string_view source) {
     return ParseSigil<StrictLevel>::parse(source);
 }
 
-bool isPackageRBIPath(string_view path) {
-    return absl::EndsWith(path, ".package.rbi");
-}
-
 bool File::isRBIPath(string_view path) {
     return absl::EndsWith(path, ".rbi");
 }
@@ -113,8 +109,7 @@ bool File::isPackagePath(string_view path) {
 
 File::Flags::Flags(string_view path)
     : hasIndexErrors(false), isTestPath(absl::StrContains(path, "/test/")),
-      isTestFile(absl::EndsWith(path, ".test.rb")), hasPackageRBIPath(isPackageRBIPath(path)),
-      hasPackageRbPath(isPackagePath(path)), isOpenInClient(false) {}
+      isTestFile(absl::EndsWith(path, ".test.rb")), hasPackageRbPath(isPackagePath(path)), isOpenInClient(false) {}
 
 File::File(string &&path, string_view source, Type sourceType, uint32_t epoch)
     : File(move(path), FileSource(source), sourceType, epoch) {}
@@ -282,10 +277,6 @@ string File::censorFilePathForSnapshotTests(string_view orig) {
 
 bool File::isPackagedTest() const {
     return flags.isTestFile || flags.isTestPath;
-}
-
-bool File::isPackageRBI() const {
-    return flags.hasPackageRBIPath;
 }
 
 bool File::hasIndexErrors() const {
