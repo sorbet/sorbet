@@ -131,19 +131,22 @@ class Opus::Types::Test::SealedModuleTest < Critic::Unit::UnitTest
       extend T::Helpers
       sealed!
     end
-    parent = Module.new do
-      extend T::Helpers
-      mixes_in_class_methods(class_methods)
+    err = assert_raises(RuntimeError) do
+      Module.new do
+        extend T::Helpers
+        mixes_in_class_methods(class_methods)
+        sealed!
+      end
     end
-    child = Class.new do
-      include parent
-    end
-    assert_kind_of(class_methods, child)
+    assert_match(/is `sealed!`, so .* must also be declared `sealed!` in .*sealed_module\.rb before calling mixes_in_class_methods/, err.message)
   end
 
   it "module sealed in another file passing a sealed module to mixes_in_class_methods" do
     require_relative './fixtures/sealed_module/mixes_in_class_methods__3'
-    require_relative './fixtures/sealed_module/mixes_in_class_methods__4'
+    err = assert_raises(RuntimeError) do
+      require_relative './fixtures/sealed_module/mixes_in_class_methods__4'
+    end
+    assert_match(/ClassMethodsSealedElsewhere is `sealed!`, so .*SealedElsewhereParent must also be declared `sealed!` in .*mixes_in_class_methods__3\.rb before calling/, err.message)
   end
 
   it "forbids declaring a class as final and then sealed" do

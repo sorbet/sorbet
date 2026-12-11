@@ -72,6 +72,16 @@ module T::Private::Sealed
     mod.instance_variable_defined?(:@sorbet_sealed_module_decl_file)
   end
 
+  def self.validate_mixes_in_class_methods(mixin, class_methods)
+    return if !sealed_module?(class_methods)
+
+    decl_file = class_methods.instance_variable_get(:@sorbet_sealed_module_decl_file)
+    if mixin.instance_variable_get(:@sorbet_sealed_module_decl_file) != decl_file
+      raise "#{class_methods} is `sealed!`, so #{mixin} must also be declared `sealed!` in #{decl_file} " \
+        "before calling mixes_in_class_methods(#{class_methods})"
+    end
+  end
+
   def self.validate_inheritance(caller_loc, parent, child, verb)
     this_file = caller_loc&.path
     decl_file = parent.instance_variable_get(:@sorbet_sealed_module_decl_file)

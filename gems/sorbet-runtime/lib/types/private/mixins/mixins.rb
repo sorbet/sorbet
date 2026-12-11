@@ -18,6 +18,8 @@ module T::Private
         raise "Classes cannot be used as mixins, and so mixes_in_class_methods cannot be used on a Class."
       end
 
+      class_methods.each { |mod| Sealed.validate_mixes_in_class_methods(mixin, mod) }
+
       if Abstract::Data.key?(mixin, :class_methods_mixins)
         class_methods = Abstract::Data.get(mixin, :class_methods_mixins) + class_methods
       end
