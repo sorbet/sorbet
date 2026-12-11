@@ -28,8 +28,13 @@ void TypeErrorDiagnostics::maybeAutocorrect(const GlobalState &gs, ErrorBuilder 
             return;
         }
 
+        // `dropNil` expands a sealed module into the union of its subclasses, so `withoutNil` can be
+        // a subtype of `expectedType` even when `actualType` never admitted `nil`. Only suggest
+        // `T.must` when there was a `nil` to remove.
+        auto canBeNil = Types::isSubTypeUnderConstraint(gs, *constr, Types::nilClass(), actualType,
+                                                        UntypedMode::AlwaysCompatible, ErrorSection::Collector::NO_OP);
         auto withoutNil = Types::dropNil(gs, actualType);
-        if (!withoutNil.isBottom() &&
+        if (canBeNil && !withoutNil.isBottom() &&
             Types::isSubTypeUnderConstraint(gs, *constr, withoutNil, expectedType, UntypedMode::AlwaysCompatible,
                                             ErrorSection::Collector::NO_OP)) {
             e.replaceWith("Wrap in `T.must`", loc, "T.must({})", loc.source(gs).value());
