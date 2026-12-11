@@ -113,7 +113,7 @@
 <ul>
 <li><code>&quot;nowhere&quot;</code></li>
 <li><code>&quot;everywhere&quot;</code></li>
-<li><code>&quot;everywhere-but-tests&quot;</code></li>
+<li><code>&quot;everywhere-but-tests&quot;</code> (like <code>&quot;everywhere&quot;</code>, but skips files whose path contains <code>/test/</code>)</li>
 <li><code>true</code> / <code>false</code> (for backwards compatibility only; use <code>&quot;everywhere&quot;</code> / <code>&quot;nowhere&quot;</code> when possible)</li>
 </ul>
 <p>For example, in Neovim, this <code>highlightUntyped</code> setting can be provided via the <a href="https://neovim.io/doc/user/lsp.html#:~:text=initializationOptions"><code>init_options</code> argument</a> to the <code>vim.lsp.start_client()</code> function, which then passes it to the underlying <code>initialize</code> request.</p>
