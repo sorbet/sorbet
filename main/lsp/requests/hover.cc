@@ -153,6 +153,22 @@ string prettyConstantForHover(const core::GlobalState &gs, core::SymbolRef const
     return fmt::format("{}\n{}", header, type);
 }
 
+core::TypePtr inferredFieldType(const core::lsp::FieldResponse &field,
+                                const vector<unique_ptr<core::lsp::QueryResponse>> &queryResponses) {
+    for (const auto &resp : queryResponses) {
+        if (resp == nullptr) {
+            continue;
+        }
+
+        auto ident = resp->isIdent();
+        if (ident != nullptr && ident->termLoc == field.termLoc && ident->variable._name == field.name) {
+            return ident->retType.type;
+        }
+    }
+
+    return nullptr;
+}
+
 } // namespace
 
 void handleHoverKeywordArg(const core::GlobalState &gs, const core::lsp::KeywordArgResponse *kw, string &typeString) {
@@ -272,7 +288,11 @@ unique_ptr<ResponseMessage> HoverTask::runRequest(LSPTypecheckerDelegate &typech
             }
         }
 
-        auto retType = resp->getRetType();
+        auto retType = inferredFieldType(*f, queryResponses);
+        if (!retType) {
+            // Fall back to the field's declared type.
+            retType = resp->getRetType();
+        }
         // Some untyped arguments have null types.
         if (!retType) {
             retType = core::Types::untypedUntracked();
