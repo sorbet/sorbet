@@ -29,7 +29,11 @@ module T::Private::Sealed
 
     def extended(child)
       super
-      caller_loc = T::Private::CallerUtils.find_caller { |loc| loc.base_label != 'extended' }
+      caller_loc = T::Private::CallerUtils.find_caller do |loc|
+        # `mixes_in_class_methods` extends each class that includes the mixin from
+        # `T::Private::MixesInClassMethods#included`. Attribute that to the `include`.
+        loc.base_label != 'extended' && loc.path != T::Private::Mixins::FILE
+      end
       T::Private::Sealed.validate_inheritance(caller_loc, self, child, 'extended')
       @sorbet_sealed_module_all_subclasses << child
     end

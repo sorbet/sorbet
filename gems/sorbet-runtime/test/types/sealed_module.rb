@@ -101,15 +101,16 @@ class Opus::Types::Test::SealedModuleTest < Critic::Unit::UnitTest
   end
 
   it "sealed modules <> mixes_in_class_methods" do
-    err = assert_raises(RuntimeError) do
-      require_relative './fixtures/sealed_module/mixes_in_class_methods__1'
-    end
-    assert_match(/ClassMethods was declared sealed and can only be extended in .*mixes_in_class_methods__1\.rb, not .*mixins\.rb/, err.message)
+    require_relative './fixtures/sealed_module/mixes_in_class_methods__1'
+    assert_kind_of(
+      Opus::Types::Test::SealedModuleSandbox::Parent::ClassMethods,
+      Opus::Types::Test::SealedModuleSandbox::ChildGood1
+    )
 
     err = assert_raises(RuntimeError) do
       require_relative './fixtures/sealed_module/mixes_in_class_methods__2'
     end
-    assert_match(/ClassMethods was declared sealed and can only be extended in .*mixes_in_class_methods__1\.rb, not .*mixins\.rb/, err.message)
+    assert_match(/ClassMethods was declared sealed and can only be extended in .*mixes_in_class_methods__1\.rb, not .*mixes_in_class_methods__2\.rb/, err.message)
   end
 
   it "forbids declaring a class as final and then sealed" do
