@@ -67,7 +67,6 @@ T::Descendants.register(Root::B::SubMixin, {
   Root::B::BothIncluder => "test/testdata/packager/track_descendants/b/b.rb",
   Root::B::DeepMixin => "test/testdata/packager/track_descendants/b/b.rb",
 })
-T::Descendants.register(Root::B::DeepMixin, {Root::B::DeepIncluder => "test/testdata/packager/track_descendants/b/b.rb"})
 T::Descendants.register(Root::B::OutOfOrderParent, {Root::B::OutOfOrderChild => "test/testdata/packager/track_descendants/b/out_of_order.rb"})
 T::Descendants.register(Root::B::OutOfOrderSubMixin, {Root::B::OutOfOrderDeepMixin => "test/testdata/packager/track_descendants/b/out_of_order.rb"})
 

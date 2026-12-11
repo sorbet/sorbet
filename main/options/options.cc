@@ -710,7 +710,7 @@ buildOptions(const vector<pipeline::semantic_extension::SemanticExtensionProvide
                                  "<layer-name>[,<layer-name>...]");
     options.add_options(section)("descendants-registry-filename",
                                  "Name of the RBI file in each package that must contain the package's "
-                                 "`T::Descendants.register` calls (default: __descendants.rbi)",
+                                 "`T::Descendants.register` calls (default: any RBI file in the package)",
                                  cxxopts::value<string>(), "<filename>");
     options.add_options(section)("descendants-registry-ignore-tracking-in-tests",
                                  "Don't require descendants defined in test files to be registered with "

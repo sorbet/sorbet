@@ -220,7 +220,11 @@ bool File::isPackage(const GlobalState &gs) const {
 }
 
 bool File::hasDescendantsRegistryPath(const GlobalState &gs) const {
-    return FileOps::getFileName(path()) == gs.packageDB().descendantsRegistryFilename();
+    const auto registryFilename = gs.packageDB().descendantsRegistryFilename();
+    if (registryFilename.empty()) {
+        return isRBI();
+    }
+    return FileOps::getFileName(path()) == registryFilename;
 }
 
 bool File::isOpenInClient() const {

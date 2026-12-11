@@ -2,5 +2,5 @@ b/unregistered.rb:3: `B::Unregistered` is a descendant of tracked class or modul
      3 |class B::Unregistered < A::Parent
         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   Note:
-    add `B::Unregistered => "b/unregistered.rb"` to T::Descendants.register(A::Parent, ...) in `__descendants.rbi` in this package
+    add `B::Unregistered => "b/unregistered.rb"` to T::Descendants.register(A::Parent, ...) in an RBI file in this package
 Errors: 1

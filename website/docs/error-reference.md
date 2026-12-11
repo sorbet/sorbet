@@ -3166,7 +3166,7 @@ end
 
 A class or module marked with `track_descendants!` requires every class or module that directly inherits from it (or includes it) to be registered with `T::Descendants.register`. Like [sealed classes](sealed.md), this lets the codebase know the complete set of descendants of a class, but without requiring them all to be defined in the same file. Unlike `sealed!`, descendants may be defined in any package.
 
-Each package registers its descendants of a given class or module with a single `T::Descendants.register` call in the package's `__descendants.rbi` file. (The file name can be changed with `--descendants-registry-filename`.) The call takes the tracked ancestor and a hash literal mapping each descendant to the file where it is defined:
+Each package registers its descendants of a given class or module with a single `T::Descendants.register` call in an RBI file in the package. (A package's registrations may be split across several RBI files, but each ancestor can still only be registered once per package. With `--descendants-registry-filename`, registrations must instead be in the RBI file with that name.) The call takes the tracked ancestor and a hash literal mapping each descendant to the file where it is defined:
 
 ```ruby
 # -- a/parent.rb --
@@ -3202,7 +3202,7 @@ Descendants of a tracked class or module are themselves tracked, and must be reg
 
 A call to `T::Descendants.register` (see [5087](#5087)) is invalid. A valid registration:
 
-- appears in a file named `__descendants.rbi` (or the name given by `--descendants-registry-filename`),
+- appears in an RBI file (or, with `--descendants-registry-filename`, in a file with that name),
 - has exactly two positional arguments, with no keyword arguments or block,
 - has a constant literal for the first argument that resolves to a class or module (the tracked ancestor),
 - has a hash literal for the second argument, where:

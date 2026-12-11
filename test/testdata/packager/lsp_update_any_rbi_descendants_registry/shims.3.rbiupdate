@@ -1,0 +1,9 @@
+# typed: strict
+# assert-slow-path: true
+
+class Root::Parent
+  sig { void }
+  def bar; end
+end
+
+T::Descendants.register(Root::Parent, {}) # error: Descendants of `Root::Parent` have already been registered in this package

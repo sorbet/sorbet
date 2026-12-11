@@ -156,8 +156,8 @@ struct Options {
     int autogenVersion = 0;
     bool uniquelyDefinedBehavior = false;
     std::string sorbetPackagesHint = "";
-    std::string descendantsRegistryFilename =
-        std::string(core::packages::PackageDB::DEFAULT_DESCENDANTS_REGISTRY_FILENAME);
+    // If empty, `T::Descendants.register` calls may be in any RBI file.
+    std::string descendantsRegistryFilename;
     bool descendantsRegistryIgnoreTrackingInTests = false;
     std::vector<std::string> extraPackageFilesDirectorySlashPrefixes;
     std::vector<std::string> allowRelaxedPackagerChecksFor;

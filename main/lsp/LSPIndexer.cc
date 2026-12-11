@@ -1,5 +1,7 @@
 #include "main/lsp/LSPIndexer.h"
 #include "LSPFileUpdates.h"
+#include "absl/strings/match.h"
+#include "common/FileOps.h"
 #include "common/concurrency/ConcurrentQueue.h"
 #include "core/ErrorQueue.h"
 #include "core/FileHash.h"
@@ -19,6 +21,26 @@
 using namespace std;
 
 namespace sorbet::realmain::lsp {
+
+namespace {
+
+// Whether editing `oldFile` into `newFile` may change `T::Descendants.register` calls, which are only checked on the
+// slow path. Without `--descendants-registry-filename`, any RBI file may contain them, so only edits to RBI files that
+// mention them count.
+bool mayChangeDescendantsRegistrations(string_view registryFilename, const core::File &oldFile,
+                                       const core::File &newFile) {
+    if (oldFile.sourceHash() == newFile.sourceHash()) {
+        return false;
+    }
+    if (!registryFilename.empty()) {
+        return FileOps::getFileName(oldFile.path()) == registryFilename;
+    }
+    constexpr string_view registerCall = "T::Descendants.register";
+    return oldFile.isRBI() &&
+           (absl::StrContains(oldFile.source(), registerCall) || absl::StrContains(newFile.source(), registerCall));
+}
+
+} // namespace
 namespace {
 const core::File &getOldFile(core::FileRef fref, const core::GlobalState &gs,
                              const UnorderedMap<core::FileRef, shared_ptr<core::File>> &evictedFiles) {
@@ -126,7 +148,7 @@ LSPIndexer::computeTypecheckingPath(const vector<shared_ptr<core::File>> &change
                 timeit.setTag("path_chosen", "slow");
                 return result;
             }
-            if (oldFile.hasDescendantsRegistryPath(*gs) && oldFile.sourceHash() != f->sourceHash()) {
+            if (mayChangeDescendantsRegistrations(this->config->opts.descendantsRegistryFilename, oldFile, *f)) {
                 logger.debug("Taking slow path because {} is a descendants registry file", f->path());
                 prodCategoryCounterInc("lsp.slow_path_reason", "descendants_registry_file");
                 timeit.setTag("path_chosen", "slow");

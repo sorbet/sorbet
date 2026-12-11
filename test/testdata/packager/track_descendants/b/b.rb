@@ -70,4 +70,4 @@ module Root::B
   class Plain < Root::A::Untracked; end
 end
 
-T::Descendants.register(Root::A::Untracked, {Root::B::Plain => "test/testdata/packager/track_descendants/b/b.rb"}) # error: `register` can only be called in a file named `__descendants.rbi`
+T::Descendants.register(Root::A::Untracked, {Root::B::Plain => "test/testdata/packager/track_descendants/b/b.rb"}) # error: `register` can only be called in an RBI file

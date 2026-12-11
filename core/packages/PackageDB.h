@@ -32,9 +32,6 @@ class PackageDB final {
     friend class UnfreezePackages;
 
 public:
-    // The default for `--descendants-registry-filename`.
-    static constexpr std::string_view DEFAULT_DESCENDANTS_REGISTRY_FILENAME = "__descendants.rbi";
-
     // If `sym` is a `T::Enum` value, the enum class it belongs to. Otherwise, `noSymbol`.
     static core::SymbolRef getEnumClassForEnumValue(const core::GlobalState &gs, core::SymbolRef sym);
 
@@ -94,7 +91,8 @@ public:
         return this->packageAttributedErrors_;
     }
 
-    // The name of the file in each package that must contain its `T::Descendants.register` calls.
+    // The name of the file in each package that must contain its `T::Descendants.register` calls. If empty, they may
+    // be in any RBI file in the package.
     std::string_view descendantsRegistryFilename() const;
     // Whether descendants defined in test files are exempt from tracking (and `track_descendants!` is disallowed in
     // test files).
@@ -138,7 +136,7 @@ private:
     bool packageAttributedErrors_ = false;
     std::vector<std::string> extraPackageFilesDirectorySlashPrefixes_;
     std::string errorHint_;
-    std::string descendantsRegistryFilename_ = std::string(DEFAULT_DESCENDANTS_REGISTRY_FILENAME);
+    std::string descendantsRegistryFilename_;
     bool descendantsRegistryIgnoreTrackingInTests_ = false;
     std::vector<std::string> allowRelaxedPackagerChecksFor_;
     UnorderedSet<MangledName> packagesWithRelaxedChecks_;

@@ -3530,8 +3530,12 @@ class ResolveTypeMembersAndFieldsWalk {
         const auto loc = core::Loc(todo.file, send->loc);
         if (!todo.file.data(gs).hasDescendantsRegistryPath(gs)) {
             if (auto e = gs.beginError(loc, core::errors::Resolver::InvalidDescendantRegistration)) {
-                e.setHeader("`{}` can only be called in a file named `{}`", send->fun.show(gs),
-                            gs.packageDB().descendantsRegistryFilename());
+                const auto registryFilename = gs.packageDB().descendantsRegistryFilename();
+                if (registryFilename.empty()) {
+                    e.setHeader("`{}` can only be called in an RBI file", send->fun.show(gs));
+                } else {
+                    e.setHeader("`{}` can only be called in a file named `{}`", send->fun.show(gs), registryFilename);
+                }
             }
             return;
         }
@@ -4326,9 +4330,12 @@ public:
                     if (auto e = gs.beginError(subclassLoc, core::errors::Resolver::UntrackedDescendant)) {
                         e.setHeader("`{}` is a descendant of tracked class or module `{}` but isn't registered",
                                     subclass.show(gs), superclass.show(gs));
-                        e.addErrorNote("add `{} => \"{}\"` to T::Descendants.register({}, ...) in `{}` in this package",
+                        const auto registryFilename = gs.packageDB().descendantsRegistryFilename();
+                        const auto registryFile =
+                            registryFilename.empty() ? string("an RBI file") : fmt::format("`{}`", registryFilename);
+                        e.addErrorNote("add `{} => \"{}\"` to T::Descendants.register({}, ...) in {} in this package",
                                        subclass.show(gs), trackedDescendantPath(gs, subclassLoc.file().data(gs).path()),
-                                       superclass.show(gs), gs.packageDB().descendantsRegistryFilename());
+                                       superclass.show(gs), registryFile);
                     }
                 }
             }

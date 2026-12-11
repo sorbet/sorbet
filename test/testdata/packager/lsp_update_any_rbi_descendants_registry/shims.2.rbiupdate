@@ -1,0 +1,8 @@
+# typed: strict
+# assert-fast-path: shims.rbi
+
+# RBI files without descendant registrations are still fast-pathed.
+class Root::Parent
+  sig { void }
+  def bar; end
+end
