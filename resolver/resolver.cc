@@ -118,6 +118,17 @@ bool isGenericType(ast::ExpressionPtr &expr) {
     return send && send->fun == core::Names::squareBrackets() && ast::isa_tree<ast::ConstantLit>(send->recv);
 }
 
+// Whether some `sealed!` in `a` is in the same file as some `sealed!` in `b`.
+bool sealedInSameFile(const core::GlobalState &gs, core::ClassOrModuleRef a, core::ClassOrModuleRef b) {
+    if (!a.data(gs)->flags.isSealed || !b.data(gs)->flags.isSealed) {
+        return false;
+    }
+    auto bLocs = b.data(gs)->sealedLocs(gs);
+    return absl::c_any_of(a.data(gs)->sealedLocs(gs), [&](auto aLoc) {
+        return absl::c_any_of(bLocs, [&](auto bLoc) { return aLoc.file() == bLoc.file(); });
+    });
+}
+
 const UnorderedMap<core::NameRef, string> COMMON_TYPOS = {
     {core::Names::Constants::Int(), "Integer"s},
     {core::Names::Constants::Timestamp(), "Time"s},
@@ -1539,6 +1550,23 @@ private:
                     e.setHeader("Must not pass your self to `{}`", send->fun.show(gs));
                 }
                 continue;
+            }
+
+            // For `mixes_in_class_methods(CM)`, require that `CM` is sealed if the enclosing module is sealed.
+            if (idSymbol.data(gs)->flags.isSealed && !todo.file.data(gs).isRBI() &&
+                !sealedInSameFile(gs, ownerKlass, idSymbol)) {
+                if (auto e = gs.beginError(idLoc, core::errors::Resolver::SealedAncestor)) {
+                    e.setHeader("`{}` is sealed, so `{}` must be sealed in the same file to pass it to `{}`",
+                                idSymbol.show(gs), ownerKlass.show(gs), send->fun.show(gs));
+                    for (auto loc : idSymbol.data(gs)->sealedLocs(gs)) {
+                        e.addErrorLine(loc, "`{}` was marked sealed here", idSymbol.show(gs));
+                    }
+                    if (ownerKlass.data(gs)->flags.isSealed) {
+                        for (auto loc : ownerKlass.data(gs)->sealedLocs(gs)) {
+                            e.addErrorLine(loc, "`{}` was marked sealed here", ownerKlass.show(gs));
+                        }
+                    }
+                }
             }
 
             // Get the fake property holding the mixes

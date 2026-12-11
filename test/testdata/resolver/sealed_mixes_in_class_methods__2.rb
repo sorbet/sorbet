@@ -13,12 +13,12 @@ IncludesUnsealedInOtherFile.class_method
 module SealedPassesSealedFromOtherFile
   extend T::Helpers
   sealed!
-  mixes_in_class_methods(SealedWithSealedClassMethods::ClassMethods)
+  mixes_in_class_methods(SealedWithSealedClassMethods::ClassMethods)  # error: `SealedWithSealedClassMethods::ClassMethods` is sealed, so `SealedPassesSealedFromOtherFile` must be sealed in the same file to pass it to `mixes_in_class_methods`
 end
 
 module UnsealedPassesSealedFromOtherFile
   extend T::Helpers
-  mixes_in_class_methods(SealedWithSealedClassMethods::ClassMethods)
+  mixes_in_class_methods(SealedWithSealedClassMethods::ClassMethods)  # error: `SealedWithSealedClassMethods::ClassMethods` is sealed, so `UnsealedPassesSealedFromOtherFile` must be sealed in the same file to pass it to `mixes_in_class_methods`
 end
 
 class IncludesUnsealed

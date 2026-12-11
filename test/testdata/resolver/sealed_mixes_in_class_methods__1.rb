@@ -45,7 +45,7 @@ module UnsealedWithSealedClassMethods
     def class_method; end
   end
 
-  mixes_in_class_methods(ClassMethods)
+  mixes_in_class_methods(ClassMethods)  # error: `UnsealedWithSealedClassMethods::ClassMethods` is sealed, so `UnsealedWithSealedClassMethods` must be sealed in the same file to pass it to `mixes_in_class_methods`
 end
 
 class IncludesUnsealedInSealedFile
