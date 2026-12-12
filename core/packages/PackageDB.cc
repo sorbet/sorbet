@@ -95,6 +95,15 @@ void PackageDB::setPackageNameForFile(FileRef file, MangledName mangledName) {
     this->packageForFile_[file.id()] = mangledName;
 }
 
+Stratum PackageDB::getStratumForFile(FileRef file) const {
+    auto pkgName = this->getPackageNameForFile(file);
+    if (!pkgName.exists()) {
+        return Stratum(0);
+    }
+
+    return this->getPackageInfo(pkgName).stratum;
+}
+
 MangledName PackageDB::findPackageByPath(const core::GlobalState &gs, core::FileRef file) const {
     ENFORCE(enabled_);
 
