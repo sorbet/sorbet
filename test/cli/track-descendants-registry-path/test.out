@@ -1,0 +1,38 @@
+--- registry path
+lib/other_registry.rbi:4: `register` can only be called in `lib/registry.rbi` https://srb.help/5088
+     4 |T::Descendants.register(Parent, {OtherChild => "lib/other_child.rb"})
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+lib/other_child.rb:3: `OtherChild` is a descendant of tracked class or module `Parent` but isn't registered https://srb.help/5087
+     3 |class OtherChild < Parent
+        ^^^^^^^^^^^^^^^^^^^^^^^^^
+  Note:
+    add `OtherChild => "lib/other_child.rb"` to T::Descendants.register(Parent, ...) in `lib/registry.rbi`
+Errors: 2
+--- registry file name doesn't match the path
+lib/other_registry.rbi:4: `register` can only be called in `registry.rbi` https://srb.help/5088
+     4 |T::Descendants.register(Parent, {OtherChild => "lib/other_child.rb"})
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+lib/registry.rbi:3: `register` can only be called in `registry.rbi` https://srb.help/5088
+     3 |T::Descendants.register(Parent, {Child => "lib/child.rb"})
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+lib/other_child.rb:3: `OtherChild` is a descendant of tracked class or module `Parent` but isn't registered https://srb.help/5087
+     3 |class OtherChild < Parent
+        ^^^^^^^^^^^^^^^^^^^^^^^^^
+  Note:
+    add `OtherChild => "lib/other_child.rb"` to T::Descendants.register(Parent, ...) in `registry.rbi`
+
+lib/child.rb:3: `Child` is a descendant of tracked class or module `Parent` but isn't registered https://srb.help/5087
+     3 |class Child < Parent
+        ^^^^^^^^^^^^^^^^^^^^
+  Note:
+    add `Child => "lib/child.rb"` to T::Descendants.register(Parent, ...) in `registry.rbi`
+Errors: 4
+--- leading ./
+--descendants-registry-filename must be a path ending in `.rbi`, without a leading `./`
+--- not an RBI file
+--descendants-registry-filename must be a path ending in `.rbi`, without a leading `./`
+--- --descendants-registry-ignore-tracking-in-tests without --sorbet-packages
+--descendants-registry-ignore-tracking-in-tests can only be specified in --sorbet-packages mode

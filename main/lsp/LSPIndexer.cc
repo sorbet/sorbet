@@ -1,5 +1,6 @@
 #include "main/lsp/LSPIndexer.h"
 #include "LSPFileUpdates.h"
+#include "absl/algorithm/container.h"
 #include "common/concurrency/ConcurrentQueue.h"
 #include "core/ErrorQueue.h"
 #include "core/FileHash.h"
@@ -19,6 +20,33 @@
 using namespace std;
 
 namespace sorbet::realmain::lsp {
+
+namespace {
+
+// Whether `usages` mentions the `Descendants` constant, as a `T::Descendants.register` call does.
+bool usesDescendants(const core::GlobalState &gs, const core::UsageHash &usages) {
+    return absl::c_binary_search(usages.nameHashes,
+                                 core::WithoutUniqueNameHash(gs, core::Names::Constants::Descendants()));
+}
+
+// Whether editing `oldFile` into `newFile` may change `T::Descendants.register` calls, which are only checked on the
+// slow path: the file may contain registrations (see `File::hasDescendantsRegistryPath`), its usages changed, and its
+// old or new usages include `T::Descendants`.
+bool mayChangeDescendantsRegistrations(const core::GlobalState &gs, bool packagesEnabled, const core::File &oldFile,
+                                       const core::File &newFile) {
+    if (!oldFile.hasDescendantsRegistryPath(gs, packagesEnabled)) {
+        return false;
+    }
+
+    const auto &oldUsages = oldFile.getFileHash()->usages;
+    const auto &newUsages = newFile.getFileHash()->usages;
+    if (oldUsages.nameHashes == newUsages.nameHashes) {
+        return false;
+    }
+    return usesDescendants(gs, oldUsages) || usesDescendants(gs, newUsages);
+}
+
+} // namespace
 namespace {
 const core::File &getOldFile(core::FileRef fref, const core::GlobalState &gs,
                              const UnorderedMap<core::FileRef, shared_ptr<core::File>> &evictedFiles) {
@@ -134,6 +162,14 @@ LSPIndexer::computeTypecheckingPath(const vector<shared_ptr<core::File>> &change
         if (newHash.localSymbolTableHashes.isInvalidParse()) {
             logger.debug("Taking slow path because {} has a syntax error", f->path());
             prodCategoryCounterInc("lsp.slow_path_reason", "syntax_error");
+            timeit.setTag("path_chosen", "slow");
+            return result;
+        }
+
+        if (mayChangeDescendantsRegistrations(*gs, this->config->opts.cacheSensitiveOptions.sorbetPackages, oldFile,
+                                              *f)) {
+            logger.debug("Taking slow path because {} changed descendants registrations", f->path());
+            prodCategoryCounterInc("lsp.slow_path_reason", "descendants_registry_file");
             timeit.setTag("path_chosen", "slow");
             return result;
         }
@@ -283,6 +319,7 @@ void LSPIndexer::transferInitializeState(InitializedTask &task) {
                       this->config->opts.extraPackageFilesDirectorySlashPrefixes,
                       this->config->opts.allowRelaxedPackagerChecksFor, this->config->opts.updateVisibilityFor,
                       this->config->opts.packagerLayers, this->config->opts.sorbetPackagesHint,
+                      this->config->opts.descendantsRegistryIgnoreTrackingInTests,
                       core::packages::GenPackagesMode::Disabled, enableGenPackagesAllowRelaxingTestVisibility));
 
     task.setGlobalState(std::move(typecheckerGS));

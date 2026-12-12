@@ -55,6 +55,11 @@ public:
 
     bool hasPackageRbPath() const;
     bool isPackage(const GlobalState &gs) const;
+    // Whether the file may contain `T::Descendants.register` calls. If `--descendants-registry-filename` was passed,
+    // that's a file with that name (with `packagesEnabled`) or at that path (without it), and otherwise any RBI file.
+    //
+    // `packagesEnabled` is passed explicitly because the packager options may not have been set on `gs` yet.
+    bool hasDescendantsRegistryPath(const GlobalState &gs, bool packagesEnabled) const;
 
     // Whether the file is open in the LSP client. (Always false if not running under LSP.)
     bool isOpenInClient() const;

@@ -224,6 +224,7 @@ PackageDB PackageDB::deepCopy() const {
     result.updateVisibilityFor_ = this->updateVisibilityFor_;
     result.packagesToUpdateVisibilityFor_ = this->packagesToUpdateVisibilityFor_;
     result.errorHint_ = this->errorHint_;
+    result.descendantsRegistryIgnoreTrackingInTests_ = this->descendantsRegistryIgnoreTrackingInTests_;
 
     return result;
 }

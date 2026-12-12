@@ -1,0 +1,6 @@
+# typed: true
+# assert-fast-path: a_reopen.rb,__descendants.rbi
+
+class Root::Child
+  def register(x); end
+end
