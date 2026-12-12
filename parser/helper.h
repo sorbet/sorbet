@@ -389,16 +389,6 @@ public:
     }
 
     /**
-     * Is `send` a method definition modifier (private, protected, public, etc.)?
-     */
-    static bool isMethodDefModifierSend(const parser::Send *send) {
-        return send->receiver == nullptr && send->args.size() == 1 &&
-               (parser::isa_node<parser::DefMethod>(send->args[0].get()) ||
-                parser::isa_node<parser::DefS>(send->args[0].get())) &&
-               send->method.isMethodDefModifierName();
-    }
-
-    /**
      * Is `send` an attribute accessor (attr_reader, attr_writer, attr_accessor)?
      */
     static bool isAttrAccessorSend(const parser::Send *send) {
