@@ -3024,12 +3024,16 @@ class ResolveTypeMembersAndFieldsWalk {
             fatalLogger->error("source=\"{}\"", absl::CEscape(file.source()));
         }
 
+        // Class-level instance variables are declared on the singleton class, which has no type members of its own.
+        // Resolve type members against the attached class instead; otherwise a raw LambdaParam (e.g. from
+        // `T.nilable(Elem)`) would survive into the subtyping check below and crash it.
+        auto typeMemberScope = scope.data(ctx)->isSingletonClass(ctx) ? scope.data(ctx)->attachedClass(ctx) : scope;
         auto priorFieldResultTypeSeenFromScope =
-            core::Types::resultTypeAsSeenFromSelf(ctx, priorFieldResultType, scope);
+            core::Types::resultTypeAsSeenFromSelf(ctx, priorFieldResultType, typeMemberScope);
         if (castTypeSeenFromScope == nullptr) {
             // We might not have computed this yet, and to avoid eagerly computing it if we were
             // going to not need it due to an early exit, we make sure it's computed here.
-            castTypeSeenFromScope = core::Types::resultTypeAsSeenFromSelf(ctx, castType, scope);
+            castTypeSeenFromScope = core::Types::resultTypeAsSeenFromSelf(ctx, castType, typeMemberScope);
         }
         if (core::Types::equiv(ctx, priorFieldResultTypeSeenFromScope, castTypeSeenFromScope)) {
             // We already have a symbol for this field, and it matches what we already saw, so we can short circuit.
