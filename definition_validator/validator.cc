@@ -51,9 +51,9 @@ Signature decomposeSignature(const core::GlobalState &gs, core::MethodRef method
 //
 // It makes certain assumptions that it is running for the sake of computing overrides that are not
 // going to be true in other situations.
-bool checkSubtype(const core::Context ctx, core::TypeConstraint &constr, const vector<core::TypePtr> &subSelfTypeArgs,
-                  const core::TypePtr &sub, core::MethodRef subMethod, const core::TypePtr &super,
-                  core::MethodRef superMethod, core::Polarity polarity,
+bool checkSubtype(const core::Context ctx, const core::TypeConstraint &constr,
+                  const vector<core::TypePtr> &subSelfTypeArgs, const core::TypePtr &sub, core::MethodRef subMethod,
+                  const core::TypePtr &super, core::MethodRef superMethod, core::Polarity polarity,
                   core::ErrorSection::Collector &errorDetailsCollector) {
     if (sub == nullptr || super == nullptr) {
         // nullptr is just "unannotated" which is T.untyped
@@ -219,8 +219,8 @@ optional<core::AutocorrectSuggestion> constructAllowIncompatibleAutocorrect(cons
 
 // This walks two positional argument lists to ensure that they're compatibly typed (i.e. that every argument in the
 // implementing method is either the same or a supertype of the abstract or overridable definition)
-void matchPositional(const core::Context ctx, core::TypeConstraint &constr, const vector<core::TypePtr> &selfTypeArgs,
-                     const ast::ExpressionPtr &tree,
+void matchPositional(const core::Context ctx, const core::TypeConstraint &constr,
+                     const vector<core::TypePtr> &selfTypeArgs, const ast::ExpressionPtr &tree,
                      absl::InlinedVector<reference_wrapper<const core::ParamInfo>, 4> &superArgs,
                      core::MethodRef superMethod,
                      absl::InlinedVector<reference_wrapper<const core::ParamInfo>, 4> &methodArgs,
