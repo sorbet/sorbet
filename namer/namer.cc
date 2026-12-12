@@ -1266,10 +1266,14 @@ private:
         auto name = symbol.data(ctx)->name;
 
         // Methods defined at the top level default to private (on Object)
-        // Also, the `initialize` method defaults to private
+        // Also, `initialize` and the other methods the Ruby VM makes private by default (`initialize_copy`,
+        // `initialize_dup`, `initialize_clone`, `respond_to_missing?`) default to private
         auto implicitlyPrivate =
             (ctx.owner.enclosingClass(ctx) == core::Symbols::root()) ||
-            (!symbol.data(ctx)->owner.data(ctx)->attachedClass(ctx).exists() && name == core::Names::initialize());
+            (!symbol.data(ctx)->owner.data(ctx)->attachedClass(ctx).exists() &&
+             (name == core::Names::initialize() || name == core::Names::initialize_copy() ||
+              name == core::Names::initialize_dup() || name == core::Names::initialize_clone() ||
+              name == core::Names::respond_to_missing_p()));
         if (implicitlyPrivate) {
             symbol.data(ctx)->flags.isPrivate = true;
         } else {
