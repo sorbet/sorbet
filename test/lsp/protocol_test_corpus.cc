@@ -1741,8 +1741,7 @@ TEST_CASE_FIXTURE(ProtocolTest, "PackageDirectedSlowPathDropsLocsFromRestartedSt
     CHECK_EQ(params->typecheckingPath, TypecheckingPath::Slow);
     CHECK_EQ(params->startingStratum, 1);
 
-    // The loc that `foo/a.rb` used to add survives the copy.
-    CHECK_EQ(definitionPaths(), vector<string>{getUri("a.rb"), getUri("foo/a.rb")});
+    CHECK_EQ(definitionPaths(), vector<string>{getUri("a.rb")});
 }
 
 // Source-stratum lookup must also work with the monolithic traversal, including newly added test package sources.
