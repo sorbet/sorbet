@@ -31,6 +31,8 @@ void TypeErrorDiagnostics::maybeAutocorrect(const GlobalState &gs, ErrorBuilder 
         auto withoutNil = Types::dropNil(gs, actualType);
         if (!withoutNil.isBottom() &&
             Types::isSubTypeUnderConstraint(gs, *constr, withoutNil, expectedType, UntypedMode::AlwaysCompatible,
+                                            ErrorSection::Collector::NO_OP) &&
+            Types::isSubTypeUnderConstraint(gs, *constr, Types::nilClass(), actualType, UntypedMode::AlwaysCompatible,
                                             ErrorSection::Collector::NO_OP)) {
             e.replaceWith("Wrap in `T.must`", loc, "T.must({})", loc.source(gs).value());
         } else if (isa_type<MetaType>(actualType) && !isa_type<MetaType>(expectedType) &&
