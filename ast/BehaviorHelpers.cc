@@ -1,10 +1,11 @@
+#include "ast/BehaviorHelpers.h"
 #include "ast/Helpers.h"
 
 using namespace std;
 
 namespace sorbet::ast {
 
-bool definesBehavior(const ExpressionPtr &expr) {
+bool BehaviorHelpers::statementDefinesBehavior(const ExpressionPtr &expr) {
     if (BehaviorHelpers::checkEmptyDeep(expr)) {
         return false;
     }
@@ -38,8 +39,8 @@ bool definesBehavior(const ExpressionPtr &expr) {
         },
 
         [&](const ast::InsSeq &seq) {
-            result = absl::c_any_of(seq.stats, [](auto &child) { return definesBehavior(child); }) ||
-                     definesBehavior(seq.expr);
+            result = absl::c_any_of(seq.stats, [](auto &child) { return statementDefinesBehavior(child); }) ||
+                     statementDefinesBehavior(seq.expr);
         },
 
         // Ignore code synthesized by Rewriter pass.
@@ -49,28 +50,6 @@ bool definesBehavior(const ExpressionPtr &expr) {
 
         [&](const ExpressionPtr &klass) { result = true; });
     return result;
-}
-
-bool BehaviorHelpers::checkClassDefinesBehavior(const ExpressionPtr &expr) {
-    auto klass = ast::cast_tree<ast::ClassDef>(expr);
-    ENFORCE(klass);
-    return BehaviorHelpers::checkClassDefinesBehavior(*klass);
-}
-
-bool BehaviorHelpers::checkClassDefinesBehavior(const ast::ClassDef &klass) {
-    for (auto &ancst : klass.ancestors) {
-        auto cnst = ast::cast_tree<ast::ConstantLit>(ancst);
-        if (cnst && cnst->original() != nullptr) {
-            return true;
-        }
-    }
-    for (auto &ancst : klass.singletonAncestors) {
-        auto cnst = ast::cast_tree<ast::ConstantLit>(ancst);
-        if (cnst && cnst->original() != nullptr) {
-            return true;
-        }
-    }
-    return absl::c_any_of(klass.rhs, [](auto &tree) { return definesBehavior(tree); });
 }
 
 bool BehaviorHelpers::checkEmptyDeep(const ExpressionPtr &expr) {

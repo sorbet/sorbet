@@ -69,7 +69,7 @@ bool compareTrees(const core::GlobalState &gs, const void *avoid, const Tag tag,
             if (a->symbol != b->symbol) {
                 return false;
             }
-            if (a->kind != b->kind) {
+            if (a->flags != b->flags) {
                 return false;
             }
             if (!Comparator::compareLocations(a->loc, b->loc)) {

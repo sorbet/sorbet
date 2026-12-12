@@ -1,6 +1,7 @@
 #include "Desugar.h"
 #include "parser/prism/Helpers.h"
 
+#include "ast/BehaviorHelpers.h"
 #include "ast/Helpers.h"
 #include "ast/Trees.h"
 #include "ast/desugar/DuplicateHashKeyCheck.h"
@@ -285,8 +286,9 @@ private:
 
     std::pair<ast::ExpressionPtr, ast::ExpressionPtr> desugarMlhsParam(core::LocOffsets loc, pm_multi_target_node *lhs);
 
-    // Desugar a class, singleton class or module body.
-    ast::ClassDef::RHS_store desugarClassOrModule(pm_node *prismBodyNode);
+    // Desugar a class, singleton class or module body. Also returns whether it defines behavior
+    // (`ast::ClassDef::Flags::definesBehavior`), checking each statement as it's desugared.
+    std::pair<ast::ClassDef::RHS_store, bool> desugarClassOrModule(pm_node *prismBodyNode);
 
     // Handle invalid or missing constant paths in class/module declarations.
     ast::ExpressionPtr desugarClassOrModuleName(pm_node_t *constantPath, pm_location_t keywordLoc);
@@ -2239,10 +2241,10 @@ ast::ExpressionPtr Desugarer::desugar(pm_node_t *node) {
                 ancestors.emplace_back(MK::Constant(location, core::Symbols::todo()));
             }
 
-            auto body = this->enterClassContext(enclosingBlockParamLoc, enclosingBlockParamName)
-                            .desugarClassOrModule(classNode->body);
+            auto [body, definesBehavior] = this->enterClassContext(enclosingBlockParamLoc, enclosingBlockParamName)
+                                               .desugarClassOrModule(classNode->body);
 
-            return MK::Class(location, declLoc, move(name), move(ancestors), move(body));
+            return MK::Class(location, declLoc, move(name), move(ancestors), move(body), definesBehavior);
         }
         case PM_CLASS_VARIABLE_AND_WRITE_NODE: { // And-assignment to a class variable, e.g. `@@a &&= 1`
             return desugarVariableOpAssign<pm_class_variable_and_write_node, OpAssignKind::And,
@@ -3048,10 +3050,10 @@ ast::ExpressionPtr Desugarer::desugar(pm_node_t *node) {
             auto name = desugarClassOrModuleName(moduleNode->constant_path, moduleNode->module_keyword_loc);
             auto declLoc = translateLoc(moduleNode->module_keyword_loc).join(name.loc());
 
-            auto body = this->enterModuleContext(enclosingBlockParamLoc, enclosingBlockParamName)
-                            .desugarClassOrModule(moduleNode->body);
+            auto [body, definesBehavior] = this->enterModuleContext(enclosingBlockParamLoc, enclosingBlockParamName)
+                                               .desugarClassOrModule(moduleNode->body);
 
-            return MK::Module(location, declLoc, move(name), move(body));
+            return MK::Module(location, declLoc, move(name), move(body), definesBehavior);
         }
         case PM_MULTI_TARGET_NODE: { // A multi-target like the `(x2, y2)` in `p1, (x2, y2) = a`
             auto multiTargetNode = down_cast_nonnull<pm_multi_target_node>(node);
@@ -3202,8 +3204,10 @@ ast::ExpressionPtr Desugarer::desugar(pm_node_t *node) {
             auto declLoc = classDefLoc;
             auto name = MK::EmptyTree();
 
+            // Nothing reads whether `<root>` defines behavior: top-level code belongs to no class.
+            auto flags = ast::ClassDef::Flags(ast::ClassDef::Kind::Class, /* definesBehavior */ false);
             return ast::make_expression<ast::ClassDef>(classDefLoc, declLoc, core::Symbols::root(), move(name),
-                                                       move(ancestors), move(classBody), ast::ClassDef::Kind::Class);
+                                                       move(ancestors), move(classBody), flags);
         }
         case PM_POST_EXECUTION_NODE: { // The END keyword and body, like `END { ... }`
             return make_unsupported_node(location, "Postexe");
@@ -3332,14 +3336,15 @@ ast::ExpressionPtr Desugarer::desugar(pm_node_t *node) {
                 return MK::EmptyTree();
             }
 
-            auto body = this->enterClassContext(enclosingBlockParamLoc, enclosingBlockParamName)
-                            .desugarClassOrModule(classNode->body);
+            auto [body, definesBehavior] = this->enterClassContext(enclosingBlockParamLoc, enclosingBlockParamName)
+                                               .desugarClassOrModule(classNode->body);
 
             // Singleton classes are modelled as a class with a special name `<singleton>`
             auto singletonClassName = ast::make_expression<ast::UnresolvedIdent>(
                 receiverLoc, ast::UnresolvedIdent::Kind::Class, core::Names::singleton());
 
-            return MK::Class(location, declLoc, move(singletonClassName), ast::ClassDef::ANCESTORS_store{}, move(body));
+            return MK::Class(location, declLoc, move(singletonClassName), ast::ClassDef::ANCESTORS_store{}, move(body),
+                             definesBehavior);
         }
         case PM_SOURCE_ENCODING_NODE: { // The `__ENCODING__` keyword
             return MK::Send0(location, MK::Magic(location), core::Names::getEncoding(), location.copyWithZeroLength());
@@ -5451,17 +5456,17 @@ ast::ExpressionPtr Desugarer::desugarClassOrModuleName(pm_node_t *constantPath, 
 
 // Desugar a class, singleton class or module body.
 // The body can be a Begin node comprising multiple statements, or a single statement.
-ast::ClassDef::RHS_store Desugarer::desugarClassOrModule(pm_node *prismBodyNode) {
+std::pair<ast::ClassDef::RHS_store, bool> Desugarer::desugarClassOrModule(pm_node *prismBodyNode) {
+    ast::ClassDef::RHS_store result;
     if (prismBodyNode == nullptr) { // Empty body
-        ast::ClassDef::RHS_store result;
         result.emplace_back(MK::EmptyTree());
-        return result;
+        return {move(result), false};
     }
 
     if (auto *beginNode = down_cast<pm_begin_node>(prismBodyNode)) {
-        ast::ClassDef::RHS_store result;
-        result.emplace_back(desugarBegin(beginNode));
-        return result;
+        auto &desugared = result.emplace_back(desugarBegin(beginNode));
+        auto definesBehavior = ast::BehaviorHelpers::statementDefinesBehavior(desugared);
+        return {move(result), definesBehavior};
     }
 
     ENFORCE(isa_node<pm_statements_node>(prismBodyNode));
@@ -5472,18 +5477,20 @@ ast::ClassDef::RHS_store Desugarer::desugarClassOrModule(pm_node *prismBodyNode)
         auto insSeqExpr = ast::cast_tree<ast::InsSeq>(body);
         ENFORCE(insSeqExpr != nullptr, "The cached expr on every multi-statement Begin should be an InsSeq.")
 
-        ast::ClassDef::RHS_store result;
+        auto definesBehavior = false;
         result.reserve(insSeqExpr->stats.size());
         for (auto &statement : insSeqExpr->stats) {
-            result.emplace_back(move(statement));
+            auto &moved = result.emplace_back(move(statement));
+            definesBehavior = definesBehavior || ast::BehaviorHelpers::statementDefinesBehavior(moved);
         }
         // Move the the final expression too, which is separated out in the `ast::InsSeq`.
-        result.emplace_back(move(insSeqExpr->expr));
-        return result;
+        auto &moved = result.emplace_back(move(insSeqExpr->expr));
+        definesBehavior = definesBehavior || ast::BehaviorHelpers::statementDefinesBehavior(moved);
+        return {move(result), definesBehavior};
     } else { // Handle single-statement body
-        ast::ClassDef::RHS_store result;
-        result.emplace_back(move(body));
-        return result;
+        auto &moved = result.emplace_back(move(body));
+        auto definesBehavior = ast::BehaviorHelpers::statementDefinesBehavior(moved);
+        return {move(result), definesBehavior};
     }
 }
 

@@ -133,7 +133,9 @@ vector<ast::ExpressionPtr> Data::run(core::MutableContext ctx, ast::Assign *asgn
                                                        core::Names::Constants::Data()));
 
     vector<ast::ExpressionPtr> stats;
-    stats.emplace_back(ast::MK::Class(loc, loc, std::move(asgn->lhs), std::move(ancestors), std::move(body)));
+    // Definitions that rewriters build never define behavior, even around code the user wrote.
+    stats.emplace_back(ast::MK::Class(loc, loc, std::move(asgn->lhs), std::move(ancestors), std::move(body),
+                                      /* definesBehavior */ false));
     return stats;
 }
 

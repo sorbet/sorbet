@@ -1426,7 +1426,7 @@ void SerializerImpl::pickle(Pickler &p, const File &f, const ast::ExpressionPtr 
             auto &c = ast::cast_tree_nonnull<ast::ClassDef>(what);
             pickle(p, c.loc);
             pickle(p, c.declLoc);
-            p.putU1(static_cast<uint16_t>(c.kind));
+            p.putU1(std::bit_cast<uint8_t>(c.flags));
             p.putU4(c.symbol.id());
             p.putU4(c.ancestors.size());
             p.putU4(c.singletonAncestors.size());
@@ -1716,7 +1716,7 @@ ast::ExpressionPtr SerializerImpl::unpickleExpr(serialize::UnPickler &p, const G
         case ast::Tag::ClassDef: {
             auto loc = unpickleLocOffsets(p);
             auto declLoc = unpickleLocOffsets(p);
-            auto kind = p.getU1();
+            auto flags = std::bit_cast<ast::ClassDef::Flags>(p.getU1());
             auto symbol = ClassOrModuleRef::fromRaw(p.getU4());
             auto ancestorsSize = p.getU4();
             auto singletonAncestorsSize = p.getU4();
@@ -1734,12 +1734,11 @@ ast::ExpressionPtr SerializerImpl::unpickleExpr(serialize::UnPickler &p, const G
             for (auto &r : rhs) {
                 r = unpickleExpr(p, gs);
             }
-            auto ret = ast::MK::ClassOrModule(loc, declLoc, std::move(name), std::move(ancestors), std::move(rhs),
-                                              (ast::ClassDef::Kind)kind);
+            auto ret = ast::make_expression<ast::ClassDef>(loc, declLoc, symbol, std::move(name), std::move(ancestors),
+                                                           std::move(rhs), flags);
             {
                 auto &klass = ast::cast_tree_nonnull<ast::ClassDef>(ret);
                 klass.singletonAncestors = std::move(singletonAncestors);
-                klass.symbol = symbol;
             }
             return ret;
         }

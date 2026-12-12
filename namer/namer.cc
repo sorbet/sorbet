@@ -239,7 +239,7 @@ public:
         auto &klass = ast::cast_tree_nonnull<ast::ClassDef>(tree);
 
         core::FoundClass found;
-        found.classKind = ast::ClassDef::kindToFoundClassKind(klass.kind);
+        found.classKind = ast::ClassDef::kindToFoundClassKind(klass.flags.kind);
         found.loc = klass.loc;
         found.declLoc = klass.declLoc;
         found.withinExplicitRootScope = currentOwnerWithinExplicitRootScope() || isExplicitlyRootScoped(klass.name);
@@ -306,7 +306,7 @@ public:
 
         auto &foundClass = klassName.klass(*foundDefs);
         if (foundClass.name != core::Names::Constants::Root() && !ctx.file.data(ctx).isRBI() &&
-            ast::BehaviorHelpers::checkClassDefinesBehavior(klass)) {
+            klass.flags.definesBehavior) {
             // TODO(dmitry) This won't find errors in fast-incremental mode.
             foundClass.definesBehavior = true;
         }

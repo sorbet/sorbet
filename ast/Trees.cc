@@ -186,11 +186,11 @@ bool isa_reference(const ExpressionPtr &what) {
  */
 
 ClassDef::ClassDef(core::LocOffsets loc, core::LocOffsets declLoc, core::ClassOrModuleRef symbol, ExpressionPtr name,
-                   ANCESTORS_store ancestors, RHS_store rhs, ClassDef::Kind kind)
-    : loc(loc), declLoc(declLoc), symbol(symbol), kind(kind), rhs(std::move(rhs)), name(std::move(name)),
+                   ANCESTORS_store ancestors, RHS_store rhs, Flags flags)
+    : loc(loc), declLoc(declLoc), symbol(symbol), flags(flags), rhs(std::move(rhs)), name(std::move(name)),
       ancestors(std::move(ancestors)) {
     categoryCounterInc("trees", "classdef");
-    histogramInc("trees.classdef.kind", (int)kind);
+    histogramInc("trees.classdef.kind", (int)flags.kind);
     histogramInc("trees.classdef.ancestors", this->ancestors.size());
     histogramInc("trees.classdef.rhs", this->rhs.size());
     _sanityCheck();
@@ -511,7 +511,7 @@ core::FoundClass::Kind ClassDef::kindToFoundClassKind(Kind kind) {
 
 string ClassDef::toStringWithTabs(const core::GlobalState &gs, int tabs) const {
     fmt::memory_buffer buf;
-    if (kind == ClassDef::Kind::Module) {
+    if (flags.kind == ClassDef::Kind::Module) {
         fmt::format_to(std::back_inserter(buf), "module ");
     } else {
         fmt::format_to(std::back_inserter(buf), "class ");
@@ -539,7 +539,7 @@ string ClassDef::showRaw(const core::GlobalState &gs, int tabs) const {
     fmt::memory_buffer buf;
     fmt::format_to(std::back_inserter(buf), "{}{{\n", nodeName());
     printTabs(buf, tabs + 1);
-    fmt::format_to(std::back_inserter(buf), "kind = {}\n", kind == ClassDef::Kind::Module ? "module" : "class");
+    fmt::format_to(std::back_inserter(buf), "kind = {}\n", flags.kind == ClassDef::Kind::Module ? "module" : "class");
     printTabs(buf, tabs + 1);
     fmt::format_to(std::back_inserter(buf), "name = {}\n", name.showRaw(gs, tabs + 1));
     printTabs(buf, tabs + 1);
@@ -1596,7 +1596,7 @@ string ClassDef::showRawWithLocs(const core::GlobalState &gs, core::FileRef file
     printTabs(buf, tabs + 1);
     fmt::format_to(std::back_inserter(buf), "loc = {}\n", core::Loc(file, this->loc).fileShortPosToString(gs));
     printTabs(buf, tabs + 1);
-    fmt::format_to(std::back_inserter(buf), "kind = {}\n", kind == ClassDef::Kind::Module ? "module" : "class");
+    fmt::format_to(std::back_inserter(buf), "kind = {}\n", flags.kind == ClassDef::Kind::Module ? "module" : "class");
     printTabs(buf, tabs + 1);
     fmt::format_to(std::back_inserter(buf), "name = {}\n", name.showRawWithLocs(gs, file, tabs + 1));
     printTabs(buf, tabs + 1);

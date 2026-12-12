@@ -59,7 +59,7 @@ void handleFieldDefinition(core::MutableContext ctx, ast::ExpressionPtr &stat, v
 }
 
 void Flatfiles::run(core::MutableContext ctx, ast::ClassDef *klass) {
-    if (klass->kind != ast::ClassDef::Kind::Class || klass->ancestors.empty()) {
+    if (klass->flags.kind != ast::ClassDef::Kind::Class || klass->ancestors.empty()) {
         return;
     }
 

@@ -40,7 +40,7 @@ ExpressionPtr deepCopy(const void *avoid, const Tag tag, const void *tree, bool 
             auto *exp = reinterpret_cast<const ClassDef *>(tree);
             return make_expression<ClassDef>(exp->loc, exp->declLoc, exp->symbol, deepCopy(avoid, exp->name),
                                              deepCopyVec(avoid, exp->ancestors), deepCopyVec(avoid, exp->rhs),
-                                             exp->kind);
+                                             exp->flags);
         }
 
         case Tag::MethodDef: {

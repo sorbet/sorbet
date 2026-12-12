@@ -2022,8 +2022,8 @@ public:
 
         bool isInclude = true;
         for (auto &ancst : original.ancestors) {
-            bool isSuperclass = (original.kind == ast::ClassDef::Kind::Class && &ancst == &original.ancestors.front() &&
-                                 !klass.data(ctx)->isSingletonClass(ctx));
+            bool isSuperclass = (original.flags.kind == ast::ClassDef::Kind::Class &&
+                                 &ancst == &original.ancestors.front() && !klass.data(ctx)->isSingletonClass(ctx));
             transformAncestor(isSuperclass ? ctx : ctx.withOwner(klass), klass, ancst, isInclude, isSuperclass);
         }
 

@@ -168,8 +168,9 @@ vector<ast::ExpressionPtr> Struct::run(core::MutableContext ctx, ast::Assign *as
         ancestors.emplace_back(ast::MK::UnresolvedConstant(loc, ast::MK::Constant(loc, core::Symbols::root()),
                                                            core::Names::Constants::Struct()));
 
-        stats.emplace_back(
-            ast::MK::Class(loc, loc, structUniqueName.deepCopy(), std::move(ancestors), std::move(body)));
+        // Definitions that rewriters build never define behavior, even around code the user wrote.
+        stats.emplace_back(ast::MK::Class(loc, loc, structUniqueName.deepCopy(), std::move(ancestors), std::move(body),
+                                          /* definesBehavior */ false));
     }
 
     // class Foo < Foo$1
@@ -196,7 +197,9 @@ vector<ast::ExpressionPtr> Struct::run(core::MutableContext ctx, ast::Assign *as
             // NOTE: the code in this block _STEALS_ trees. No _return empty_'s should go after it
         }
 
-        stats.emplace_back(ast::MK::Class(loc, loc, move(asgn->lhs), std::move(ancestors), std::move(body)));
+        // Definitions that rewriters build never define behavior, even around code the user wrote.
+        stats.emplace_back(ast::MK::Class(loc, loc, move(asgn->lhs), std::move(ancestors), std::move(body),
+                                          /* definesBehavior */ false));
     }
 
     return stats;

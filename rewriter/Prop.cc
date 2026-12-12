@@ -613,7 +613,7 @@ void Prop::run(core::MutableContext ctx, ast::ClassDef *klass) {
             syntacticSuperClass = SyntacticSuperClass::TImmutableStruct;
         }
     }
-    auto propContext = PropContext{syntacticSuperClass, klass->kind};
+    auto propContext = PropContext{syntacticSuperClass, klass->flags.kind};
     UnorderedMap<void *, vector<ast::ExpressionPtr>> insertNodesAfterStat;
     insertNodesAfterStat.reserve(klass->rhs.size());
     vector<PropInfo> props;

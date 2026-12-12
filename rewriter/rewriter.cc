@@ -41,7 +41,7 @@ public:
     void postTransformClassDef(core::MutableContext ctx, ast::ExpressionPtr &tree) {
         auto classDef = ast::cast_tree<ast::ClassDef>(tree);
 
-        auto isClass = classDef->kind == ast::ClassDef::Kind::Class;
+        auto isClass = classDef->flags.kind == ast::ClassDef::Kind::Class;
 
         Command::run(ctx, classDef);
         Rails::run(ctx, classDef);
@@ -130,7 +130,7 @@ public:
                     }
 
                     // This one is also a little different: it gets the ClassDef kind
-                    nodes = Mattr::run(ctx, &send, classDef->kind);
+                    nodes = Mattr::run(ctx, &send, classDef->flags.kind);
                     if (!nodes.empty()) {
                         replaceNodes[stat.get()] = std::move(nodes);
                         return;
