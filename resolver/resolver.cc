@@ -4333,6 +4333,7 @@ private:
         vector<ParsedSig::ArgSpec> sigParams(sig.argTypes);
 
         vector<ast::Local const *> defParams; // Parameters order from the method declaration
+        defParams.reserve(methodInfo->parameters.size());
         bool seenOptional = false;
 
         methodInfo->resultType = sig.returns;
