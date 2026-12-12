@@ -1,6 +1,6 @@
 #include "main/lsp/LSPIndexer.h"
 #include "LSPFileUpdates.h"
-#include "absl/strings/match.h"
+#include "absl/algorithm/container.h"
 #include "common/FileOps.h"
 #include "common/concurrency/ConcurrentQueue.h"
 #include "core/ErrorQueue.h"
@@ -24,20 +24,29 @@ namespace sorbet::realmain::lsp {
 
 namespace {
 
+// Whether `usages` mentions the `Descendants` constant, as a `T::Descendants.register` call does.
+bool usesDescendants(const core::GlobalState &gs, const core::UsageHash &usages) {
+    return absl::c_binary_search(usages.nameHashes,
+                                 core::WithoutUniqueNameHash(gs, core::Names::Constants::Descendants()));
+}
+
 // Whether editing `oldFile` into `newFile` may change `T::Descendants.register` calls, which are only checked on the
-// slow path. Without `--descendants-registry-filename`, any RBI file may contain them, so only edits to RBI files that
-// mention them count.
-bool mayChangeDescendantsRegistrations(string_view registryFilename, const core::File &oldFile,
-                                       const core::File &newFile) {
-    if (oldFile.sourceHash() == newFile.sourceHash()) {
+// slow path: the file may contain registrations (it's named `--descendants-registry-filename`, or is any RBI file
+// without it), its usages changed, and its old or new usages include `T::Descendants`.
+bool mayChangeDescendantsRegistrations(const core::GlobalState &gs, string_view registryFilename,
+                                       const core::File &oldFile, const core::File &newFile) {
+    const auto mayContainRegistrations =
+        registryFilename.empty() ? oldFile.isRBI() : FileOps::getFileName(oldFile.path()) == registryFilename;
+    if (!mayContainRegistrations) {
         return false;
     }
-    if (!registryFilename.empty()) {
-        return FileOps::getFileName(oldFile.path()) == registryFilename;
+
+    const auto &oldUsages = oldFile.getFileHash()->usages;
+    const auto &newUsages = newFile.getFileHash()->usages;
+    if (oldUsages.nameHashes == newUsages.nameHashes) {
+        return false;
     }
-    constexpr string_view registerCall = "T::Descendants.register";
-    return oldFile.isRBI() &&
-           (absl::StrContains(oldFile.source(), registerCall) || absl::StrContains(newFile.source(), registerCall));
+    return usesDescendants(gs, oldUsages) || usesDescendants(gs, newUsages);
 }
 
 } // namespace
@@ -148,12 +157,6 @@ LSPIndexer::computeTypecheckingPath(const vector<shared_ptr<core::File>> &change
                 timeit.setTag("path_chosen", "slow");
                 return result;
             }
-            if (mayChangeDescendantsRegistrations(this->config->opts.descendantsRegistryFilename, oldFile, *f)) {
-                logger.debug("Taking slow path because {} is a descendants registry file", f->path());
-                prodCategoryCounterInc("lsp.slow_path_reason", "descendants_registry_file");
-                timeit.setTag("path_chosen", "slow");
-                return result;
-            }
         }
         ENFORCE(oldFile.getFileHash() != nullptr);
         ENFORCE(f->getFileHash() != nullptr);
@@ -163,6 +166,14 @@ LSPIndexer::computeTypecheckingPath(const vector<shared_ptr<core::File>> &change
         if (newHash.localSymbolTableHashes.isInvalidParse()) {
             logger.debug("Taking slow path because {} has a syntax error", f->path());
             prodCategoryCounterInc("lsp.slow_path_reason", "syntax_error");
+            timeit.setTag("path_chosen", "slow");
+            return result;
+        }
+
+        if (this->config->opts.cacheSensitiveOptions.sorbetPackages &&
+            mayChangeDescendantsRegistrations(*gs, this->config->opts.descendantsRegistryFilename, oldFile, *f)) {
+            logger.debug("Taking slow path because {} changed descendants registrations", f->path());
+            prodCategoryCounterInc("lsp.slow_path_reason", "descendants_registry_file");
             timeit.setTag("path_chosen", "slow");
             return result;
         }
