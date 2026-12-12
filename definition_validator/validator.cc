@@ -902,6 +902,13 @@ void validateSealedAncestorHelper(core::Context ctx, const core::ClassOrModuleRe
 }
 
 void validateSealed(core::Context ctx, const core::ClassOrModuleRef klass, const ast::ClassDef &classDef) {
+    // RBI files often restate the ancestors of a class whose source Sorbet also sees (e.g., generated RBIs), and the
+    // source is checked on its own. When an RBI is all Sorbet sees, it's usually for a gem, where the error wouldn't be
+    // actionable. Either way, the runtime still checks the real `include`, `extend` or subclass.
+    if (ctx.file.data(ctx).isRBI()) {
+        return;
+    }
+
     const auto superClass = klass.data(ctx)->superClass();
     if (superClass.exists() && superClass.data(ctx)->flags.isSealed) {
         auto file = bestNonRBIFile(ctx, klass);

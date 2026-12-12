@@ -2,10 +2,10 @@
 
 module Outer
   class IncludesSealed
-    include Callable  # error: `Outer::Callable` is sealed and cannot be included in `Outer::IncludesSealed`
+    include Callable
   end
 
   class IncludedElsewhere
-    include Callable  # error: `Outer::Callable` is sealed and cannot be included in `Outer::IncludedElsewhere`
+    include Callable
   end
 end
