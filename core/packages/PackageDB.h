@@ -91,9 +91,6 @@ public:
         return this->packageAttributedErrors_;
     }
 
-    // The name of the file in each package that must contain its `T::Descendants.register` calls. If empty, they may
-    // be in any RBI file in the package.
-    std::string_view descendantsRegistryFilename() const;
     // Whether descendants defined in test files are exempt from tracking (and `track_descendants!` is disallowed in
     // test files).
     bool descendantsRegistryIgnoreTrackingInTests() const {
@@ -136,7 +133,6 @@ private:
     bool packageAttributedErrors_ = false;
     std::vector<std::string> extraPackageFilesDirectorySlashPrefixes_;
     std::string errorHint_;
-    std::string descendantsRegistryFilename_;
     bool descendantsRegistryIgnoreTrackingInTests_ = false;
     std::vector<std::string> allowRelaxedPackagerChecksFor_;
     UnorderedSet<MangledName> packagesWithRelaxedChecks_;

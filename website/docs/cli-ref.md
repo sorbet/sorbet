@@ -154,6 +154,12 @@ Usage:
                                 Ensure that every class and module only defines
                                 'behavior' in one file. Ensures that every class or
                                 module can be autoloaded by loading exactly one file.
+      --descendants-registry-filename <filename-or-path>
+                                With --sorbet-packages, the name of the RBI file in each
+                                package that must contain the package's
+                                `T::Descendants.register` calls. Otherwise, the path of
+                                the single RBI file that must contain them all (default:
+                                any RBI file)
       --stop-after <phase>      Stop after completing <phase>. Can be useful for
                                 debugging. Also useful when overwhelmed with errors,
                                 because errors from earlier phases (like resolver) can
@@ -337,10 +343,6 @@ Usage:
                                 Valid layer names for packages, ordered lowest to
                                 highest. Passing this flag also enables layering checks.
                                 (repeatable)
-      --descendants-registry-filename <filename>
-                                Name of the RBI file in each package that must contain
-                                the package's `T::Descendants.register` calls (default:
-                                any RBI file in the package)
       --descendants-registry-ignore-tracking-in-tests
                                 Don't require descendants defined in test files to be
                                 registered with `T::Descendants.register`, and disallow

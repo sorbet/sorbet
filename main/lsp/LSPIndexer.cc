@@ -1,7 +1,6 @@
 #include "main/lsp/LSPIndexer.h"
 #include "LSPFileUpdates.h"
 #include "absl/algorithm/container.h"
-#include "common/FileOps.h"
 #include "common/concurrency/ConcurrentQueue.h"
 #include "core/ErrorQueue.h"
 #include "core/FileHash.h"
@@ -31,13 +30,11 @@ bool usesDescendants(const core::GlobalState &gs, const core::UsageHash &usages)
 }
 
 // Whether editing `oldFile` into `newFile` may change `T::Descendants.register` calls, which are only checked on the
-// slow path: the file may contain registrations (it's named `--descendants-registry-filename`, or is any RBI file
-// without it), its usages changed, and its old or new usages include `T::Descendants`.
-bool mayChangeDescendantsRegistrations(const core::GlobalState &gs, string_view registryFilename,
-                                       const core::File &oldFile, const core::File &newFile) {
-    const auto mayContainRegistrations =
-        registryFilename.empty() ? oldFile.isRBI() : FileOps::getFileName(oldFile.path()) == registryFilename;
-    if (!mayContainRegistrations) {
+// slow path: the file may contain registrations (see `File::hasDescendantsRegistryPath`), its usages changed, and its
+// old or new usages include `T::Descendants`.
+bool mayChangeDescendantsRegistrations(const core::GlobalState &gs, bool packagesEnabled, const core::File &oldFile,
+                                       const core::File &newFile) {
+    if (!oldFile.hasDescendantsRegistryPath(gs, packagesEnabled)) {
         return false;
     }
 
@@ -150,13 +147,12 @@ LSPIndexer::computeTypecheckingPath(const vector<shared_ptr<core::File>> &change
         // Only relevant in `--sorbet-packages` mode. This prevents LSP editing features like autocomplete from
         // working in `__package.rb` since every edit causes a slow path.
         // Note: We don't use File::isPackage because we have not necessarily set the packager options on initialGS yet
-        if (this->config->opts.cacheSensitiveOptions.sorbetPackages) {
-            if (oldFile.hasPackageRbPath() && oldFile.sourceHash() != f->sourceHash()) {
-                logger.debug("Taking slow path because {} is a package file", f->path());
-                prodCategoryCounterInc("lsp.slow_path_reason", "package_file");
-                timeit.setTag("path_chosen", "slow");
-                return result;
-            }
+        if (this->config->opts.cacheSensitiveOptions.sorbetPackages && oldFile.hasPackageRbPath() &&
+            oldFile.sourceHash() != f->sourceHash()) {
+            logger.debug("Taking slow path because {} is a package file", f->path());
+            prodCategoryCounterInc("lsp.slow_path_reason", "package_file");
+            timeit.setTag("path_chosen", "slow");
+            return result;
         }
         ENFORCE(oldFile.getFileHash() != nullptr);
         ENFORCE(f->getFileHash() != nullptr);
@@ -170,8 +166,8 @@ LSPIndexer::computeTypecheckingPath(const vector<shared_ptr<core::File>> &change
             return result;
         }
 
-        if (this->config->opts.cacheSensitiveOptions.sorbetPackages &&
-            mayChangeDescendantsRegistrations(*gs, this->config->opts.descendantsRegistryFilename, oldFile, *f)) {
+        if (mayChangeDescendantsRegistrations(*gs, this->config->opts.cacheSensitiveOptions.sorbetPackages, oldFile,
+                                              *f)) {
             logger.debug("Taking slow path because {} changed descendants registrations", f->path());
             prodCategoryCounterInc("lsp.slow_path_reason", "descendants_registry_file");
             timeit.setTag("path_chosen", "slow");
@@ -318,14 +314,13 @@ void LSPIndexer::transferInitializeState(InitializedTask &task) {
     // typechecker's file tables in sync, so that a `core::FileRef` means the same file in both.
     auto enableGenPackagesAllowRelaxingTestVisibility = false;
     auto typecheckerGS = std::exchange(
-        this->gs,
-        this->gs->copyForLSPTypechecker(
-            this->config->opts.cacheSensitiveOptions.sorbetPackages,
-            this->config->opts.extraPackageFilesDirectorySlashPrefixes,
-            this->config->opts.allowRelaxedPackagerChecksFor, this->config->opts.updateVisibilityFor,
-            this->config->opts.packagerLayers, this->config->opts.sorbetPackagesHint,
-            this->config->opts.descendantsRegistryFilename, this->config->opts.descendantsRegistryIgnoreTrackingInTests,
-            core::packages::GenPackagesMode::Disabled, enableGenPackagesAllowRelaxingTestVisibility));
+        this->gs, this->gs->copyForLSPTypechecker(
+                      this->config->opts.cacheSensitiveOptions.sorbetPackages,
+                      this->config->opts.extraPackageFilesDirectorySlashPrefixes,
+                      this->config->opts.allowRelaxedPackagerChecksFor, this->config->opts.updateVisibilityFor,
+                      this->config->opts.packagerLayers, this->config->opts.sorbetPackagesHint,
+                      this->config->opts.descendantsRegistryIgnoreTrackingInTests,
+                      core::packages::GenPackagesMode::Disabled, enableGenPackagesAllowRelaxingTestVisibility));
 
     task.setGlobalState(std::move(typecheckerGS));
     task.setSessionCache(std::move(this->sessionCache));

@@ -1849,9 +1849,7 @@ private:
                 break;
             }
             case core::Names::declareTrackDescendants().rawId(): {
-                if (!ctx.state.packageDB().enabled()) {
-                    break;
-                }
+                // `descendantsRegistryIgnoreTrackingInTests` can only be set with packages enabled.
                 if (ctx.state.packageDB().descendantsRegistryIgnoreTrackingInTests() &&
                     ctx.state.packageDB().getPackageForSourceFile(ctx.state, ctx.file)->testPackage()) {
                     if (auto e = ctx.beginError(mod.loc, core::errors::Namer::TrackDescendantsInTest)) {

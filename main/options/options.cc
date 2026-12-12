@@ -521,6 +521,11 @@ buildOptions(const vector<pipeline::semantic_extension::SemanticExtensionProvide
                                  "Ensure that every class and module only defines 'behavior' in one file. Ensures "
                                  "that every class or module can be autoloaded by loading exactly one file.",
                                  cxxopts::value<bool>());
+    options.add_options(section)("descendants-registry-filename",
+                                 "With --sorbet-packages, the name of the RBI file in each package that must contain "
+                                 "the package's `T::Descendants.register` calls. Otherwise, the path of the single RBI "
+                                 "file that must contain them all (default: any RBI file)",
+                                 cxxopts::value<string>(), "<filename-or-path>");
     fmt::memory_buffer all_stop_after;
     fmt::format_to(
         std::back_inserter(all_stop_after),
@@ -708,10 +713,6 @@ buildOptions(const vector<pipeline::semantic_extension::SemanticExtensionProvide
                                  "enables layering checks. (repeatable)",
                                  cxxopts::value<vector<string>>()->implicit_value("library,application"),
                                  "<layer-name>[,<layer-name>...]");
-    options.add_options(section)("descendants-registry-filename",
-                                 "Name of the RBI file in each package that must contain the package's "
-                                 "`T::Descendants.register` calls (default: any RBI file in the package)",
-                                 cxxopts::value<string>(), "<filename>");
     options.add_options(section)("descendants-registry-ignore-tracking-in-tests",
                                  "Don't require descendants defined in test files to be registered with "
                                  "`T::Descendants.register`, and disallow `track_descendants!` in test files",
@@ -1527,14 +1528,18 @@ void readOptions(Options &opts,
         }
 
         if (raw.count("descendants-registry-filename")) {
-            if (!opts.cacheSensitiveOptions.sorbetPackages) {
-                logger->error("--descendants-registry-filename can only be specified in --sorbet-packages mode");
-                throw EarlyReturnWithCode(1);
-            }
             opts.descendantsRegistryFilename = raw["descendants-registry-filename"].as<string>();
-            if (opts.descendantsRegistryFilename.find('/') != string::npos ||
-                !absl::EndsWith(opts.descendantsRegistryFilename, ".rbi")) {
-                logger->error("--descendants-registry-filename must be a file name (not a path) ending in `.rbi`");
+            if (opts.cacheSensitiveOptions.sorbetPackages) {
+                if (opts.descendantsRegistryFilename.find('/') != string::npos ||
+                    !absl::EndsWith(opts.descendantsRegistryFilename, ".rbi")) {
+                    logger->error("--descendants-registry-filename must be a file name (not a path) ending in `.rbi` "
+                                  "in --sorbet-packages mode");
+                    throw EarlyReturnWithCode(1);
+                }
+            } else if (absl::StartsWith(opts.descendantsRegistryFilename, "./") ||
+                       !absl::EndsWith(opts.descendantsRegistryFilename, ".rbi")) {
+                logger->error(
+                    "--descendants-registry-filename must be a path ending in `.rbi`, without a leading `./`");
                 throw EarlyReturnWithCode(1);
             }
         }

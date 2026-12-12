@@ -10,8 +10,6 @@ b/other_child.rb:3: `B::OtherChild` is a descendant of tracked class or module `
     add `B::OtherChild => "b/other_child.rb"` to T::Descendants.register(A::Parent, ...) in `registry.rbi` in this package
 Errors: 2
 --- path instead of a file name
---descendants-registry-filename must be a file name (not a path) ending in `.rbi`
+--descendants-registry-filename must be a file name (not a path) ending in `.rbi` in --sorbet-packages mode
 --- not an RBI file
---descendants-registry-filename must be a file name (not a path) ending in `.rbi`
---- without --sorbet-packages
---descendants-registry-filename can only be specified in --sorbet-packages mode
+--descendants-registry-filename must be a file name (not a path) ending in `.rbi` in --sorbet-packages mode

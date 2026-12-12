@@ -160,10 +160,6 @@ const bool PackageDB::enforceLayering() const {
     return !layers_.empty();
 }
 
-string_view PackageDB::descendantsRegistryFilename() const {
-    return descendantsRegistryFilename_;
-}
-
 absl::Span<const string> PackageDB::extraPackageFilesDirectorySlashPrefixes() const {
     return absl::MakeSpan(extraPackageFilesDirectorySlashPrefixes_);
 }
@@ -228,7 +224,6 @@ PackageDB PackageDB::deepCopy() const {
     result.updateVisibilityFor_ = this->updateVisibilityFor_;
     result.packagesToUpdateVisibilityFor_ = this->packagesToUpdateVisibilityFor_;
     result.errorHint_ = this->errorHint_;
-    result.descendantsRegistryFilename_ = this->descendantsRegistryFilename_;
     result.descendantsRegistryIgnoreTrackingInTests_ = this->descendantsRegistryIgnoreTrackingInTests_;
 
     return result;

@@ -1500,11 +1500,11 @@ With `--descendants-registry-ignore-tracking-in-tests`, descendants defined in t
 # -- b/test/helper.rb --
 class Test::B::Helper
   extend T::Helpers
-  track_descendants! # error: `track_descendants!` can't be used in test files
+  track_descendants! # error: `track_descendants!` can't be used in test packages
 end
 ```
 
-To fix, remove the `track_descendants!` call, or mark a class or module outside of a test file.
+To fix, remove the `track_descendants!` call, or mark a class or module outside of a test package.
 
 ## 5001
 
@@ -3162,11 +3162,13 @@ end
 
 ## 5087
 
-> This error is specific to Stripe's custom `--sorbet-packages` mode. If you are at Stripe, please see [go/modularity](http://go/modularity) for more.
+A class or module marked with `track_descendants!` requires every class or module that directly inherits from it (or includes it) to be registered with `T::Descendants.register`. Like [sealed classes](sealed.md), this lets the codebase know the complete set of descendants of a class, but without requiring them all to be defined in the same file.
 
-A class or module marked with `track_descendants!` requires every class or module that directly inherits from it (or includes it) to be registered with `T::Descendants.register`. Like [sealed classes](sealed.md), this lets the codebase know the complete set of descendants of a class, but without requiring them all to be defined in the same file. Unlike `sealed!`, descendants may be defined in any package.
+Descendants of a given class or module are registered with a single `T::Descendants.register` call in an RBI file. Registrations for different ancestors may be split across several RBI files, but each ancestor can only be registered once. With `--descendants-registry-filename=<path>`, all registrations must instead be in the RBI file at `<path>`.
 
-Each package registers its descendants of a given class or module with a single `T::Descendants.register` call in an RBI file in the package. (A package's registrations may be split across several RBI files, but each ancestor can still only be registered once per package. With `--descendants-registry-filename`, registrations must instead be in the RBI file with that name.) The call takes the tracked ancestor and a hash literal mapping each descendant to the file where it is defined:
+In `--sorbet-packages` mode, descendants may be defined in any package, and each package registers its own descendants, so each ancestor is registered once per package. With `--descendants-registry-filename=<filename>`, each package's registrations must instead be in the RBI file in the package named `<filename>`.
+
+The call takes the tracked ancestor and a hash literal mapping each descendant to the file where it is defined:
 
 ```ruby
 # -- a/parent.rb --
@@ -3190,29 +3192,27 @@ T::Descendants.register(A::Parent, {
 })
 ```
 
-The error includes a note with the exact hash entry to add, either to the existing registration for that ancestor in the package or to a new one.
+The error includes a note with the exact hash entry to add, either to the existing registration for that ancestor (in the package) or to a new one.
 
-With `--descendants-registry-ignore-tracking-in-tests`, descendants defined in test files (files in a `/test/` directory) don't need to be registered, although registering them is still allowed. See also [4035](#4035).
+In `--sorbet-packages` mode with `--descendants-registry-ignore-tracking-in-tests`, descendants defined in test packages don't need to be registered, although registering them is still allowed. See also [4035](#4035).
 
 Descendants of a tracked class or module are themselves tracked, and must be registered against their **direct** parent. For example, if `B::GrandChild < B::Child`, the registration must be `T::Descendants.register(B::Child, {B::GrandChild => ...})`, not part of the registration for `A::Parent`.
 
 ## 5088
 
-> This error is specific to Stripe's custom `--sorbet-packages` mode. If you are at Stripe, please see [go/modularity](http://go/modularity) for more.
-
 A call to `T::Descendants.register` (see [5087](#5087)) is invalid. A valid registration:
 
-- appears in an RBI file (or, with `--descendants-registry-filename`, in a file with that name),
+- appears in an RBI file (or, with `--descendants-registry-filename`, in the file at that path, or in `--sorbet-packages` mode, in a file with that name),
 - has exactly two positional arguments, with no keyword arguments or block,
 - has a constant literal for the first argument that resolves to a class or module (the tracked ancestor),
 - has a hash literal for the second argument, where:
   - each key is a constant literal that resolves to a class or module that descends from the tracked ancestor directly, and not also through another of its ancestors (in which case it must be registered against that ancestor instead),
-  - each key is defined in the same package as the registration (a package cannot register descendants defined in other packages, including its parent package or its subpackages), and
+  - in `--sorbet-packages` mode, each key is defined in the same package as the registration (a package cannot register descendants defined in other packages, including its parent package or its subpackages),
   - each value is a string literal naming the file where that key is defined,
   - no key is registered more than once, and
-- is the only registration for that ancestor in its package.
+- is the only registration for that ancestor (in `--sorbet-packages` mode, in its package).
 
-The file path is compared against the path that Sorbet shows for that file in error messages: any prefix that Sorbet strips when printing paths (for example, the input directory when Sorbet is run on a single directory) is ignored, as is a leading `./`.
+The file path is compared against the path that Sorbet shows for that file in error messages: any prefix that Sorbet strips when printing paths (for example, the input directory when Sorbet is run on a single directory) is ignored. The path must not start with `./`.
 
 ```ruby
 # -- b/__descendants.rbi --
@@ -3224,7 +3224,7 @@ T::Descendants.register(A::Parent, {
   B::GrandChild => "b/child.rb",  # error: must only be a direct descendant of `A::Parent`
   B::Child => "b/child.rb",       # error: `B::Child` is already registered in this call
 })
-T::Descendants.register(A::Parent, {B::Other => "b/other.rb"}) # error: `A::Parent` is already registered in this package
+T::Descendants.register(A::Parent, {B::Other => "b/other.rb"}) # error: `A::Parent` is already registered (in this package)
 ```
 
 ## 6001

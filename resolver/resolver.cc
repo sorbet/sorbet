@@ -3528,13 +3528,16 @@ class ResolveTypeMembersAndFieldsWalk {
                                        TrackedDescendantRegistrations &registrations, bool isFastPath) {
         const auto *send = todo.send;
         const auto loc = core::Loc(todo.file, send->loc);
-        if (!todo.file.data(gs).hasDescendantsRegistryPath(gs)) {
+        const auto packagesEnabled = gs.packageDB().enabled();
+        if (!todo.file.data(gs).hasDescendantsRegistryPath(gs, packagesEnabled)) {
             if (auto e = gs.beginError(loc, core::errors::Resolver::InvalidDescendantRegistration)) {
-                const auto registryFilename = gs.packageDB().descendantsRegistryFilename();
+                const auto &registryFilename = gs.descendantsRegistryFilename;
                 if (registryFilename.empty()) {
                     e.setHeader("`{}` can only be called in an RBI file", send->fun.show(gs));
-                } else {
+                } else if (packagesEnabled) {
                     e.setHeader("`{}` can only be called in a file named `{}`", send->fun.show(gs), registryFilename);
+                } else {
+                    e.setHeader("`{}` can only be called in `{}`", send->fun.show(gs), registryFilename);
                 }
             }
             return;
@@ -3562,12 +3565,15 @@ class ResolveTypeMembersAndFieldsWalk {
             return;
         }
 
+        // Without packages, every file is in the same (nonexistent) package, so the descendants of each superclass
+        // must all be registered in one call.
         const auto curPkgName = gs.packageDB().getPackageNameForFile(todo.file);
         const auto [prev, inserted] = registrations.try_emplace(make_pair(superclassSym, curPkgName), loc);
         if (!inserted) {
             // Still register the subclasses in this call, so that they don't also report errors.
             if (auto e = gs.beginError(loc, core::errors::Resolver::InvalidDescendantRegistration)) {
-                e.setHeader("Descendants of `{}` have already been registered in this package", superclassSym.show(gs));
+                e.setHeader("Descendants of `{}` have already been registered{}", superclassSym.show(gs),
+                            packagesEnabled ? " in this package" : "");
                 e.addErrorLine(prev->second, "Previously registered here");
             }
         }
@@ -3597,8 +3603,9 @@ class ResolveTypeMembersAndFieldsWalk {
             const auto subclassDefLoc = subclassSym.data(gs)->loc();
             const auto subclassDefLocFile = subclassDefLoc.file();
 
-            const auto subclassPkgName = gs.packageDB().getPackageNameForFile(subclassDefLocFile);
-            if (subclassPkgName != curPkgName) {
+            // Without packages, every file is in the same (nonexistent) package, so this never fails in non-packaged
+            // mode.
+            if (gs.packageDB().getPackageNameForFile(subclassDefLocFile) != curPkgName) {
                 if (auto e = gs.beginError(subclassLoc, core::errors::Resolver::InvalidDescendantRegistration)) {
                     e.setHeader("`{}` must be tracked in its own package", subclassSym.show(gs));
                 }
@@ -3921,7 +3928,7 @@ public:
                                             "a hash literal mapping subclasses to file paths",
                                             send.fun.show(ctx));
                             }
-                        } else if (ctx.state.packageDB().enabled()) {
+                        } else {
                             todoResolveTrackDescendants_.emplace_back(ctx.file, &send);
                         }
                     }
@@ -4330,12 +4337,13 @@ public:
                     if (auto e = gs.beginError(subclassLoc, core::errors::Resolver::UntrackedDescendant)) {
                         e.setHeader("`{}` is a descendant of tracked class or module `{}` but isn't registered",
                                     subclass.show(gs), superclass.show(gs));
-                        const auto registryFilename = gs.packageDB().descendantsRegistryFilename();
+                        const auto &registryFilename = gs.descendantsRegistryFilename;
                         const auto registryFile =
                             registryFilename.empty() ? string("an RBI file") : fmt::format("`{}`", registryFilename);
-                        e.addErrorNote("add `{} => \"{}\"` to T::Descendants.register({}, ...) in {} in this package",
+                        e.addErrorNote("add `{} => \"{}\"` to T::Descendants.register({}, ...) in {}{}",
                                        subclass.show(gs), trackedDescendantPath(gs, subclassLoc.file().data(gs).path()),
-                                       superclass.show(gs), registryFile);
+                                       superclass.show(gs), registryFile,
+                                       gs.packageDB().enabled() ? " in this package" : "");
                     }
                 }
             }

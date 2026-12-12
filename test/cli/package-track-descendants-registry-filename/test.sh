@@ -11,7 +11,3 @@ echo "--- path instead of a file name"
 echo "--- not an RBI file"
 ../../../main/sorbet --silence-dev-message --sorbet-packages --max-threads=0 \
   --descendants-registry-filename=registry.rb . 2>&1
-
-echo "--- without --sorbet-packages"
-../../../main/sorbet --silence-dev-message --max-threads=0 \
-  --descendants-registry-filename=registry.rbi . 2>&1
