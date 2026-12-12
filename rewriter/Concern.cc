@@ -106,7 +106,8 @@ void Concern::run(core::MutableContext ctx, ast::ClassDef *klass) {
                     }
                     auto name =
                         ast::MK::UnresolvedConstant(loc, ast::MK::EmptyTree(), core::Names::Constants::ClassMethods());
-                    // Definitions that rewriters build never define behavior, even around code the user wrote.
+                    // Desugar already marked the enclosing class as having behavior (contains method calls).
+                    // This class is synthetic (not a real class), so we don't need to say that it defines behavior.
                     classMethodsNode =
                         ast::MK::Module(loc, loc, std::move(name), std::move(rhs), /* definesBehavior */ false);
                 }

@@ -6,13 +6,12 @@ using namespace std;
 namespace sorbet::ast {
 
 bool BehaviorHelpers::statementDefinesBehavior(const ExpressionPtr &expr) {
-    if (BehaviorHelpers::checkEmptyDeep(expr)) {
-        return false;
-    }
     bool result = true;
 
     typecase(
         expr,
+
+        [&](const ast::EmptyTree &) { result = false; },
 
         [&](const ast::ClassDef &klass) {
             auto id = ast::cast_tree<ast::UnresolvedIdent>(klass.name);

@@ -12,26 +12,6 @@
 using namespace std;
 namespace sorbet::autogen {
 
-namespace {
-
-// Whether `klass` has a superclass, or an `include` or `extend`, that resolved to a constant.
-// Autogen counts these as defining behavior, on top of `ClassDef::Flags::definesBehavior`, which
-// only looks at the body.
-// TODO(jez) This is one of two old notions of "behavior" that were autogen-specific, not computed
-// by namer. (The other is that constant assignments always define behavior; see
-// `postTransformAssign`.) We should unify them by making namer match autogen, which is where
-// behavior is most load-bearing, so that behavior everywhere includes what `hasResolvedAncestor`
-// checks.
-bool hasResolvedAncestor(const ast::ClassDef &klass) {
-    auto isResolved = [](const ast::ExpressionPtr &ancestor) {
-        auto cnst = ast::cast_tree<ast::ConstantLit>(ancestor);
-        return cnst != nullptr && cnst->original() != nullptr;
-    };
-    return absl::c_any_of(klass.ancestors, isResolved) || absl::c_any_of(klass.singletonAncestors, isResolved);
-}
-
-} // namespace
-
 // The `AutogenWalk` class converts the internal Sorbet representation (of symbols and constants and everything) into a
 // simplified set of `ParsedFile`s which contain a set of `Definition`s and a set of `Reference`s.
 class AutogenWalk {
@@ -136,8 +116,7 @@ public:
             absl::c_all_of(original.rhs, [](auto &tree) { return sorbet::ast::BehaviorHelpers::checkEmptyDeep(tree); });
 
         // does it define behavior? It is impossible for .rbi files to define behavior.
-        def.defines_behavior =
-            !ctx.file.data(ctx).isRBI() && (original.flags.definesBehavior || hasResolvedAncestor(original));
+        def.defines_behavior = !ctx.file.data(ctx).isRBI() && original.flags.definesBehavior;
 
         // TODO: ref.parent_of, def.parent_ref
         // TODO: expression_range
@@ -345,15 +324,11 @@ public:
         ref.is_defining_ref = true;
         ref.definitionLoc = original.loc;
 
-        // Constant definitions always count as non-empty behavior-defining definitions
+        // Constant definitions always count as non-empty behavior-defining definitions.
         //
-        // TODO(jez) Namer doesn't agree. Under autogen, the rewriters that turn something like
-        // `Foo = Struct.new(...) do ... end` into a class are off, so autogen sees a constant
-        // assignment here, which defines behavior. Without autogen, namer sees the `ClassDef` that the
-        // rewriter builds, and rewriter-built definitions never define behavior. So reopening `Foo`
-        // with behavior in another file is an error for pay-server's autoloader, but not for
-        // `--uniquely-defined-behavior`. Namer should match autogen here; see the TODO on
-        // `hasResolvedAncestor`.
+        // Under autogen, the rewriters that turn something like `Foo = Struct.new(...) do ... end`
+        // into a class are off, so autogen sees the constant assignment. Without autogen, those
+        // rewriters build a class whose `definesBehavior` flag is set, so namer agrees.
         def.defines_behavior = true;
         def.is_empty = false;
     }
