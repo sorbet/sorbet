@@ -1,0 +1,6 @@
+# typed: strict
+# assert-slow-path: true
+
+T::Descendants.register(Root::Parent, {
+  Root::Child => "test/testdata/packager/lsp_update_any_rbi_descendants_registry/child.rb",
+})

@@ -156,6 +156,10 @@ struct Options {
     int autogenVersion = 0;
     bool uniquelyDefinedBehavior = false;
     std::string sorbetPackagesHint = "";
+    // A file name with --sorbet-packages, and otherwise a path. If empty, `T::Descendants.register` calls may be in any
+    // RBI file.
+    std::string descendantsRegistryFilename;
+    bool descendantsRegistryIgnoreTrackingInTests = false;
     std::vector<std::string> extraPackageFilesDirectorySlashPrefixes;
     std::vector<std::string> allowRelaxedPackagerChecksFor;
     std::vector<std::string> updateVisibilityFor;

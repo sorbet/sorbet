@@ -1,0 +1,6 @@
+# typed: strict
+# assert-slow-path: true
+
+T::Descendants.register(Parent, {
+  Child => "test/testdata/lsp/fast_path/descendants_registry__1.rb",
+})
