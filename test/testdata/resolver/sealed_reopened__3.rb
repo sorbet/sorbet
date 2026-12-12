@@ -23,11 +23,11 @@ end
 
 module Outer
   class IncludedElsewhereReopened
-    include Callable
+    include Callable  # error: `Outer::Callable` is sealed and cannot be included in `Outer::IncludedElsewhereReopened`
     def bar; end
   end
 
-  class InheritsElsewhereReopened < Base
+  class InheritsElsewhereReopened < Base  # error: `Outer::Base` is sealed and cannot be inherited by `Outer::InheritsElsewhereReopened`
     def bar; end
   end
 

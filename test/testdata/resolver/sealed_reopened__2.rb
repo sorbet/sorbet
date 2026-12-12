@@ -13,11 +13,11 @@ module Outer
 
   # Reopened in a file with the same strictness level
   class IncludesSealed
-    include Callable  # error: `Outer::Callable` is sealed and cannot be included in `Outer::IncludesSealed`
+    include Callable
     def foo; end
   end
 
-  class InheritsSealed < Base  # error: `Outer::Base` is sealed and cannot be inherited by `Outer::InheritsSealed`
+  class InheritsSealed < Base
     def foo; end
   end
 
@@ -49,11 +49,11 @@ module Early
   end
 
   class IncludesSealed
-    include Callable  # error: `Early::Callable` is sealed and cannot be included in `Early::IncludesSealed`
+    include Callable
     def foo; end
   end
 
-  class InheritsSealed < Base  # error: `Early::Base` is sealed and cannot be inherited by `Early::InheritsSealed`
+  class InheritsSealed < Base
     def foo; end
   end
 end
@@ -69,7 +69,7 @@ module Outer
   end
 
   # Inherits here, and restates the superclass in another file
-  class RestatesSealedSuperclass < Base  # error: `Outer::Base` is sealed and cannot be inherited by `Outer::RestatesSealedSuperclass`
+  class RestatesSealedSuperclass < Base
     def foo; end
   end
 

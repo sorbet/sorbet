@@ -852,37 +852,6 @@ void validateFinal(core::Context ctx, const core::ClassOrModuleRef klass, const 
     validateFinalMethodHelper(ctx, singleton, classDef, klass);
 }
 
-// Ignore RBI files for the purpose of checking sealed (unless there are no other files).
-// Sealed violations in RBI files too frequently come from generated RBI files, and usually if
-// people are using sealed!, they're trying to make the source available to Sorbet anyways.
-// Regardless, the runtime will still ultimately check violations in untyped code.
-core::FileRef bestNonRBIFile(core::Context ctx, const core::ClassOrModuleRef klass) {
-    core::FileRef bestFile;
-    for (const auto &cur : klass.data(ctx)->locs()) {
-        auto curFile = cur.file();
-
-        if (!bestFile.exists()) {
-            bestFile = curFile;
-            continue;
-        }
-
-        if (curFile.data(ctx).isRBI()) {
-            continue;
-        }
-
-        if (bestFile.data(ctx).isRBI()) {
-            bestFile = curFile;
-            continue;
-        }
-
-        if (curFile.data(ctx).strictLevel > bestFile.data(ctx).strictLevel) {
-            bestFile = curFile;
-        }
-    }
-
-    return bestFile;
-}
-
 void validateSealedAncestorHelper(core::Context ctx, const core::ClassOrModuleRef klass, const ast::ClassDef &classDef,
                                   const core::ClassOrModuleRef errMsgClass, const string_view verb) {
     for (const auto &mixin : klass.data(ctx)->mixins()) {
@@ -896,7 +865,8 @@ void validateSealedAncestorHelper(core::Context ctx, const core::ClassOrModuleRe
             continue;
         }
 
-        auto klassFile = bestNonRBIFile(ctx, klass);
+        // Like the runtime's `included` and `extended` hooks, check the file that the `include` or `extend` is in.
+        auto klassFile = ctx.file;
 
         if (absl::c_any_of(mixin.data(ctx)->sealedLocs(ctx),
                            [klassFile](auto loc) { return loc.file() == klassFile; })) {
@@ -924,7 +894,8 @@ void validateSealed(core::Context ctx, const core::ClassOrModuleRef klass, const
     optional<core::LocOffsets> superClassLoc;
     if (superClass.exists() && superClass.data(ctx)->flags.isSealed &&
         (superClassLoc = findAncestorLoc(ctx, classDef, superClass))) {
-        auto file = bestNonRBIFile(ctx, klass);
+        // Like the runtime's `inherited` hook, check the file that the `class Child < Parent` is in.
+        auto file = ctx.file;
 
         if (!absl::c_any_of(superClass.data(ctx)->sealedLocs(ctx), [file](auto loc) { return loc.file() == file; })) {
             if (auto e = ctx.beginError(superClassLoc.value(), core::errors::Resolver::SealedAncestor)) {
