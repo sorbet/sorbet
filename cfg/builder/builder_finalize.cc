@@ -421,6 +421,7 @@ vector<UIntSet> CFGBuilder::fillInBlockArguments(core::Context ctx, const CFG::R
             intersection.intersect(upperBounds2[it->id]);
             // Note: forEach enqueues arguments in sorted order. We assume that args is empty so we don't need to sort.
             ENFORCE_NO_TIMER(it->args.empty());
+            it->args.reserve(intersection.size());
             intersection.forEach([&it](uint32_t local) -> void { it->args.emplace_back(local); });
             // it->args is now sorted in LocalRef ID order.
             ENFORCE(absl::c_is_sorted(it->args,
