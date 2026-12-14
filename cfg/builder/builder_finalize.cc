@@ -4,7 +4,7 @@
 #include "common/timers/Timer.h"
 #include "core/Names.h"
 
-#include <algorithm> // sort, remove, unique
+#include <algorithm> // unique
 #include <climits>   // INT_MAX
 using namespace std;
 
@@ -24,15 +24,12 @@ void CFGBuilder::simplify(core::Context ctx, CFG &cfg) {
             if (bb != cfg.deadBlock() && bb != cfg.entry()) {
                 // When nothing jumps to this block, we can remove it.
                 if (bb->backEdges.empty()) {
-                    thenb->backEdges.erase(remove(thenb->backEdges.begin(), thenb->backEdges.end(), bb),
-                                           thenb->backEdges.end());
+                    erase(thenb->backEdges, bb);
                     if (elseb != thenb) {
-                        elseb->backEdges.erase(remove(elseb->backEdges.begin(), elseb->backEdges.end(), bb),
-                                               elseb->backEdges.end());
+                        erase(elseb->backEdges, bb);
                     }
+                    erase(cfg.forwardsTopoSort, bb);
                     it = cfg.basicBlocks.erase(it);
-                    cfg.forwardsTopoSort.erase(remove(cfg.forwardsTopoSort.begin(), cfg.forwardsTopoSort.end(), bb),
-                                               cfg.forwardsTopoSort.end());
                     changed = true;
                     sanityCheck(ctx, cfg);
                     continue;
@@ -88,8 +85,7 @@ void CFGBuilder::simplify(core::Context ctx, CFG &cfg) {
                         bb->bexit.thenb = thenb->bexit.thenb;
                         bb->bexit.elseb = thenb->bexit.elseb;
                         bb->bexit.loc = thenb->bexit.loc;
-                        thenb->backEdges.erase(remove(thenb->backEdges.begin(), thenb->backEdges.end(), bb),
-                                               thenb->backEdges.end());
+                        erase(thenb->backEdges, bb);
                         bb->bexit.thenb->backEdges.emplace_back(bb);
                         if (bb->bexit.thenb != bb->bexit.elseb) {
                             bb->bexit.elseb->backEdges.emplace_back(bb);
@@ -116,8 +112,7 @@ void CFGBuilder::simplify(core::Context ctx, CFG &cfg) {
                 // shortcut then
                 bb->bexit.thenb = thenb->bexit.thenb;
                 bb->bexit.thenb->backEdges.emplace_back(bb);
-                thenb->backEdges.erase(remove(thenb->backEdges.begin(), thenb->backEdges.end(), bb),
-                                       thenb->backEdges.end());
+                erase(thenb->backEdges, bb);
                 // Update unconditional jumps
                 if (thenb == elseb) {
                     bb->bexit.elseb = bb->bexit.thenb;
@@ -134,8 +129,7 @@ void CFGBuilder::simplify(core::Context ctx, CFG &cfg) {
                 sanityCheck(ctx, cfg);
                 bb->bexit.elseb = elseb->bexit.elseb;
                 bb->bexit.elseb->backEdges.emplace_back(bb);
-                elseb->backEdges.erase(remove(elseb->backEdges.begin(), elseb->backEdges.end(), bb),
-                                       elseb->backEdges.end());
+                erase(elseb->backEdges, bb);
                 // Update unconditional jumps
                 if (thenb == elseb) {
                     bb->bexit.thenb = bb->bexit.elseb;
