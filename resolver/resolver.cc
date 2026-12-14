@@ -824,10 +824,8 @@ private:
         bool shouldReport;
         switch (job.packageCursorPosition) {
             case PackageCursorPosition::PackageBoundary:
-                shouldReport = true;
-                break;
             case PackageCursorPosition::PackageMember:
-                shouldReport = !isStrictPrefixOfAvailablePackage(ctx, cursorPackage);
+                shouldReport = true;
                 break;
             case PackageCursorPosition::None:
             case PackageCursorPosition::NamespacePrefix:
