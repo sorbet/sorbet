@@ -128,6 +128,15 @@ string FoundClass::toString(const core::GlobalState &gs, const FoundDefinitions 
                        owner.idx(), name.show(gs), classKindStr, withinExplicitRootScope);
 }
 
+string FoundClass::show(const GlobalState &gs, ClassOrModuleRef owner) const {
+    auto nameStr = name.show(gs);
+    if (owner == core::Symbols::root() || owner == core::Symbols::PackageSpecRegistry()) {
+        return nameStr;
+    }
+
+    return fmt::format("{}::{}", owner.show(gs), nameStr);
+}
+
 string FoundPackage::toString(const core::GlobalState &gs, const FoundDefinitions &foundDefs, uint32_t id) const {
     return fmt::format("{{ id = {}, owner = {} }}", id, owner.idx());
 }
