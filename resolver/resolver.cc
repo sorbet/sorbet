@@ -1912,8 +1912,17 @@ private:
                 }
                 scopeWasEmpty = false;
 
+                auto jobCursor = cursor.cursor;
+                auto jobPosition = cursor.position;
+                if (isOutermost && cursor.position == PackageCursorPosition::NamespacePrefix &&
+                    cursor.package.exists()) {
+                    // Nothing follows the outermost component, so it can't reach a package nested under this
+                    // namespace: the constant belongs to the package enclosing it.
+                    jobCursor = cursor.package.owner;
+                    jobPosition = PackageCursorPosition::PackageMember;
+                }
                 ConstantResolutionItem job{
-                    resolver.nesting_, constant, cursor.cursor, isOutermost, cursor.position,
+                    resolver.nesting_, constant, jobCursor, isOutermost, jobPosition,
                 };
                 job.isMixinAncestor = resolver.inMixinAncestor_;
                 auto resolved = resolveConstantJob(ctx, job, resolver.packageReferences_);
