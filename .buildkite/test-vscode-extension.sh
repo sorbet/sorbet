@@ -11,9 +11,7 @@ fi
 if [ "${BUILDKITE_BRANCH:-}" != "master" ]; then
   if ! git diff --name-only "origin/master...HEAD" | grep -q '^vscode_extension/'; then
     echo "Skipping because there are no changes to vscode_extension/"
-
-    # disabling for testing
-    # exit 0
+    exit 0
   fi
 fi
 
