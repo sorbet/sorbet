@@ -329,6 +329,8 @@ void CFGBuilder::computeMinMaxLoops(core::Context ctx, const CFG::ReadsAndWrites
             }
         });
     }
+
+    cfg.maxLoopWrite.resize(cfg.numLocalVariables());
     for (const auto &bb : cfg.basicBlocks) {
         if (bb.get() == cfg.deadBlock()) {
             continue;
