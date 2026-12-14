@@ -1678,11 +1678,6 @@ private:
 
         if (isDeclared) {
             symbol.data(ctx)->setDeclared();
-
-            auto filePackage = ctx.state.packageDB().getPackageNameForFile(ctx.file);
-            if (filePackage.exists() && filePackage == symbol.data(ctx)->package) {
-                symbol.data(ctx)->setDeclaredInPackage();
-            }
         }
 
         return symbol;
