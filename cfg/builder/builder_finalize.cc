@@ -201,20 +201,12 @@ void CFGBuilder::dealias(core::Context ctx, CFG &cfg) {
             for (auto i = 1; i < bb->backEdges.size(); i++) {
                 auto *parent = bb->backEdges[i];
                 const auto &other = outAliases[parent->id];
-                for (auto it = current.begin(); it != current.end(); /* nothing */) {
-                    auto &el = *it;
-                    auto fnd = other.find(el.first);
-                    if (fnd != other.end()) {
-                        if (fnd->second != el.second) {
-                            current.erase(it++);
-                        } else {
-                            ++it;
-                        }
-                    } else {
-                        // note: this is correct but too conservative. In particular for loop headers
-                        current.erase(it++);
-                    }
-                }
+                erase_if(current, [&other](const auto &alias) {
+                    auto found = other.find(alias.first);
+                    // It is correct to drop missing aliases, but it is too
+                    // conservative, in particular at loop headers.
+                    return found == other.end() || found->second != alias.second;
+                });
             }
         }
 
@@ -231,13 +223,7 @@ void CFGBuilder::dealias(core::Context ctx, CFG &cfg) {
             }
             if (mayHaveAlias.contains(bind.bind.variable.id())) {
                 /* invalidate a stale record (uncommon) */
-                for (auto it = current.begin(); it != current.end(); /* nothing */) {
-                    if (it->second == bind.bind.variable) {
-                        current.erase(it++);
-                    } else {
-                        ++it;
-                    }
-                }
+                erase_if(current, [&bind](const auto &alias) { return alias.second == bind.bind.variable; });
             }
 
             /* dealias */
