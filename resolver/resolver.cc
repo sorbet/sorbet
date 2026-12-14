@@ -803,26 +803,38 @@ private:
             return PackageResolutionAction::DeferToOutermost;
         }
 
-        if (job.isOutermost && !alreadyReported && inaccessibleCursorPackage) {
-            bool shouldReport;
-            switch (job.packageCursorPosition) {
-                case PackageCursorPosition::PackageBoundary:
-                    shouldReport = true;
-                    break;
-                case PackageCursorPosition::PackageMember:
-                    shouldReport = !isStrictPrefixOfAvailablePackage(ctx, cursorPackage);
-                    break;
-                case PackageCursorPosition::None:
-                case PackageCursorPosition::NamespacePrefix:
-                    shouldReport = false;
-                    break;
-            }
-            if (shouldReport) {
-                return PackageResolutionAction::ReportPackageError;
-            }
+        if (job.isOutermost && !alreadyReported && shouldReportPackageError(ctx, job)) {
+            return PackageResolutionAction::ReportPackageError;
         }
 
         return PackageResolutionAction::None;
+    }
+
+    // Whether to report a missing import when the outermost component of a constant literal fails to resolve at
+    // `job`'s package-registry cursor, instead of reporting the constant as unresolved.
+    static bool shouldReportPackageError(core::Context ctx, const ConstantResolutionItem &job) {
+        auto cursorIdentifiesPackage =
+            job.packageRegistryCursor.exists() && cursorIsPackage(ctx, job.packageRegistryCursor);
+        auto cursorPackage = core::packages::MangledName(job.packageRegistryCursor);
+        auto inaccessibleCursorPackage = cursorIdentifiesPackage && !canReferencePackage(ctx, cursorPackage);
+        if (!inaccessibleCursorPackage) {
+            return false;
+        }
+
+        bool shouldReport;
+        switch (job.packageCursorPosition) {
+            case PackageCursorPosition::PackageBoundary:
+                shouldReport = true;
+                break;
+            case PackageCursorPosition::PackageMember:
+                shouldReport = !isStrictPrefixOfAvailablePackage(ctx, cursorPackage);
+                break;
+            case PackageCursorPosition::None:
+            case PackageCursorPosition::NamespacePrefix:
+                shouldReport = false;
+                break;
+        }
+        return shouldReport;
     }
 
     static bool shouldContinueWithPackageRegistryCursor(core::Context ctx, const ConstantResolutionItem &job) {
