@@ -803,22 +803,22 @@ private:
             return PackageResolutionAction::DeferToOutermost;
         }
 
-        if (job.isOutermost && !alreadyReported && shouldReportPackageError(ctx, job)) {
+        if (job.isOutermost && !alreadyReported && packageToReport(ctx, job).exists()) {
             return PackageResolutionAction::ReportPackageError;
         }
 
         return PackageResolutionAction::None;
     }
 
-    // Whether to report a missing import when the outermost component of a constant literal fails to resolve at
-    // `job`'s package-registry cursor, instead of reporting the constant as unresolved.
-    static bool shouldReportPackageError(core::Context ctx, const ConstantResolutionItem &job) {
+    // The package to report a missing import for, when the outermost component of a constant literal fails to resolve
+    // at `job`'s package-registry cursor, or `MangledName()` to report the constant as unresolved instead.
+    static core::packages::MangledName packageToReport(core::Context ctx, const ConstantResolutionItem &job) {
         auto cursorIdentifiesPackage =
             job.packageRegistryCursor.exists() && cursorIsPackage(ctx, job.packageRegistryCursor);
         auto cursorPackage = core::packages::MangledName(job.packageRegistryCursor);
         auto inaccessibleCursorPackage = cursorIdentifiesPackage && !canReferencePackage(ctx, cursorPackage);
         if (!inaccessibleCursorPackage) {
-            return false;
+            return core::packages::MangledName();
         }
 
         bool shouldReport;
@@ -834,7 +834,7 @@ private:
                 shouldReport = false;
                 break;
         }
-        return shouldReport;
+        return shouldReport ? cursorPackage : core::packages::MangledName();
     }
 
     static bool shouldContinueWithPackageRegistryCursor(core::Context ctx, const ConstantResolutionItem &job) {
@@ -1037,7 +1037,7 @@ private:
                     // The copy of this constant in the class body reports the error, and tracks the reference.
                     return;
                 }
-                auto cursorPackage = core::packages::MangledName(job.packageRegistryCursor);
+                auto cursorPackage = packageToReport(ctx, job);
                 auto currentPackage = gs.packageDB().getPackageNameForFile(file);
                 auto currentPackageInfo = gs.packageDB().getPackageInfoNonConst(currentPackage);
                 auto errorLoc = packageBoundaryLoc(ctx, original, cursorPackage);
