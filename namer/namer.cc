@@ -1539,25 +1539,13 @@ private:
         // defines behavior when the package is an outer package that wasn't imported by all its nested packages.
         if (!isBehaviorlessModule(klass.classKind, klass.definesBehavior) &&
             namespacePackage == package->mangledName() &&
-            isRestrictedPackageNamespace(ctx, namespacePackage, packageRegistryOwner)) {
+            ctx.state.packageDB().isRestrictedPackageNamespace(namespacePackage, packageRegistryOwner)) {
             reportPackageNamespaceDefinitionError(ctx, klass, klass.show(ctx, owner), namespacePackage,
                                                   packageRegistryOwner);
             return true;
         }
 
         return false;
-    }
-
-    // Whether this is a package or a namespace on the path to a subpackage where an owning package's
-    // `imported_by_nested_packages!` shouldn't take effect, e.g. because it's not marked or because
-    // a nested package is missing the import.
-    bool isRestrictedPackageNamespace(core::Context ctx, core::packages::MangledName namespacePackage,
-                                      core::ClassOrModuleRef packageRegistryOwner) {
-        if (!namespacePackage.exists() || !packageRegistryOwner.exists()) {
-            return false;
-        }
-        auto &ownerInfo = ctx.state.packageDB().getPackageInfo(namespacePackage);
-        return ownerInfo.exists() && ownerInfo.hasSubPackages && !ownerInfo.importedByNestedPackagesSatisfied();
     }
 
     // The same as `isRestrictedPackageNamespace`, but check whether we own the package namespace first.
@@ -1570,7 +1558,7 @@ private:
             // Attempts to re-open a namespace we don't own are reported elsewhere.
             return false;
         }
-        return isRestrictedPackageNamespace(ctx, data->package, data->packageRegistryOwner);
+        return ctx.state.packageDB().isRestrictedPackageNamespace(data->package, data->packageRegistryOwner);
     }
 
     void reportPackageNamespaceDefinitionError(core::MutableContext ctx, const core::FoundClass &klass,
