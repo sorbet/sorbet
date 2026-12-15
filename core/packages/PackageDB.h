@@ -58,6 +58,7 @@ public:
     // package's `imported_by_nested_packages!` doesn't take effect (see `importedByNestedPackagesSatisfied`).
     // Such a namespace can only be a plain module: no `class`, no behavior.
     bool mustBeBehaviorlessModule(MangledName namespacePackage, ClassOrModuleRef packageRegistryOwner) const;
+    bool mustBeBehaviorlessModule(const core::GlobalState &gs, ClassOrModuleRef namespaceSym) const;
 
     // Get the mangled name of the next package up in the hierarchy from `pkg`, if one exists.
     MangledName getParentPackage(const core::GlobalState &gs, MangledName pkg) const;

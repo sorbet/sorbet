@@ -1558,7 +1558,7 @@ private:
             // Attempts to re-open a namespace we don't own are reported elsewhere.
             return false;
         }
-        return ctx.state.packageDB().mustBeBehaviorlessModule(data->package, data->packageRegistryOwner);
+        return ctx.state.packageDB().mustBeBehaviorlessModule(ctx, symbol);
     }
 
     void reportPackageNamespaceDefinitionError(core::MutableContext ctx, const core::FoundClass &klass,

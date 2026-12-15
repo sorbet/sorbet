@@ -142,6 +142,11 @@ bool PackageDB::mustBeBehaviorlessModule(MangledName namespacePackage, ClassOrMo
     return ownerInfo.exists() && ownerInfo.hasSubPackages && !ownerInfo.importedByNestedPackagesSatisfied();
 }
 
+bool PackageDB::mustBeBehaviorlessModule(const core::GlobalState &gs, ClassOrModuleRef namespaceSym) const {
+    auto data = namespaceSym.data(gs);
+    return mustBeBehaviorlessModule(data->package, data->packageRegistryOwner);
+}
+
 PackageInfo *PackageDB::getPackageInfoNonConst(MangledName mangledName) {
     auto it = packages_.find(mangledName);
     if (it == packages_.end()) {
