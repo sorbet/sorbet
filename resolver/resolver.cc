@@ -1806,6 +1806,9 @@ private:
 
     struct PackageCursorState {
         core::ClassOrModuleRef cursor;
+        // The package that `cursor` belongs to, if any.
+        // (Registry symbols themselves don't record this in their own `package` field.)
+        core::packages::MangledName package;
         PackageCursorPosition position = PackageCursorPosition::None;
     };
 
@@ -1817,8 +1820,10 @@ private:
         if (member.exists() && member.isClassOrModule()) {
             state.cursor = member.asClassOrModuleRef();
             if (cursorIsPackage(ctx, state.cursor)) {
+                state.package = core::packages::MangledName(state.cursor);
                 state.position = PackageCursorPosition::PackageBoundary;
             } else {
+                // A namespace that isn't a package stays in the package enclosing it.
                 state.position = PackageCursorPosition::NamespacePrefix;
             }
             return state;
@@ -1841,11 +1846,11 @@ private:
             return {};
         }
         if (!cursorIsPackage(ctx, cursor)) {
-            return {cursor, PackageCursorPosition::NamespacePrefix};
+            return {cursor, enclosing.data(ctx)->package, PackageCursorPosition::NamespacePrefix};
         }
         auto position = enclosing.data(ctx)->isPackageNamespace() ? PackageCursorPosition::PackageBoundary
                                                                   : PackageCursorPosition::PackageMember;
-        return {cursor, position};
+        return {cursor, core::packages::MangledName(cursor), position};
     }
 
     static PackageCursorState cursorForBareConstant(core::Context ctx, const Nesting *nesting, core::NameRef name) {
@@ -1865,12 +1870,12 @@ private:
             if (member.exists() && member.isClassOrModule()) {
                 auto result = member.asClassOrModuleRef();
                 if (cursorIsPackage(ctx, result)) {
-                    return {result, PackageCursorPosition::PackageBoundary};
+                    return {result, core::packages::MangledName(result), PackageCursorPosition::PackageBoundary};
                 }
-                return {result, PackageCursorPosition::NamespacePrefix};
+                return {result, scopeData->package, PackageCursorPosition::NamespacePrefix};
             }
         }
-        return advancePackageCursor(ctx, {core::Symbols::PackageSpecRegistry()}, name);
+        return advancePackageCursor(ctx, {core::Symbols::PackageSpecRegistry(), core::packages::MangledName()}, name);
     }
 
     PackageCursorState walkUnresolvedConstantLit(core::Context ctx, ast::ExpressionPtr &tree) {
