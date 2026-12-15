@@ -144,6 +144,19 @@ const PackageInfo &PackageDB::getPackageInfo(MangledName mangledName) const {
     return *it->second;
 }
 
+bool PackageDB::mustBeBehaviorlessModule(MangledName namespacePackage, ClassOrModuleRef packageRegistryOwner) const {
+    if (!namespacePackage.exists() || !packageRegistryOwner.exists()) {
+        return false;
+    }
+    auto &ownerInfo = getPackageInfo(namespacePackage);
+    return ownerInfo.exists() && ownerInfo.hasSubPackages && !ownerInfo.importedByNestedPackagesSatisfied();
+}
+
+bool PackageDB::mustBeBehaviorlessModule(const core::GlobalState &gs, ClassOrModuleRef namespaceSym) const {
+    auto data = namespaceSym.data(gs);
+    return mustBeBehaviorlessModule(data->package, data->packageRegistryOwner);
+}
+
 PackageInfo *PackageDB::getPackageInfoNonConst(MangledName mangledName) {
     auto it = packages_.find(mangledName);
     if (it == packages_.end()) {

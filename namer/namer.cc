@@ -47,8 +47,8 @@ using namespace core::packages;
 // [file, owner, originalName, withinExplicitRootScope, behaviorlessModule]
 //
 // A class definition's key also says whether it's a `module` without behavior (see
-// `isBehaviorlessModule`), so that isolating a `class` or behavior on a restricted package namespace
-// doesn't isolate a plain `module` definition of the same namespace in the same file.
+// `isBehaviorlessModule`), so that isolating a `class` or behavior on a package namespace that must be
+// a behaviorless module doesn't isolate a plain `module` definition of the same namespace in the same file.
 using PackageMangledClassKey = tuple<core::FileRef, core::ClassOrModuleRef, core::NameRef, bool, bool>;
 // PackageMangledClassKey → owner::mangledName
 using PackageMangledClasses = UnorderedMap<PackageMangledClassKey, core::ClassOrModuleRef>;
@@ -1539,7 +1539,7 @@ private:
         // defines behavior when the package is an outer package that wasn't imported by all its nested packages.
         if (!isBehaviorlessModule(klass.classKind, klass.definesBehavior) &&
             namespacePackage == package->mangledName() &&
-            isRestrictedPackageNamespace(ctx, namespacePackage, packageRegistryOwner)) {
+            ctx.state.packageDB().mustBeBehaviorlessModule(namespacePackage, packageRegistryOwner)) {
             reportPackageNamespaceDefinitionError(ctx, klass, klass.show(ctx, owner), namespacePackage,
                                                   packageRegistryOwner);
             return true;
@@ -1548,20 +1548,8 @@ private:
         return false;
     }
 
-    // Whether this is a package or a namespace on the path to a subpackage where an owning package's
-    // `imported_by_nested_packages!` shouldn't take effect, e.g. because it's not marked or because
-    // a nested package is missing the import.
-    bool isRestrictedPackageNamespace(core::Context ctx, core::packages::MangledName namespacePackage,
-                                      core::ClassOrModuleRef packageRegistryOwner) {
-        if (!namespacePackage.exists() || !packageRegistryOwner.exists()) {
-            return false;
-        }
-        auto &ownerInfo = ctx.state.packageDB().getPackageInfo(namespacePackage);
-        return ownerInfo.exists() && ownerInfo.hasSubPackages && !ownerInfo.importedByNestedPackagesSatisfied();
-    }
-
-    // The same as `isRestrictedPackageNamespace`, but check whether we own the package namespace first.
-    bool isOwnRestrictedPackageNamespace(core::Context ctx, core::ClassOrModuleRef symbol) {
+    // The same as `mustBeBehaviorlessModule`, but check whether we own the package namespace first.
+    bool ownNamespaceMustBeBehaviorlessModule(core::Context ctx, core::ClassOrModuleRef symbol) {
         if (this->package == nullptr) {
             return false;
         }
@@ -1570,7 +1558,7 @@ private:
             // Attempts to re-open a namespace we don't own are reported elsewhere.
             return false;
         }
-        return isRestrictedPackageNamespace(ctx, data->package, data->packageRegistryOwner);
+        return ctx.state.packageDB().mustBeBehaviorlessModule(ctx, symbol);
     }
 
     void reportPackageNamespaceDefinitionError(core::MutableContext ctx, const core::FoundClass &klass,
@@ -1721,10 +1709,10 @@ private:
         }
         ENFORCE(symbol.exists());
 
-        // A `class` or behavior on a restricted namespace of this file's package is isolated (see
-        // `shouldMangleClassDefinition`), so it never reaches the namespace's own symbol.
+        // A `class` or behavior on a namespace of this file's package that must be a behaviorless module is
+        // isolated (see `shouldMangleClassDefinition`), so it never reaches the namespace's own symbol.
         ENFORCE(isBehaviorlessModule(klass.classKind, klass.definesBehavior) ||
-                    !isOwnRestrictedPackageNamespace(ctx, symbol),
+                    !ownNamespaceMustBeBehaviorlessModule(ctx, symbol),
                 "`{}` should have been isolated", symbol.show(ctx));
 
         const bool isUnknown = klass.classKind == core::FoundClass::Kind::Unknown;
