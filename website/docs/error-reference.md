@@ -3092,7 +3092,7 @@ end
 
 > This error is specific to Stripe's custom `--sorbet-packages` mode. If you are at Stripe, please see [go/modularity](http://go/modularity) for more.
 
-If a package contains a sub-package, the modules (or classes) that make up the path to that subpackage may not have a superclass or mixins, unless the package is marked `imported_by_nested_packages!`. For example, if there are two packages `A` and `A::B`, package `A` is not allowed to define mixins on the `A` module or class.
+If a package contains a sub-package, the modules (or classes) that make up the path to that subpackage may not have mixins, unless the package is marked `imported_by_nested_packages!`. For example, if there are two packages `A` and `A::B`, package `A` is not allowed to define mixins on the `A` module. (A `class`, or a `module` with an `include` or `extend` in a Ruby file, is reported as [4035](#4035) instead; this error covers the remaining cases, such as mixins written in RBI files.)
 
 In package-directed mode, `A::B` can be typechecked before `A`, so it must not be able to observe `A` changing. Marking `A` with `imported_by_nested_packages!` requires every package nested under `A` to `import A` (see [3739](#3739)), which guarantees that `A` is typechecked before, or in the same stratum as, the packages nested under it.
 

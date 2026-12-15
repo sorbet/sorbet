@@ -93,9 +93,9 @@ vector<ast::ExpressionPtr> ClassNew::run(core::MutableContext ctx, ast::Assign *
     auto declLoc = block != nullptr ? core::LocOffsets(asgn->loc.beginPos(), block->loc.beginPos()) : loc;
 
     vector<ast::ExpressionPtr> stats;
-    // Definitions that rewriters build never define behavior, even around code the user wrote.
+    // Classes created from constant assignments define behavior
     stats.emplace_back(ast::MK::Class(loc, declLoc, std::move(asgn->lhs), std::move(ancestors), std::move(body),
-                                      /* definesBehavior */ false));
+                                      /* definesBehavior */ true));
     return stats;
 }
 

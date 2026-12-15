@@ -837,7 +837,8 @@ ast::ExpressionPtr runSingle(core::MutableContext ctx, bool isClass, const ast::
                 classBody.emplace_back(std::move(describedClassMethod));
             }
 
-            // Definitions that rewriters build never define behavior, even around code the user wrote.
+            // Desugar already marked the enclosing class as having behavior (contains method calls).
+            // This class is purely synthetic (not a real class), so we don't need to say that it defines behavior.
             auto classDef = ast::MK::Class(send->loc, declLoc, std::move(name), std::move(ancestors),
                                            std::move(classBody), /* definesBehavior */ false);
 
@@ -941,7 +942,8 @@ ast::ExpressionPtr runSingle(core::MutableContext ctx, bool isClass, const ast::
             ancestors.emplace_back(makeTestClassAncestor(arg.loc(), maybeSharedExamplesName));
 
             auto describeDeclLoc = declLocForSendWithBlock(*send);
-            // Definitions that rewriters build never define behavior, even around code the user wrote.
+            // Desugar already marked the enclosing class as having behavior (contains method calls).
+            // This class is purely synthetic (not a real class), so we don't need to say that it defines behavior.
             return ast::MK::Class(send->loc, describeDeclLoc, std::move(describeName), std::move(ancestors),
                                   std::move(describeBody), /* definesBehavior */ false);
         }
@@ -1037,7 +1039,8 @@ ast::ExpressionPtr runSingle(core::MutableContext ctx, bool isClass, const ast::
                                                      ast::MK::Block0(emptyLoc, move(rspecExampleGroup))));
             }
 
-            // Definitions that rewriters build never define behavior, even around code the user wrote.
+            // Desugar already marked the enclosing class as having behavior (contains method calls).
+            // This class is purely synthetic (not a real class), so we don't need to say that it defines behavior.
             return ast::MK::Module(send->loc, declLoc, move(name), move(rhs), /* definesBehavior */ false);
         }
 
@@ -1092,7 +1095,8 @@ ast::ExpressionPtr runSingle(core::MutableContext ctx, bool isClass, const ast::
             rhs.emplace_back(move(includeStmt));
 
             auto declLoc = send->loc.copyWithZeroLength();
-            // Definitions that rewriters build never define behavior, even around code the user wrote.
+            // Desugar already marked the enclosing class as having behavior (contains method calls).
+            // This class is purely synthetic (not a real class), so we don't need to say that it defines behavior.
             return ast::MK::Class(send->loc, declLoc, std::move(isolatedClassName), std::move(ancestors),
                                   std::move(rhs), /* definesBehavior */ false);
         }

@@ -1385,12 +1385,11 @@ private:
                     break;
 
                 case core::packages::PackageInfo::CanModifyResult::Subpackages:
-                    if (auto e = ctx.beginError(job.ancestor->loc(), core::errors::Resolver::PackageNamespaceMixin)) {
-                        auto attached = job.klass.data(ctx)->topAttachedClass(ctx);
-                        filePackageInfo.explainSubpackageNamespaceError(
-                            ctx, e, job.klass.show(ctx), "have a superclass", attached.data(ctx)->packageRegistryOwner,
-                            attached.show(ctx), "remove the superclass");
-                    }
+                    // Only a `class` has a superclass, and namer isolates every `class` definition of a
+                    // namespace that packages are nested under (`PackageNamespaceDefinition`), so the
+                    // superclass is set on the isolated class, which can be modified.
+                    ENFORCE(false, "Superclass on a package namespace that packages are nested under: `{}`",
+                            job.klass.show(ctx));
                     break;
 
                 case core::packages::PackageInfo::CanModifyResult::NotOwner:

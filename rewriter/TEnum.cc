@@ -152,7 +152,8 @@ optional<ProcessStatResult> processStat(core::MutableContext ctx, ast::ClassDef 
     ast::ClassDef::ANCESTORS_store parent;
     parent.emplace_back(klass->name.deepCopy());
     ast::ClassDef::RHS_store classRhs;
-    // Definitions that rewriters build never define behavior.
+    // The user didn't write this class, and the constant assignment for the enum value stays in
+    // the tree, so this doesn't define behavior.
     auto classDef = ast::MK::Class(statLocZero, statLocZero, classCnst.deepCopy(), std::move(parent),
                                    std::move(classRhs), /* definesBehavior */ false);
 
