@@ -991,8 +991,6 @@ PackageStrata computePackageStrata(core::GlobalState &gs, vector<ast::ParsedFile
 
         auto numFiles = gs.getFiles().size();
         for (int ix = 1; ix < numFiles; ix++) {
-            // A file with no package goes in the first stratum, so it's checked at the same time as the first
-            // stratum of packaged code.
             auto stratum = db.getStratumForFile(core::FileRef(ix));
             ENFORCE(result.focusedPackages != nullptr || stratum != core::packages::Stratum::NONE,
                     "All packages must be present in the condensation graph unless checking a focused set");

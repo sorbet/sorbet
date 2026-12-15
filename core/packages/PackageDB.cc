@@ -98,6 +98,7 @@ void PackageDB::setPackageNameForFile(FileRef file, MangledName mangledName) {
 Stratum PackageDB::getStratumForFile(FileRef file) const {
     auto pkgName = this->getPackageNameForFile(file);
     if (!pkgName.exists()) {
+        // Unpackaged code goes in the first stratum.
         return Stratum(0);
     }
 
