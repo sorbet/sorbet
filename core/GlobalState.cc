@@ -2233,12 +2233,13 @@ unique_ptr<GlobalState> GlobalState::copyForSlowPath(const vector<string> &extra
 }
 
 namespace {
-// Drops the locs from source files in `stratum` or a later one. Locs from `__package.rb` files stay, because every slow
-// path names those files again before the first stratum, replacing their locs in place.
-void dropLocsFromStratum(const GlobalState &gs, SymbolRef::LOC_store &locs, packages::Stratum stratum) {
+// Reset the locs on a symbol's list of locs to what it would have looked like just before
+// restarting at this point in the package graph.
+void removeLocsFromRestartedFiles(const GlobalState &gs, SymbolRef::LOC_store &locs, packages::Stratum restartStratum) {
     auto it = remove_if(locs.begin(), locs.end(), [&](Loc loc) {
         auto file = loc.file();
-        return file.exists() && !file.data(gs).isPackage(gs) && gs.packageDB().getStratumForFile(file) >= stratum;
+        return file.exists() && !file.data(gs).isPackage(gs) &&
+               gs.packageDB().getStratumForFile(file) >= restartStratum;
     });
     locs.erase(it, locs.end());
 }
@@ -2277,7 +2278,7 @@ void GlobalState::copySymbolTableFrom(const GlobalState &other, packages::Stratu
     ENFORCE(this->classAndModules.empty());
     for (auto i = 0; i < offsets.classAndModulesOffset; ++i) {
         auto &sym = this->classAndModules.emplace_back(other.classAndModules[i].deepCopy(*this));
-        dropLocsFromStratum(*this, sym.locs_, toStratum);
+        removeLocsFromRestartedFiles(*this, sym.locs_, toStratum);
     }
 
     // TODO(trevor): multiplex this with the worker pool
@@ -2302,25 +2303,25 @@ void GlobalState::copySymbolTableFrom(const GlobalState &other, packages::Stratu
     ENFORCE(this->methods.empty());
     for (auto i = 0; i < offsets.methodsOffset; ++i) {
         auto &sym = this->methods.emplace_back(other.methods[i].deepCopy(*this));
-        dropLocsFromStratum(*this, sym.locs_, toStratum);
+        removeLocsFromRestartedFiles(*this, sym.locs_, toStratum);
     }
 
     ENFORCE(this->fields.empty());
     for (auto i = 0; i < offsets.fieldsOffset; ++i) {
         auto &sym = this->fields.emplace_back(other.fields[i].deepCopy(*this));
-        dropLocsFromStratum(*this, sym.locs_, toStratum);
+        removeLocsFromRestartedFiles(*this, sym.locs_, toStratum);
     }
 
     ENFORCE(this->typeParameters.empty());
     for (auto i = 0; i < offsets.typeParametersOffset; ++i) {
         auto &sym = this->typeParameters.emplace_back(other.typeParameters[i].deepCopy(*this));
-        dropLocsFromStratum(*this, sym.locs_, toStratum);
+        removeLocsFromRestartedFiles(*this, sym.locs_, toStratum);
     }
 
     ENFORCE(this->typeMembers.empty());
     for (auto i = 0; i < offsets.typeMembersOffset; ++i) {
         auto &sym = this->typeMembers.emplace_back(other.typeMembers[i].deepCopy(*this));
-        dropLocsFromStratum(*this, sym.locs_, toStratum);
+        removeLocsFromRestartedFiles(*this, sym.locs_, toStratum);
     }
 }
 
