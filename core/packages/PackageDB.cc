@@ -134,8 +134,7 @@ const PackageInfo &PackageDB::getPackageInfo(MangledName mangledName) const {
     return *it->second;
 }
 
-bool PackageDB::isRestrictedPackageNamespace(MangledName namespacePackage,
-                                             ClassOrModuleRef packageRegistryOwner) const {
+bool PackageDB::mustBeBehaviorlessModule(MangledName namespacePackage, ClassOrModuleRef packageRegistryOwner) const {
     if (!namespacePackage.exists() || !packageRegistryOwner.exists()) {
         return false;
     }
