@@ -1816,8 +1816,11 @@ private:
         auto member = state.cursor.data(ctx)->findMemberNoDealias(name);
         if (member.exists() && member.isClassOrModule()) {
             state.cursor = member.asClassOrModuleRef();
-            state.position = cursorIsPackage(ctx, state.cursor) ? PackageCursorPosition::PackageBoundary
-                                                                : PackageCursorPosition::NamespacePrefix;
+            if (cursorIsPackage(ctx, state.cursor)) {
+                state.position = PackageCursorPosition::PackageBoundary;
+            } else {
+                state.position = PackageCursorPosition::NamespacePrefix;
+            }
             return state;
         }
         // Once a path has reached a package, all non-package descendants remain owned by that package.
@@ -1837,11 +1840,11 @@ private:
         if (!cursor.exists()) {
             return {};
         }
-        auto position = PackageCursorPosition::NamespacePrefix;
-        if (cursorIsPackage(ctx, cursor)) {
-            position = enclosing.data(ctx)->isPackageNamespace() ? PackageCursorPosition::PackageBoundary
-                                                                 : PackageCursorPosition::PackageMember;
+        if (!cursorIsPackage(ctx, cursor)) {
+            return {cursor, PackageCursorPosition::NamespacePrefix};
         }
+        auto position = enclosing.data(ctx)->isPackageNamespace() ? PackageCursorPosition::PackageBoundary
+                                                                  : PackageCursorPosition::PackageMember;
         return {cursor, position};
     }
 
@@ -1853,16 +1856,18 @@ private:
             if (!scope->scope.isClassOrModule()) {
                 continue;
             }
-            auto cursor = scope->scope.asClassOrModuleRef().data(ctx)->packageRegistryOwner;
+            auto scopeData = scope->scope.asClassOrModuleRef().data(ctx);
+            auto cursor = scopeData->packageRegistryOwner;
             if (!cursor.exists()) {
                 continue;
             }
             auto member = cursor.data(ctx)->findMemberNoDealias(name);
             if (member.exists() && member.isClassOrModule()) {
                 auto result = member.asClassOrModuleRef();
-                auto position = cursorIsPackage(ctx, result) ? PackageCursorPosition::PackageBoundary
-                                                             : PackageCursorPosition::NamespacePrefix;
-                return {result, position};
+                if (cursorIsPackage(ctx, result)) {
+                    return {result, PackageCursorPosition::PackageBoundary};
+                }
+                return {result, PackageCursorPosition::NamespacePrefix};
             }
         }
         return advancePackageCursor(ctx, {core::Symbols::PackageSpecRegistry()}, name);
