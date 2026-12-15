@@ -48,6 +48,10 @@ public:
     // Set the associated package for the file.
     void setPackageNameForFile(FileRef file, MangledName mangledName);
 
+    // The stratum that processes this file's source: its package's stratum, or the first stratum for a file with no
+    // package. Only meaningful once `computePackageStrata` has assigned each package's stratum.
+    Stratum getStratumForFile(FileRef file) const;
+
     MangledName findPackageByPath(const core::GlobalState &gs, core::FileRef file) const;
     MangledName findPackageByPath(const core::GlobalState &gs, const core::File &fileData) const;
 
