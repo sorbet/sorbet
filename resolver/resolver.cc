@@ -783,64 +783,68 @@ private:
         ReportPackageError,
     };
 
+    // What a constant literal's package-registry cursor says about the package it names, if any.
+    struct PackageRegistryCursor {
+        // Whether the cursor exists and is the registry symbol for a package.
+        bool identifiesPackage;
+        // The package named by the cursor (only meaningful if `identifiesPackage`).
+        core::packages::MangledName package;
+        // Whether the cursor identifies a package that the current file's package can't reference.
+        bool inaccessible;
+
+        PackageRegistryCursor(core::Context ctx, const ConstantResolutionItem &job)
+            : identifiesPackage(job.packageRegistryCursor.exists() && cursorIsPackage(ctx, job.packageRegistryCursor)),
+              package(core::packages::MangledName(job.packageRegistryCursor)),
+              inaccessible(identifiesPackage && !canReferencePackage(ctx, package)) {}
+
+        // The package to report a missing import for, when the outermost component of a constant literal fails to
+        // resolve at `job`'s package-registry cursor, or `MangledName()` to report the constant as unresolved instead.
+        core::packages::MangledName packageToReport(const ConstantResolutionItem &job) const {
+            if (!inaccessible) {
+                return core::packages::MangledName();
+            }
+
+            bool shouldReport;
+            switch (job.packageCursorPosition) {
+                case PackageCursorPosition::PackageBoundary:
+                case PackageCursorPosition::PackageMember:
+                    shouldReport = true;
+                    break;
+                case PackageCursorPosition::None:
+                case PackageCursorPosition::NamespacePrefix:
+                    shouldReport = false;
+                    break;
+            }
+            return shouldReport ? package : core::packages::MangledName();
+        }
+    };
+
     // There was an error, but we want to figure out whether to report it...
     // - as a package error now,
     // - as package error in the future (after processing the outermost symbol), or
     // - as a normal "Unable to resolve constant" error
     static PackageResolutionAction packageResolutionAction(core::Context ctx, const ConstantResolutionItem &job,
-                                                           bool alreadyReported) {
+                                                           const PackageRegistryCursor &cursor, bool alreadyReported) {
         if (!shouldCheckPackage(ctx)) {
             return PackageResolutionAction::None;
         }
 
-        auto cursorIdentifiesPackage =
-            job.packageRegistryCursor.exists() && cursorIsPackage(ctx, job.packageRegistryCursor);
-        auto cursorPackage = core::packages::MangledName(job.packageRegistryCursor);
-        auto inaccessibleCursorPackage = cursorIdentifiesPackage && !canReferencePackage(ctx, cursorPackage);
-
         if (!job.isOutermost && job.packageRegistryCursor.exists() &&
-            (!cursorIdentifiesPackage || inaccessibleCursorPackage)) {
+            (!cursor.identifiesPackage || cursor.inaccessible)) {
             return PackageResolutionAction::DeferToOutermost;
         }
 
-        if (job.isOutermost && !alreadyReported && packageToReport(ctx, job).exists()) {
+        if (job.isOutermost && !alreadyReported && cursor.packageToReport(job).exists()) {
             return PackageResolutionAction::ReportPackageError;
         }
 
         return PackageResolutionAction::None;
     }
 
-    // The package to report a missing import for, when the outermost component of a constant literal fails to resolve
-    // at `job`'s package-registry cursor, or `MangledName()` to report the constant as unresolved instead.
-    static core::packages::MangledName packageToReport(core::Context ctx, const ConstantResolutionItem &job) {
-        auto cursorIdentifiesPackage =
-            job.packageRegistryCursor.exists() && cursorIsPackage(ctx, job.packageRegistryCursor);
-        auto cursorPackage = core::packages::MangledName(job.packageRegistryCursor);
-        auto inaccessibleCursorPackage = cursorIdentifiesPackage && !canReferencePackage(ctx, cursorPackage);
-        if (!inaccessibleCursorPackage) {
-            return core::packages::MangledName();
-        }
-
-        bool shouldReport;
-        switch (job.packageCursorPosition) {
-            case PackageCursorPosition::PackageBoundary:
-            case PackageCursorPosition::PackageMember:
-                shouldReport = true;
-                break;
-            case PackageCursorPosition::None:
-            case PackageCursorPosition::NamespacePrefix:
-                shouldReport = false;
-                break;
-        }
-        return shouldReport ? cursorPackage : core::packages::MangledName();
-    }
-
-    static bool shouldContinueWithPackageRegistryCursor(core::Context ctx, const ConstantResolutionItem &job) {
-        auto cursorIdentifiesPackage =
-            job.packageRegistryCursor.exists() && cursorIsPackage(ctx, job.packageRegistryCursor);
-        auto cursorIdentifiesAccessiblePackage =
-            cursorIdentifiesPackage && canReferencePackage(ctx, core::packages::MangledName(job.packageRegistryCursor));
+    static bool shouldContinueWithPackageRegistryCursor(const ConstantResolutionItem &job,
+                                                        const PackageRegistryCursor &cursor) {
         // Cross package boundaries to find nested packages, but preserve unresolved accessible package members.
+        auto cursorIdentifiesAccessiblePackage = cursor.identifiesPackage && !cursor.inaccessible;
         return !cursorIdentifiesAccessiblePackage ||
                job.packageCursorPosition == PackageCursorPosition::PackageBoundary;
     }
@@ -973,8 +977,9 @@ private:
         auto &original = *job.out->original();
         auto scope = ast::cast_tree<ast::ConstantLit>(original.scope);
         auto scopeWasStubbed = scope != nullptr && scope->symbol() == core::Symbols::StubModule();
+        auto cursor = PackageRegistryCursor(ctx, job);
         if (shouldCheckPackage(ctx) && !job.isOutermost && job.packageRegistryCursor.exists() && !scopeWasStubbed &&
-            shouldContinueWithPackageRegistryCursor(ctx, job)) {
+            shouldContinueWithPackageRegistryCursor(job, cursor)) {
             // Lie, and say that this constant resolves to a `<PackageSpecRegistry>`-scoped symbol.
             //
             // We want to report the import that would make the outermost constant resolve, which
@@ -1028,14 +1033,14 @@ private:
             isImport = suggestScope.asClassOrModuleRef().isPackageSpecSymbol(ctx.state);
         }
 
-        auto packageAction = packageResolutionAction(ctx, job, alreadyReported);
+        auto packageAction = packageResolutionAction(ctx, job, cursor, alreadyReported);
         switch (packageAction) {
             case PackageResolutionAction::ReportPackageError: {
                 if (job.isMixinAncestor) {
                     // The copy of this constant in the class body reports the error, and tracks the reference.
                     return;
                 }
-                auto cursorPackage = packageToReport(ctx, job);
+                auto cursorPackage = cursor.packageToReport(job);
                 auto currentPackage = gs.packageDB().getPackageNameForFile(file);
                 auto currentPackageInfo = gs.packageDB().getPackageInfoNonConst(currentPackage);
                 auto errorLoc = packageBoundaryLoc(ctx, original, cursorPackage);
