@@ -16,7 +16,7 @@ TEST_CASE("U4") {
     p.putU4(0);
     p.putU4(1);
     p.putU4(4294967295);
-    UnPickler u(p.result().data(), *logger);
+    auto u = UnPickler::create(p.result(), *logger);
     CHECK_EQ(u.getU4(), 0);
     CHECK_EQ(u.getU4(), 1);
     CHECK_EQ(u.getU4(), 4294967295);
@@ -33,7 +33,7 @@ TEST_CASE("U4U1") {
     p.putU4(1);
     p.putU1(0);
     p.putU4(4294967295);
-    UnPickler u(p.result().data(), *logger);
+    auto u = UnPickler::create(p.result(), *logger);
     CHECK_EQ(u.getU4(), 0);
     CHECK_EQ(u.getU4(), 0);
     CHECK_EQ(u.getStr(), "aaaaa");
@@ -51,7 +51,7 @@ TEST_CASE("U8") {
     p.putS8(1);
     p.putS8(-1);
     p.putS8(9223372036854775807);
-    UnPickler u(p.result().data(), *logger);
+    auto u = UnPickler::create(p.result(), *logger);
     CHECK_EQ(u.getS8(), 0);
     CHECK_EQ(u.getS8(), 1);
     CHECK_EQ(u.getS8(), -1);
@@ -67,7 +67,7 @@ TEST_CASE("Strings") {
     p.putStr("Z");
     p.putStr("НЯ");
     p.putStr("\0\0\0\t\n\f\rНЯЯЯЯЯ");
-    UnPickler u(p.result().data(), *logger);
+    auto u = UnPickler::create(p.result(), *logger);
     CHECK_EQ(u.getStr(), "");
     CHECK_EQ(u.getStr(), "a");
     CHECK_EQ(u.getStr(), "aaaaa");

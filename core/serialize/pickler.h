@@ -28,6 +28,8 @@ class UnPickler {
     uint8_t zeroCounter = 0;
     std::vector<uint8_t> data;
 
+    UnPickler(size_t compressedSize, size_t uncompressedSize, const uint8_t *const compressed, spdlog::logger &tracer);
+
 public:
     uint32_t getU4();
     uint8_t getU1();
@@ -37,7 +39,18 @@ public:
     }
     std::string_view getStr();
     absl::Span<const uint8_t> getBytes();
-    explicit UnPickler(const uint8_t *const compressed, spdlog::logger &tracer);
+
+    // Create an UnPickler from the compressed data.
+    static UnPickler create(const uint8_t *const compressed, spdlog::logger &tracer);
+
+    // Create an UnPickler from the compressed data span.
+    static UnPickler create(absl::Span<const uint8_t> bytes, spdlog::logger &tracer) {
+        return createWithRemaining(bytes, tracer).first;
+    }
+
+    // Create an UnPickler from the input span, and return the span of data that wasn't consumed.
+    static std::pair<UnPickler, absl::Span<const uint8_t>> createWithRemaining(absl::Span<const uint8_t> bytes,
+                                                                               spdlog::logger &tracer);
 };
 
 } // namespace sorbet::core::serialize
