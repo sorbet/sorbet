@@ -23,13 +23,11 @@ run_sorbet() {
 
 run_twice() {
   echo "====first run (cold cache)===="
-  run_sorbet original "$1"
+  run_sorbet "$@"
   echo "====second run (warm cache)===="
-  run_sorbet original "$1"
+  run_sorbet "$@"
 }
 
-# Only the original parser reports an error for an anonymous rest parameter in a block.
-run_twice anonymous_block_param.rb
 fixtures=(
   atoi.rb
   attributes.rb
@@ -40,15 +38,14 @@ fixtures=(
   type_members.rb
   unsupported_nodes.rb
 )
-for file in "${fixtures[@]}"; do
-  run_twice "$file"
-done
 
-echo "====Prism: cold and warm diagnostics must match===="
-for file in "${fixtures[@]}"; do
-  run_sorbet prism "$file" > "$dir/cold"
-  run_sorbet prism "$file" > "$dir/warm"
-  diff -u "$dir/cold" "$dir/warm"
-  # Snapshot just the diagnostic headers; the diff above checks their full text.
-  grep -F 'https://srb.help/' "$dir/cold"
+for parser in original prism; do
+  echo "====parser: $parser===="
+  # Only the original parser reports an error for an anonymous rest parameter in a block.
+  if [[ "$parser" == original ]]; then
+    run_twice "$parser" anonymous_block_param.rb
+  fi
+  for file in "${fixtures[@]}"; do
+    run_twice "$parser" "$file"
+  done
 done
