@@ -7,11 +7,6 @@ namespace sorbet {
 
 class OwnedKeyValueStore;
 
-struct KeyValueStoreValue {
-    const uint8_t *data;
-    size_t len;
-};
-
 /**
  * A database with single writer and multiple readers. Must be owned by a particular thread (via `OwnedKeyValueStore`)
  * before it can be used.
@@ -84,8 +79,8 @@ public:
      * given. */
     void copyTo(const std::string &path) const;
 
-    /** returns nullptr if not found*/
-    KeyValueStoreValue read(std::string_view key) const;
+    /** returns nullopt if not found*/
+    std::optional<absl::Span<const uint8_t>> read(std::string_view key) const;
     /** Reads a string from the key value store. Lifetime of string is tied to the lifetime of the database. Returns an
      * empty string_view if the key does not exist. */
     std::optional<std::string_view> readString(std::string_view key) const;
