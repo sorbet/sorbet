@@ -127,25 +127,38 @@ fi
 rb_src=()
 while IFS='' read -r line; do
   rb_src+=("$line")
-done < <(find "${paths[@]}" \( -name '*.rb' -o -name '*.rbi' -o -name '*.rbupdate' -o -name '*.rbiupdate' \) | LC_COLLATE=C sort)
+done < <(find "${paths[@]}" \( -name '*.rb' -o -name '*.rbi' -o -name '*.rbupdate' -o -name '*.rbiupdate' \) |
+  # A path named directly in test/BUILD is probably in an exclude list, so
+  # let's skip updating it.
+  LC_ALL=C awk 'FILENAME != "-" { build = build $0 "\n"; next }
+                { path = $0; sub(/^test\//, "", path); if (!index(build, path)) print }' test/BUILD - |
+  LC_COLLATE=C sort)
 
 basename=
 srcs=()
 
-# Whether any file in `srcs` has a line matching the pattern. `srcs` is empty
-# for a group made only of update files (`foo.1.rbupdate` has no `__` to group
-# it with `foo.rb`), and grep with no files would read stdin, so check first.
+# Most source groups have no snapshots. Check before looking for test directives.
+has_snapshots() {
+  local exp src
+  for exp in "$basename".*.exp; do
+    [[ -e "$exp" ]] && return 0
+  done
+  for src in "${srcs[@]}"; do
+    [[ -e "$src.document-symbols.exp" ]] && return 0
+  done
+  return 1
+}
+
+# Check whether any of the comments in this group match the directive we're looking for.
 srcs_match() {
-  [ "${#srcs[@]}" -gt 0 ] && grep -q "$1" "${srcs[@]}"
+  local line
+  for line in "${directives[@]}"; do
+    [[ "$line" =~ $1 ]] && return 0
+  done
+  return 1
 }
 
 for this_src in "${rb_src[@]}" DUMMY; do
-  if grep -q "${this_src#test/}" test/BUILD; then
-    # If the test is directly mentioned in test/BULID, it's probably mentioned
-    # in an `exclude` line. Let's skip updating.
-    continue
-  fi
-
   # Packager tests are folder based.
   if [[ "$this_src" =~ (.*/packager/([^/]+)/).* ]]; then
     # Basename for all .exp files in packager folder is "pass.$pass.exp"
@@ -159,7 +172,7 @@ for this_src in "${rb_src[@]}" DUMMY; do
     continue
   fi
 
-  if [ -n "$basename" ]; then
+  if [ -n "$basename" ] && has_snapshots; then
     all_srcs=("${srcs[@]}")
     srcs=()
     for src in "${all_srcs[@]}"; do
@@ -168,6 +181,17 @@ for this_src in "${rb_src[@]}" DUMMY; do
           srcs+=("$src")
           ;;
       esac
+    done
+
+    # Extract comments that could be directives in a single pass over the file(s),
+    # for more efficient matching in `srcs_match` later.
+    directives=()
+    for src in "${srcs[@]}"; do
+      while IFS= read -r line || [[ -n "$line" ]]; do
+        if [[ "$line" == '# '* ]]; then
+          directives+=("$line")
+        fi
+      done < "$src"
     done
 
     args=()
