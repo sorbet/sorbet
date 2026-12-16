@@ -513,7 +513,6 @@ pipeline_tests(
 
             # Fixing a bug in pipeline_test_runner.cc revealed that these tests
             # were not actually running because they use MLHS
-            "testdata/cfg/rescue_var_expression.rb",
             "testdata/parser/misc.rb",
 
             # Legacy-parser variant of `missing_shadow_args_prism.rb` (different parser errors and desugar tree).
@@ -592,9 +591,6 @@ pipeline_tests(
 
             # Prism LSP known failures: fast path
             "testdata/lsp/fast_path/static_field_type.rb",
-
-            # Tests that are also disabled in the pipeline test
-            "testdata/cfg/rescue_var_expression.rb",
 
             # Prism LSP known failures: hover with RBS
             "testdata/lsp/hover_rbs.rb",
