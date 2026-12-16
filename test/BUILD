@@ -577,7 +577,6 @@ pipeline_tests(
             "testdata/lsp/completion/bad_list_elems.rb",
             "testdata/lsp/completion/case_1.rb",
             "testdata/lsp/completion/error_recovery_binop_unop.rb",
-            "testdata/lsp/completion/instance_var.rb",
             "testdata/lsp/completion/method_kwargs.rb",
             "testdata/lsp/completion/method_kwargs_extra.rb",
             "testdata/lsp/completion/missing_assign_rhs.rb",

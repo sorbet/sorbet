@@ -2261,7 +2261,8 @@ ast::ExpressionPtr Desugarer::desugar(pm_node_t *node) {
         }
         case PM_CLASS_VARIABLE_READ_NODE: { // A class variable, like `@@a`
             auto classVarNode = down_cast_nonnull<pm_class_variable_read_node>(node);
-            auto name = translateConstantName(classVarNode->name);
+            auto nameText = parser.resolveConstant(classVarNode->name);
+            auto name = nameText == "@@"sv ? core::Names::cvarNameMissing() : ctx.state.enterNameUTF8(nameText);
             return ast::make_expression<ast::UnresolvedIdent>(location, ast::UnresolvedIdent::Kind::Class, name);
         }
         case PM_CLASS_VARIABLE_TARGET_NODE: { // Target of an indirect write to a class variable
@@ -2839,7 +2840,8 @@ ast::ExpressionPtr Desugarer::desugar(pm_node_t *node) {
         }
         case PM_INSTANCE_VARIABLE_READ_NODE: { // An instance variable, like `@iv`
             auto instanceVarNode = down_cast_nonnull<pm_instance_variable_read_node>(node);
-            auto name = translateConstantName(instanceVarNode->name);
+            auto nameText = parser.resolveConstant(instanceVarNode->name);
+            auto name = nameText == "@"sv ? core::Names::ivarNameMissing() : ctx.state.enterNameUTF8(nameText);
             return ast::make_expression<ast::UnresolvedIdent>(location, ast::UnresolvedIdent::Kind::Instance, name);
         }
         case PM_INSTANCE_VARIABLE_TARGET_NODE: { // Target of an indirect write to an instance variable
