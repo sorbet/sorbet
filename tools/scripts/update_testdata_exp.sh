@@ -132,11 +132,13 @@ done < <(find "${paths[@]}" \( -name '*.rb' -o -name '*.rbi' -o -name '*.rbupdat
 basename=
 srcs=()
 
-# Whether any file in `srcs` has a line matching the pattern. `srcs` is empty
-# for a group made only of update files (`foo.1.rbupdate` has no `__` to group
-# it with `foo.rb`), and grep with no files would read stdin, so check first.
+# Check whether any of the comments in this group match the directive we're looking for.
 srcs_match() {
-  [ "${#srcs[@]}" -gt 0 ] && grep -q "$1" "${srcs[@]}"
+  local line
+  for line in "${directives[@]}"; do
+    [[ "$line" =~ $1 ]] && return 0
+  done
+  return 1
 }
 
 for this_src in "${rb_src[@]}" DUMMY; do
@@ -168,6 +170,17 @@ for this_src in "${rb_src[@]}" DUMMY; do
           srcs+=("$src")
           ;;
       esac
+    done
+
+    # Extract comments that could be directives in a single pass over the file(s),
+    # for more efficient matching in `srcs_match` later.
+    directives=()
+    for src in "${srcs[@]}"; do
+      while IFS= read -r line || [[ -n "$line" ]]; do
+        if [[ "$line" == '# '* ]]; then
+          directives+=("$line")
+        fi
+      done < "$src"
     done
 
     args=()
