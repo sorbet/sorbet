@@ -1,5 +1,6 @@
 #include "main/lsp/requests/hover.h"
 #include "absl/strings/ascii.h"
+#include "absl/strings/str_cat.h"
 #include "absl/strings/str_join.h"
 #include "common/sort/sort.h"
 #include "core/lsp/QueryResponse.h"
@@ -20,11 +21,8 @@ string methodInfoString(const core::GlobalState &gs, const core::DispatchResult 
     while (start != nullptr) {
         auto &component = start->main;
         if (component.method.exists()) {
-            if (!contents.empty()) {
-                contents += "\n";
-            }
-            contents = absl::StrCat(
-                move(contents), "# ", component.method.show(gs), ":\n",
+            absl::StrAppend(
+                &contents, contents.empty() ? "# " : "\n# ", component.method.show(gs), ":\n",
                 core::source_generator::prettyTypeForMethod(gs, component.method, component.receiver, options));
         }
         start = start->secondary.get();
@@ -38,7 +36,7 @@ string methodInfoString(const core::GlobalState &gs, const core::DispatchResult 
     if (!contents.empty()) {
         // Reads from returnType on the overall DispatchResult, which will have aggregated all the
         // components (e.g., unions and intersections)
-        contents = absl::StrCat(move(contents), "\n\n# result type:\n", dispatchResult.returnType.showWithMoreInfo(gs));
+        absl::StrAppend(&contents, "\n\n# result type:\n", dispatchResult.returnType.showWithMoreInfo(gs));
     }
 
     return contents;
