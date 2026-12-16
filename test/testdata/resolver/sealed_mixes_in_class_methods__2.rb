@@ -1,11 +1,11 @@
 # typed: true
 
-class IncludesSealedInOtherFile  # error: `SealedWithSealedClassMethods::ClassMethods` is sealed and cannot be extended in `IncludesSealedInOtherFile`
+class IncludesSealedInOtherFile
   include SealedWithSealedClassMethods  # error: `SealedWithSealedClassMethods` is sealed and cannot be included in `IncludesSealedInOtherFile`
 end
 IncludesSealedInOtherFile.class_method
 
-class IncludesUnsealedInOtherFile  # error: `UnsealedWithSealedClassMethods::ClassMethods` is sealed and cannot be extended in `IncludesUnsealedInOtherFile`
+class IncludesUnsealedInOtherFile
   include UnsealedWithSealedClassMethods
 end
 IncludesUnsealedInOtherFile.class_method

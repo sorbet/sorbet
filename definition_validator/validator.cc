@@ -750,8 +750,8 @@ void validateOverriding(const core::Context ctx, const ast::ExpressionPtr &tree,
     }
 }
 
-core::LocOffsets getAncestorLoc(const core::GlobalState &gs, const ast::ClassDef &classDef,
-                                const core::ClassOrModuleRef ancestor) {
+optional<core::LocOffsets> findAncestorLoc(const core::GlobalState &gs, const ast::ClassDef &classDef,
+                                           const core::ClassOrModuleRef ancestor) {
     for (const auto &anc : classDef.ancestors) {
         const auto ancConst = ast::cast_tree<ast::ConstantLit>(anc);
         if (ancConst != nullptr && ancConst->symbol().dealias(gs) == ancestor) {
@@ -764,8 +764,12 @@ core::LocOffsets getAncestorLoc(const core::GlobalState &gs, const ast::ClassDef
             return anc.loc();
         }
     }
-    // give up
-    return classDef.loc;
+    return nullopt;
+}
+
+core::LocOffsets getAncestorLoc(const core::GlobalState &gs, const ast::ClassDef &classDef,
+                                const core::ClassOrModuleRef ancestor) {
+    return findAncestorLoc(gs, classDef, ancestor).value_or(classDef.loc);
 }
 
 void validateFinalAncestorHelper(core::Context ctx, const core::ClassOrModuleRef klass, const ast::ClassDef &classDef,
@@ -848,37 +852,6 @@ void validateFinal(core::Context ctx, const core::ClassOrModuleRef klass, const 
     validateFinalMethodHelper(ctx, singleton, classDef, klass);
 }
 
-// Ignore RBI files for the purpose of checking sealed (unless there are no other files).
-// Sealed violations in RBI files too frequently come from generated RBI files, and usually if
-// people are using sealed!, they're trying to make the source available to Sorbet anyways.
-// Regardless, the runtime will still ultimately check violations in untyped code.
-core::FileRef bestNonRBIFile(core::Context ctx, const core::ClassOrModuleRef klass) {
-    core::FileRef bestFile;
-    for (const auto &cur : klass.data(ctx)->locs()) {
-        auto curFile = cur.file();
-
-        if (!bestFile.exists()) {
-            bestFile = curFile;
-            continue;
-        }
-
-        if (curFile.data(ctx).isRBI()) {
-            continue;
-        }
-
-        if (bestFile.data(ctx).isRBI()) {
-            bestFile = curFile;
-            continue;
-        }
-
-        if (curFile.data(ctx).strictLevel > bestFile.data(ctx).strictLevel) {
-            bestFile = curFile;
-        }
-    }
-
-    return bestFile;
-}
-
 void validateSealedAncestorHelper(core::Context ctx, const core::ClassOrModuleRef klass, const ast::ClassDef &classDef,
                                   const core::ClassOrModuleRef errMsgClass, const string_view verb) {
     for (const auto &mixin : klass.data(ctx)->mixins()) {
@@ -886,13 +859,20 @@ void validateSealedAncestorHelper(core::Context ctx, const core::ClassOrModuleRe
             continue;
         }
 
-        auto klassFile = bestNonRBIFile(ctx, klass);
+        // Only the definitions of `klass` that name a mixin check it.
+        const auto mixinLoc = findAncestorLoc(ctx, classDef, mixin);
+        if (!mixinLoc.has_value()) {
+            continue;
+        }
+
+        // Like the runtime's `included` and `extended` hooks, check the file that the `include` or `extend` is in.
+        auto klassFile = ctx.file;
 
         if (absl::c_any_of(mixin.data(ctx)->sealedLocs(ctx),
                            [klassFile](auto loc) { return loc.file() == klassFile; })) {
             continue;
         }
-        if (auto e = ctx.beginError(getAncestorLoc(ctx, classDef, mixin), core::errors::Resolver::SealedAncestor)) {
+        if (auto e = ctx.beginError(mixinLoc.value(), core::errors::Resolver::SealedAncestor)) {
             e.setHeader("`{}` is sealed and cannot be {} in `{}`", mixin.show(ctx), verb, errMsgClass.show(ctx));
             for (auto loc : mixin.data(ctx)->sealedLocs(ctx)) {
                 e.addErrorLine(loc, "`{}` was marked sealed and can only be {} in this file", mixin.show(ctx), verb);
@@ -902,13 +882,23 @@ void validateSealedAncestorHelper(core::Context ctx, const core::ClassOrModuleRe
 }
 
 void validateSealed(core::Context ctx, const core::ClassOrModuleRef klass, const ast::ClassDef &classDef) {
+    // RBI files often restate the ancestors of a class whose source Sorbet also sees (e.g., generated RBIs), and the
+    // source is checked on its own. When an RBI is all Sorbet sees, it's usually for a gem, where the error wouldn't be
+    // actionable. Either way, the runtime still checks the real `include`, `extend` or subclass.
+    if (ctx.file.data(ctx).isRBI()) {
+        return;
+    }
+
     const auto superClass = klass.data(ctx)->superClass();
-    if (superClass.exists() && superClass.data(ctx)->flags.isSealed) {
-        auto file = bestNonRBIFile(ctx, klass);
+    // Only the definitions of `klass` that name its superclass check it.
+    optional<core::LocOffsets> superClassLoc;
+    if (superClass.exists() && superClass.data(ctx)->flags.isSealed &&
+        (superClassLoc = findAncestorLoc(ctx, classDef, superClass))) {
+        // Like the runtime's `inherited` hook, check the file that the `class Child < Parent` is in.
+        auto file = ctx.file;
 
         if (!absl::c_any_of(superClass.data(ctx)->sealedLocs(ctx), [file](auto loc) { return loc.file() == file; })) {
-            if (auto e =
-                    ctx.beginError(getAncestorLoc(ctx, classDef, superClass), core::errors::Resolver::SealedAncestor)) {
+            if (auto e = ctx.beginError(superClassLoc.value(), core::errors::Resolver::SealedAncestor)) {
                 e.setHeader("`{}` is sealed and cannot be inherited by `{}`", superClass.show(ctx), klass.show(ctx));
                 for (auto loc : superClass.data(ctx)->sealedLocs(ctx)) {
                     e.addErrorLine(loc, "`{}` was marked sealed and can only be inherited in this file",
