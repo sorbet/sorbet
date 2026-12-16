@@ -300,3 +300,41 @@ test/cli/errors-skip-cache/unsupported_nodes.rb:19: Unsupported node type `Poste
     20 |  puts "bye"
     21 |}
 Errors: 7
+====Prism: cold and warm diagnostics must match====
+test/cli/errors-skip-cache/atoi.rb:3: Unsupported integer literal: `36893488147419103232` https://srb.help/3002
+test/cli/errors-skip-cache/attributes.rb:6: Bad attribute name `bad attribute name` https://srb.help/3501
+test/cli/errors-skip-cache/attributes.rb:8: The type for an `attr` cannot contain `type_parameters` https://srb.help/3504
+test/cli/errors-skip-cache/block_arg.rb:3: unexpected '&', expecting end-of-input https://srb.help/2001
+test/cli/errors-skip-cache/block_arg.rb:3: unexpected '&', ignoring it https://srb.help/2001
+test/cli/errors-skip-cache/block_arg.rb:4: block argument should not be given https://srb.help/2001
+test/cli/errors-skip-cache/block_arg.rb:5: unexpected '&', expecting end-of-input https://srb.help/2001
+test/cli/errors-skip-cache/block_arg.rb:5: unexpected '&', ignoring it https://srb.help/2001
+test/cli/errors-skip-cache/block_arg.rb:6: block argument should not be given https://srb.help/2001
+test/cli/errors-skip-cache/block_arg.rb:7: unexpected '&', expecting end-of-input https://srb.help/2001
+test/cli/errors-skip-cache/block_arg.rb:7: unexpected '&', ignoring it https://srb.help/2001
+test/cli/errors-skip-cache/block_arg.rb:8: block argument should not be given https://srb.help/2001
+test/cli/errors-skip-cache/block_arg.rb:3: Invalid next https://srb.help/2001
+test/cli/errors-skip-cache/block_arg.rb:4: Invalid next https://srb.help/2001
+test/cli/errors-skip-cache/block_arg.rb:5: Invalid break https://srb.help/2001
+test/cli/errors-skip-cache/block_arg.rb:6: Invalid break https://srb.help/2001
+test/cli/errors-skip-cache/constant_reassignment.rb:3: Constant reassignment is not supported https://srb.help/3005
+test/cli/errors-skip-cache/constant_reassignment.rb:3: Constant reassignment is not supported https://srb.help/3005
+test/cli/errors-skip-cache/constant_reassignment.rb:4: Constant reassignment is not supported https://srb.help/3005
+test/cli/errors-skip-cache/constant_reassignment.rb:4: Constant reassignment is not supported https://srb.help/3005
+test/cli/errors-skip-cache/constant_reassignment.rb:5: Constant reassignment is not supported https://srb.help/3005
+test/cli/errors-skip-cache/constant_reassignment.rb:5: Constant reassignment is not supported https://srb.help/3005
+test/cli/errors-skip-cache/props.rb:6: `T.nilable(T.untyped)` is the same as `T.untyped` https://srb.help/3512
+test/cli/errors-skip-cache/props.rb:10: Cannot use `prop` in an immutable struct https://srb.help/3511
+test/cli/errors-skip-cache/props.rb:5: Superclasses must only contain constant literals https://srb.help/4002
+test/cli/errors-skip-cache/props.rb:6: Method `prop` does not exist on `T.class_of(A)` https://srb.help/7003
+test/cli/errors-skip-cache/sclass.rb:3: `class << EXPRESSION` is only supported for `class << self` https://srb.help/3001
+test/cli/errors-skip-cache/type_members.rb:7: Duplicate type member `X` https://srb.help/4011
+test/cli/errors-skip-cache/unsupported_nodes.rb:7: unexpected void value expression https://srb.help/2001
+test/cli/errors-skip-cache/unsupported_nodes.rb:11: expected `then` or `;` or '\n' https://srb.help/2001
+test/cli/errors-skip-cache/unsupported_nodes.rb:15: expected `then` or `;` or '\n' https://srb.help/2001
+test/cli/errors-skip-cache/unsupported_nodes.rb:7: Invalid redo https://srb.help/2001
+test/cli/errors-skip-cache/unsupported_nodes.rb:3: Unsupported node type `Preexe` https://srb.help/3003
+test/cli/errors-skip-cache/unsupported_nodes.rb:7: Unsupported node type `Redo` https://srb.help/3003
+test/cli/errors-skip-cache/unsupported_nodes.rb:10: Unsupported node type `IFlipflop` https://srb.help/3003
+test/cli/errors-skip-cache/unsupported_nodes.rb:14: Unsupported node type `EFlipflop` https://srb.help/3003
+test/cli/errors-skip-cache/unsupported_nodes.rb:19: Unsupported node type `Postexe` https://srb.help/3003
