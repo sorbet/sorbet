@@ -515,11 +515,6 @@ pipeline_tests(
             # Legacy-parser variant of `missing_shadow_args_prism.rb` (different parser errors and desugar tree).
             "testdata/parser/error_recovery/missing_shadow_args.rb",
 
-            # Fixing a bug in pipeline_test_runner.cc revealed that these tests
-            # were not actually running because they have RBS support enabled
-            "testdata/lsp/hover_rbs.rb",
-            "testdata/lsp/hover_rbs_assertions_let.rb",
-
             # Mismatched parse tree for file with syntax error
             "testdata/namer/malformed_payload_data_namespace.rb",
         ],
