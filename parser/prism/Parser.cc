@@ -23,7 +23,7 @@ Prism::ParseResult Parser::run(core::MutableContext ctx, bool preserveConcreteSy
     for (auto &error : errors) {
         if (error.id != PM_ERR_UNEXPECTED_TOKEN_CLOSE_CONTEXT) {
             auto loc = core::Loc(ctx.file, parser->translateLocation(error.location));
-            if (auto e = ctx.state.beginError(loc, core::errors::Parser::ParserError)) {
+            if (auto e = ctx.state.beginIndexerError(loc, core::errors::Parser::ParserError)) {
                 e.setHeader("{}", error.message);
             }
         }

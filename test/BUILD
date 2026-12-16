@@ -584,7 +584,6 @@ pipeline_tests(
             "testdata/lsp/completion/missing_const_name.rb",
             "testdata/lsp/completion/overridable.rb",
             "testdata/lsp/completion/symbol_proc.rb",
-            "testdata/lsp/completion/untyped_parse_errors.rb",
 
             # Prism LSP known failures: fast path
             "testdata/lsp/fast_path/static_field_type.rb",
