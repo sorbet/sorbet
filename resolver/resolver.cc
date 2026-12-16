@@ -1806,6 +1806,9 @@ private:
 
     struct PackageCursorState {
         core::ClassOrModuleRef cursor;
+        // The package that `cursor` belongs to, if any.
+        // (Registry symbols themselves don't record this in their own `package` field.)
+        core::packages::MangledName package;
         PackageCursorPosition position = PackageCursorPosition::None;
     };
 
@@ -1816,8 +1819,13 @@ private:
         auto member = state.cursor.data(ctx)->findMemberNoDealias(name);
         if (member.exists() && member.isClassOrModule()) {
             state.cursor = member.asClassOrModuleRef();
-            state.position = cursorIsPackage(ctx, state.cursor) ? PackageCursorPosition::PackageBoundary
-                                                                : PackageCursorPosition::NamespacePrefix;
+            if (cursorIsPackage(ctx, state.cursor)) {
+                state.package = core::packages::MangledName(state.cursor);
+                state.position = PackageCursorPosition::PackageBoundary;
+            } else {
+                // A namespace that isn't a package stays in the package enclosing it.
+                state.position = PackageCursorPosition::NamespacePrefix;
+            }
             return state;
         }
         // Once a path has reached a package, all non-package descendants remain owned by that package.
@@ -1837,12 +1845,12 @@ private:
         if (!cursor.exists()) {
             return {};
         }
-        auto position = PackageCursorPosition::NamespacePrefix;
-        if (cursorIsPackage(ctx, cursor)) {
-            position = enclosing.data(ctx)->isPackageNamespace() ? PackageCursorPosition::PackageBoundary
-                                                                 : PackageCursorPosition::PackageMember;
+        if (!cursorIsPackage(ctx, cursor)) {
+            return {cursor, enclosing.data(ctx)->package, PackageCursorPosition::NamespacePrefix};
         }
-        return {cursor, position};
+        auto position = enclosing.data(ctx)->isPackageNamespace() ? PackageCursorPosition::PackageBoundary
+                                                                  : PackageCursorPosition::PackageMember;
+        return {cursor, core::packages::MangledName(cursor), position};
     }
 
     static PackageCursorState cursorForBareConstant(core::Context ctx, const Nesting *nesting, core::NameRef name) {
@@ -1853,19 +1861,21 @@ private:
             if (!scope->scope.isClassOrModule()) {
                 continue;
             }
-            auto cursor = scope->scope.asClassOrModuleRef().data(ctx)->packageRegistryOwner;
+            auto scopeData = scope->scope.asClassOrModuleRef().data(ctx);
+            auto cursor = scopeData->packageRegistryOwner;
             if (!cursor.exists()) {
                 continue;
             }
             auto member = cursor.data(ctx)->findMemberNoDealias(name);
             if (member.exists() && member.isClassOrModule()) {
                 auto result = member.asClassOrModuleRef();
-                auto position = cursorIsPackage(ctx, result) ? PackageCursorPosition::PackageBoundary
-                                                             : PackageCursorPosition::NamespacePrefix;
-                return {result, position};
+                if (cursorIsPackage(ctx, result)) {
+                    return {result, core::packages::MangledName(result), PackageCursorPosition::PackageBoundary};
+                }
+                return {result, scopeData->package, PackageCursorPosition::NamespacePrefix};
             }
         }
-        return advancePackageCursor(ctx, {core::Symbols::PackageSpecRegistry()}, name);
+        return advancePackageCursor(ctx, {core::Symbols::PackageSpecRegistry(), core::packages::MangledName()}, name);
     }
 
     PackageCursorState walkUnresolvedConstantLit(core::Context ctx, ast::ExpressionPtr &tree) {
@@ -1902,8 +1912,17 @@ private:
                 }
                 scopeWasEmpty = false;
 
+                auto jobCursor = cursor.cursor;
+                auto jobPosition = cursor.position;
+                if (isOutermost && cursor.position == PackageCursorPosition::NamespacePrefix &&
+                    cursor.package.exists()) {
+                    // Nothing follows the outermost component, so it can't reach a package nested under this
+                    // namespace: the constant belongs to the package enclosing it.
+                    jobCursor = cursor.package.owner;
+                    jobPosition = PackageCursorPosition::PackageMember;
+                }
                 ConstantResolutionItem job{
-                    resolver.nesting_, constant, cursor.cursor, isOutermost, cursor.position,
+                    resolver.nesting_, constant, jobCursor, isOutermost, jobPosition,
                 };
                 job.isMixinAncestor = resolver.inMixinAncestor_;
                 auto resolved = resolveConstantJob(ctx, job, resolver.packageReferences_);
