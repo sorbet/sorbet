@@ -1258,7 +1258,7 @@ vector<uint8_t> Serializer::storeTree(const core::File &file, const ast::ParsedF
     return p.result();
 }
 
-ast::ExpressionPtr Serializer::loadTree(const core::GlobalState &gs, core::File &file, const uint8_t *const data) {
+ast::ExpressionPtr Serializer::loadTree(const core::GlobalState &gs, core::File &file, absl::Span<const uint8_t> data) {
     auto p = UnPickler::create(data, gs.tracer());
 
     // See comment in `serialize.h` above `loadTree`.
