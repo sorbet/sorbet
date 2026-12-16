@@ -182,6 +182,7 @@ void CFGBuilder::dealias(core::Context ctx, CFG &cfg) {
     vector<UnorderedMap<LocalRef, LocalRef>> outAliases;
     outAliases.resize(cfg.maxBasicBlockId);
 
+    UIntSet mayHaveAlias(cfg.numLocalVariables());
     for (auto it = cfg.forwardsTopoSort.rbegin(); it != cfg.forwardsTopoSort.rend(); ++it) {
         auto &bb = *it;
         if (bb == cfg.deadBlock()) {
@@ -206,7 +207,7 @@ void CFGBuilder::dealias(core::Context ctx, CFG &cfg) {
 
         // Overapproximation of the set of variables that have aliases.
         // Will have false positives, but no false negatives. Avoids an expensive inner loop below.
-        UIntSet mayHaveAlias(cfg.numLocalVariables());
+        mayHaveAlias.clear();
         for (auto &alias : current) {
             mayHaveAlias.add(alias.second.id());
         }
