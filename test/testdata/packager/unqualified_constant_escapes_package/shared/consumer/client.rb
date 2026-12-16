@@ -4,19 +4,17 @@ module Shared # error: Package `Shared::Consumer` may not open `Shared`
   module Consumer
     class Client
       def call
-        # Unqualified `Secret` is not defined in this package's namespace `Shared::Consumer`.
-        # Because this file nests `module Shared` around `module Consumer`, the parent namespace
-        # `Shared` is a lexical scope here, so constant resolution walks Client -> Consumer ->
-        # Shared and finds `Shared::Secret`, which belongs to the *parent* package `Shared`. The
-        # resolver never stops at package boundaries; the packager then flags the cross-package
-        # reference because `Shared` is neither imported here nor exports `Secret`.
+        # `Secret` is defined in the parent package `Shared`, which this package doesn't import. This file nests
+        # `module Shared` around `module Consumer`, so `Shared` is a lexical scope here, but constant resolution
+        # skips the members of a package that the file can't reference, as if the file had used the compact form
+        # `module Shared::Consumer`. Otherwise, whether `Secret` resolved would depend on whether `Shared`'s files
+        # had been read, which package-directed mode doesn't guarantee.
         Secret
-      # ^^^^^^ error: `Shared` is not imported
+      # ^^^^^^ error: Unable to resolve constant `Secret`
 
-        # `Secret2` is exported from `Shared`, but `Shared::Consumer` still doesn't import `Shared`,
-        # so the cross-package reference is flagged for the missing import rather than the export.
+        # The same goes for `Secret2`.
         Secret2
-      # ^^^^^^^ error: `Shared` is not imported
+      # ^^^^^^^ error: Unable to resolve constant `Secret2`
       end
     end
   end

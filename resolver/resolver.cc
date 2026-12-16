@@ -369,10 +369,18 @@ private:
         auto *scope = nesting;
         while (scope != nullptr) {
             if (scope->scope.isClassOrModule()) {
+                // If this lexical scope is the namespace of a package that we can't reference, skip its members.
+                // We've already reported the error that you're not allowed to open this lexical scope elsewhere.
+                auto scopeData = scope->scope.asClassOrModuleRef().data(ctx);
+                auto packageRegistryScope = scopeData->packageRegistryOwner;
+                auto skipMembers = scope->checkPackageRegistry && shouldCheckPackage(ctx) &&
+                                   cursorIsPackage(ctx, packageRegistryScope) &&
+                                   !canReferencePackage(ctx, core::packages::MangledName(packageRegistryScope));
+
                 // We don't want to rely on existing information in the symbol table for the
                 // fast path in LSP, but we do need to explicitly look through type template
                 // static fields to find the field on the singleton class.
-                auto lookup = scope->scope.asClassOrModuleRef().data(ctx)->findMemberNoDealias(name);
+                auto lookup = skipMembers ? core::SymbolRef() : scopeData->findMemberNoDealias(name);
                 if (lookup.isStaticField(ctx)) {
                     if (lookup.asFieldRef().data(ctx)->isClassAlias()) {
                         auto dealiased = lookup.dealias(ctx);
