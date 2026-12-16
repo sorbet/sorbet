@@ -432,14 +432,6 @@ pipeline_tests(
             "testdata/desugar/bad_block_pass.rb",
 
             # Additional failing Prism tests - various location and desugaring differences
-            "testdata/compiler/block_iseq_names.rb",
-            "testdata/compiler/exceptions/raise_across_interop__*.rb",
-            "testdata/compiler/exceptions/rescue_in_block.rb",
-            "testdata/compiler/intrinsics/array_compact.rb",
-            "testdata/compiler/intrinsics/array_compact_bang.rb",
-            "testdata/compiler/intrinsics/array_reject_bang.rb",
-            "testdata/compiler/intrinsics/hash_merge.rb",
-            "testdata/compiler/intrinsics/hash_merge_bang.rb",
             "testdata/core/fuzz_unparsable.rb",
             "testdata/desugar/fuzz_block_pass.rb",
             "testdata/desugar/fuzz_break_do_end.rb",
@@ -447,7 +439,6 @@ pipeline_tests(
             "testdata/desugar/pattern_matching_pins.rb",
             "testdata/infer/fuzz_uninitialized_vars.rb",
             "testdata/infer/missing_method_name.rb",
-            "testdata/infer/or_and_conditional_branch.rb",
             "testdata/infer/t_proc_metatype.rb",
             "testdata/lsp/code_actions/extract_variable_single/invalid.rb",
             "testdata/lsp/completion/error_recovery_binop_unop.rb",
@@ -466,7 +457,6 @@ pipeline_tests(
             "testdata/lsp/completion/symbol_proc.rb",
             "testdata/lsp/completion/untyped_parse_errors.rb",
             "testdata/lsp/completion/untyped_receiver.rb",
-            "testdata/lsp/hover_methods_inside_block.rb",
             "testdata/lsp/show_symbol.rb",
             "testdata/namer/duplicate_field_error.rb",
             "testdata/parser/bad_argument_crash.rb",
@@ -479,15 +469,12 @@ pipeline_tests(
             "testdata/parser/it_param_invalid_syntax.rb",
             "testdata/parser/it_param_with_explicit_args.rb",
             "testdata/parser/kwargs_missing_comma_unsupported.rb",
-            "testdata/resolver/it_param_rspec_method.rb",
-            "testdata/resolver/sig_misc.rb",
             "testdata/rewriter/initializer_no_arg_with_local.rb",
             "testdata/desugar/op_asgn_kw_block.rb",
 
             # Prism desugared tree doesn't match legacy desugared tree (desugar differences)
             "testdata/desugar/destructure_rest.rb",
             "testdata/desugar/star_in_block_arg.rb",
-            "testdata/infer/generics/validator.rb",
             "testdata/lsp/fast_path/alias_stub_module__*.rb",
             "testdata/lsp/fast_path/not_enough_files/not_enough_files__*.rb",
             "testdata/lsp/fast_path/too_many_files/too_many_files__*.rb",
@@ -503,7 +490,6 @@ pipeline_tests(
             "testdata/infer/untyped.rb",
             "testdata/parser/error_recovery/eof_8.rb",
             "testdata/parser/error_recovery/other_missing_end.rb",
-            "testdata/rbi/proc.rb",
 
             # Prism preserves more of the structure than the legacy parser
             "testdata/parser/error_recovery/block_forwarding_invalid_def.rb",
@@ -514,11 +500,6 @@ pipeline_tests(
 
             # Legacy-parser variant of `missing_shadow_args_prism.rb` (different parser errors and desugar tree).
             "testdata/parser/error_recovery/missing_shadow_args.rb",
-
-            # Fixing a bug in pipeline_test_runner.cc revealed that these tests
-            # were not actually running because they have RBS support enabled
-            "testdata/lsp/hover_rbs.rb",
-            "testdata/lsp/hover_rbs_assertions_let.rb",
 
             # Mismatched parse tree for file with syntax error
             "testdata/namer/malformed_payload_data_namespace.rb",
