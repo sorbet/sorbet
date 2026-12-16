@@ -51,9 +51,9 @@ bb1[firstDead=-1](<returnMethodTemp>$2):
 # - bb0
 # - bb4
 bb3[firstDead=-1](final_attempt: T.untyped, foo: T.untyped, <exceptionValue>$4: Exception):
-    <cfgAlias>$7: T.class_of(StandardError) = alias <C StandardError>
-    <isaCheckTemp>$8: T::Boolean = <cfgAlias>$7: T.class_of(StandardError).===(<exceptionValue>$4: Exception)
-    <isaCheckTemp>$8 -> (T::Boolean ? bb7 : bb8)
+    <exceptionClassTemp>$6: T.class_of(StandardError) = alias <C StandardError>
+    <isaCheckTemp>$7: T::Boolean = <exceptionClassTemp>$6: T.class_of(StandardError).===(<exceptionValue>$4: Exception)
+    <isaCheckTemp>$7 -> (T::Boolean ? bb7 : bb8)
 
 # backedges
 # - bb0
@@ -63,8 +63,8 @@ bb4[firstDead=-1](final_attempt: T.untyped, foo: T.untyped):
 
 # backedges
 # - bb4
-bb6[firstDead=-1](final_attempt: T.untyped, foo: T.untyped, err: NilClass, <gotoDeadTemp>$9: NilClass):
-    <gotoDeadTemp>$9 -> (NilClass ? bb1 : bb9)
+bb6[firstDead=-1](final_attempt: T.untyped, foo: T.untyped, err: NilClass, <gotoDeadTemp>$8: NilClass):
+    <gotoDeadTemp>$8 -> (NilClass ? bb1 : bb9)
 
 # backedges
 # - bb3
@@ -73,13 +73,13 @@ bb7[firstDead=-1](final_attempt: T.untyped, foo: T.untyped, <exceptionValue>$4: 
     <exceptionValue>$4: NilClass = nil
     <keepForCfgTemp>$5: T.untyped = <keep-alive> <exceptionValue>$4
     err: StandardError = e
-    <gotoDeadTemp>$9 -> (NilClass ? bb1 : bb9)
+    <gotoDeadTemp>$8 -> (NilClass ? bb1 : bb9)
 
 # backedges
 # - bb3
 bb8[firstDead=-1](final_attempt: T.untyped, foo: T.untyped):
-    <gotoDeadTemp>$9: TrueClass = true
-    <gotoDeadTemp>$9 -> (TrueClass ? bb1 : bb9)
+    <gotoDeadTemp>$8: TrueClass = true
+    <gotoDeadTemp>$8 -> (TrueClass ? bb1 : bb9)
 
 # backedges
 # - bb6
@@ -105,8 +105,8 @@ bb11[firstDead=-1](final_attempt: T.untyped, foo: T.untyped, err: StandardError,
 # - bb10
 # - bb11
 bb13[firstDead=-1](is_successful: T::Boolean, ||$2: T.untyped):
-    <ifTemp>$13: T.untyped = ||$2
-    <ifTemp>$13 -> (T.untyped ? bb19 : bb20)
+    <ifTemp>$12: T.untyped = ||$2
+    <ifTemp>$12 -> (T.untyped ? bb19 : bb20)
 
 # backedges
 # - bb10
@@ -117,22 +117,22 @@ bb14[firstDead=-1](foo: T.untyped, err: StandardError, is_successful: FalseClass
 # backedges
 # - bb14
 bb15[firstDead=-1](foo: T.untyped, is_successful: FalseClass):
-    <ifTemp>$13: T.untyped = foo
-    <ifTemp>$13 -> (T.untyped ? bb19 : bb20)
+    <ifTemp>$12: T.untyped = foo
+    <ifTemp>$12 -> (T.untyped ? bb19 : bb20)
 
 # backedges
 # - bb14
 bb16[firstDead=0](err: StandardError, is_successful: FalseClass):
-    <ifTemp>$13 = err
-    <ifTemp>$13 -> (<nullptr> ? bb19 : bb20)
+    <ifTemp>$12 = err
+    <ifTemp>$12 -> (<nullptr> ? bb19 : bb20)
 
 # backedges
 # - bb13
 # - bb15
 # - bb16
 bb19[firstDead=-1](is_successful: T::Boolean):
-    <ifTemp>$18: T::Boolean = is_successful: T::Boolean.!()
-    <ifTemp>$18 -> (T::Boolean ? bb21 : bb22)
+    <ifTemp>$17: T::Boolean = is_successful: T::Boolean.!()
+    <ifTemp>$17 -> (T::Boolean ? bb21 : bb22)
 
 # backedges
 # - bb13

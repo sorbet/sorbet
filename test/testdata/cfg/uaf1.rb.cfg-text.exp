@@ -47,7 +47,7 @@ bb1[firstDead=-1]():
 # backedges
 # - bb0
 # - bb13
-bb2[firstDead=-1](<self>: A, <block-pre-call-temp>$5: Sorbet::Private::Static::Void, <selfRestore>$6: A, <blockReturnTemp>$7: NilClass, <gotoDeadTemp>$13: NilClass):
+bb2[firstDead=-1](<self>: A, <block-pre-call-temp>$5: Sorbet::Private::Static::Void, <selfRestore>$6: A, <blockReturnTemp>$7: NilClass, <gotoDeadTemp>$12: NilClass):
     # outerLoops: 1
     <block-call> -> (NilClass ? bb5 : bb3)
 
@@ -60,7 +60,7 @@ bb3[firstDead=2](<block-pre-call-temp>$5: Sorbet::Private::Static::Void, <selfRe
 
 # backedges
 # - bb2
-bb5[firstDead=-1](<self>: A, <block-pre-call-temp>$5: Sorbet::Private::Static::Void, <selfRestore>$6: A, <blockReturnTemp>$7: NilClass, <gotoDeadTemp>$13: NilClass):
+bb5[firstDead=-1](<self>: A, <block-pre-call-temp>$5: Sorbet::Private::Static::Void, <selfRestore>$6: A, <blockReturnTemp>$7: NilClass, <gotoDeadTemp>$12: NilClass):
     # outerLoops: 1
     <self>: A = loadSelf(map)
     <exceptionValue>$8: T.nilable(Exception) = <get-current-exception>
@@ -69,15 +69,15 @@ bb5[firstDead=-1](<self>: A, <block-pre-call-temp>$5: Sorbet::Private::Static::V
 # backedges
 # - bb5
 # - bb8
-bb7[firstDead=-1](<self>: A, <block-pre-call-temp>$5: Sorbet::Private::Static::Void, <selfRestore>$6: A, <blockReturnTemp>$7: T.nilable(Integer), <exceptionValue>$8: Exception, <gotoDeadTemp>$13: NilClass):
+bb7[firstDead=-1](<self>: A, <block-pre-call-temp>$5: Sorbet::Private::Static::Void, <selfRestore>$6: A, <blockReturnTemp>$7: T.nilable(Integer), <exceptionValue>$8: Exception, <gotoDeadTemp>$12: NilClass):
     # outerLoops: 1
-    <cfgAlias>$11: T.class_of(StandardError) = alias <C StandardError>
-    <isaCheckTemp>$12: T::Boolean = <cfgAlias>$11: T.class_of(StandardError).===(<exceptionValue>$8: Exception)
-    <isaCheckTemp>$12 -> (T::Boolean ? bb11 : bb12)
+    <exceptionClassTemp>$10: T.class_of(StandardError) = alias <C StandardError>
+    <isaCheckTemp>$11: T::Boolean = <exceptionClassTemp>$10: T.class_of(StandardError).===(<exceptionValue>$8: Exception)
+    <isaCheckTemp>$11 -> (T::Boolean ? bb11 : bb12)
 
 # backedges
 # - bb5
-bb8[firstDead=-1](<self>: A, <block-pre-call-temp>$5: Sorbet::Private::Static::Void, <selfRestore>$6: A, <gotoDeadTemp>$13: NilClass):
+bb8[firstDead=-1](<self>: A, <block-pre-call-temp>$5: Sorbet::Private::Static::Void, <selfRestore>$6: A, <gotoDeadTemp>$12: NilClass):
     # outerLoops: 1
     <blockReturnTemp>$7: Integer(1) = 1
     <exceptionValue>$8: T.nilable(Exception) = <get-current-exception>
@@ -85,33 +85,33 @@ bb8[firstDead=-1](<self>: A, <block-pre-call-temp>$5: Sorbet::Private::Static::V
 
 # backedges
 # - bb8
-bb10[firstDead=-1](<self>: A, <block-pre-call-temp>$5: Sorbet::Private::Static::Void, <selfRestore>$6: A, <blockReturnTemp>$7: Integer(1), <gotoDeadTemp>$13: NilClass):
+bb10[firstDead=-1](<self>: A, <block-pre-call-temp>$5: Sorbet::Private::Static::Void, <selfRestore>$6: A, <blockReturnTemp>$7: Integer(1), <gotoDeadTemp>$12: NilClass):
     # outerLoops: 1
-    <gotoDeadTemp>$13 -> (NilClass ? bb1 : bb13)
+    <gotoDeadTemp>$12 -> (NilClass ? bb1 : bb13)
 
 # backedges
 # - bb7
-bb11[firstDead=-1](<self>: A, <block-pre-call-temp>$5: Sorbet::Private::Static::Void, <selfRestore>$6: A, <exceptionValue>$8: StandardError, <gotoDeadTemp>$13: NilClass):
+bb11[firstDead=-1](<self>: A, <block-pre-call-temp>$5: Sorbet::Private::Static::Void, <selfRestore>$6: A, <exceptionValue>$8: StandardError, <gotoDeadTemp>$12: NilClass):
     # outerLoops: 1
     <exceptionValue>$8: NilClass = nil
     <keepForCfgTemp>$9: T.untyped = <keep-alive> <exceptionValue>$8
     <blockReturnTemp>$7: Integer(2) = 2
-    <gotoDeadTemp>$13 -> (NilClass ? bb1 : bb13)
+    <gotoDeadTemp>$12 -> (NilClass ? bb1 : bb13)
 
 # backedges
 # - bb7
 bb12[firstDead=-1](<self>: A, <block-pre-call-temp>$5: Sorbet::Private::Static::Void, <selfRestore>$6: A, <blockReturnTemp>$7: T.nilable(Integer)):
     # outerLoops: 1
-    <gotoDeadTemp>$13: TrueClass = true
-    <gotoDeadTemp>$13 -> (TrueClass ? bb1 : bb13)
+    <gotoDeadTemp>$12: TrueClass = true
+    <gotoDeadTemp>$12 -> (TrueClass ? bb1 : bb13)
 
 # backedges
 # - bb10
 # - bb11
 # - bb12
-bb13[firstDead=1](<self>: A, <block-pre-call-temp>$5: Sorbet::Private::Static::Void, <selfRestore>$6: A, <blockReturnTemp>$7: Integer, <gotoDeadTemp>$13: NilClass):
+bb13[firstDead=1](<self>: A, <block-pre-call-temp>$5: Sorbet::Private::Static::Void, <selfRestore>$6: A, <blockReturnTemp>$7: Integer, <gotoDeadTemp>$12: NilClass):
     # outerLoops: 1
-    <blockReturnTemp>$15: T.noreturn = blockreturn<map> <blockReturnTemp>$7: Integer
+    <blockReturnTemp>$14: T.noreturn = blockreturn<map> <blockReturnTemp>$7: Integer
     <unconditional> -> bb2
 
 }

@@ -29,14 +29,13 @@ bb1[firstDead=-1]():
 
 method ::TestIVar#initialize {
 
-bb0[firstDead=9]():
+bb0[firstDead=8]():
     @foo$3: Integer = alias @foo
     <self>: TestIVar = cast(<self>: NilClass, TestIVar);
-    <cfgAlias>$5: T.class_of(Integer) = alias <C Integer>
-    keep_for_ide$4: T.class_of(Integer) = <cfgAlias>$5
+    keep_for_ide$4: T.class_of(Integer) = alias <C Integer>
     keep_for_ide$4: T.untyped = <keep-alive> keep_for_ide$4
-    <castTemp>$6: Integer(0) = 0
-    @foo$3: Integer = cast(<castTemp>$6: Integer(0), Integer);
+    <castTemp>$5: Integer(0) = 0
+    @foo$3: Integer = cast(<castTemp>$5: Integer(0), Integer);
     <returnMethodTemp>$2: Integer = @foo$3
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: Integer
     <unconditional> -> bb1

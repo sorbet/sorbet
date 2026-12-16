@@ -1,12 +1,12 @@
 method ::<Class:<root>>#<static-init> {
 
 bb0[firstDead=-1]():
-    @ivar$26: [Symbol, Integer] = alias @ivar
-    @@cvar$38: [Symbol, Integer] = alias @@cvar
-    $gvar$50: T.untyped = alias <C <undeclared-field-stub>> ($gvar)
-    <C ConstantTarget>$63: [Symbol, Integer] = alias <C ConstantTarget>
-    <C ConstantPathTarget>$75: [Symbol, Integer] = alias <C ConstantPathTarget>
-    <C ConstantPathTarget>$281: [Symbol, Integer] = alias <C ConstantPathTarget>
+    @ivar$22: [Symbol, Integer] = alias @ivar
+    @@cvar$32: [Symbol, Integer] = alias @@cvar
+    $gvar$42: T.untyped = alias <C <undeclared-field-stub>> ($gvar)
+    <C ConstantTarget>$53: [Symbol, Integer] = alias <C ConstantTarget>
+    <C ConstantPathTarget>$63: [Symbol, Integer] = alias <C ConstantPathTarget>
+    <C ConstantPathTarget>$263: [Symbol, Integer] = alias <C ConstantPathTarget>
     <self>: T.class_of(<root>) = cast(<self>: NilClass, T.class_of(<root>));
     <block-pre-call-temp>$5: Sorbet::Private::Static::Void = <self>: T.class_of(<root>).sig()
     <selfRestore>$6: T.class_of(<root>) = <self>
@@ -20,546 +20,546 @@ bb1[firstDead=-1]():
 # backedges
 # - bb0
 # - bb5
-bb2[firstDead=-1](<self>: T.class_of(<root>), <block-pre-call-temp>$5: Sorbet::Private::Static::Void, <selfRestore>$6: T.class_of(<root>), @ivar$26: [Symbol, Integer], @@cvar$38: [Symbol, Integer], $gvar$50: T.untyped, <C ConstantTarget>$63: [Symbol, Integer], <C ConstantPathTarget>$75: [Symbol, Integer], <C ConstantPathTarget>$281: [Symbol, Integer]):
+bb2[firstDead=-1](<self>: T.class_of(<root>), <block-pre-call-temp>$5: Sorbet::Private::Static::Void, <selfRestore>$6: T.class_of(<root>), @ivar$22: [Symbol, Integer], @@cvar$32: [Symbol, Integer], $gvar$42: T.untyped, <C ConstantTarget>$53: [Symbol, Integer], <C ConstantPathTarget>$63: [Symbol, Integer], <C ConstantPathTarget>$263: [Symbol, Integer]):
     # outerLoops: 1
     <block-call> -> (NilClass ? bb5 : bb3)
 
 # backedges
 # - bb2
-bb3[firstDead=-1](<block-pre-call-temp>$5: Sorbet::Private::Static::Void, <selfRestore>$6: T.class_of(<root>), @ivar$26: [Symbol, Integer], @@cvar$38: [Symbol, Integer], $gvar$50: T.untyped, <C ConstantTarget>$63: [Symbol, Integer], <C ConstantPathTarget>$75: [Symbol, Integer], <C ConstantPathTarget>$281: [Symbol, Integer]):
+bb3[firstDead=-1](<block-pre-call-temp>$5: Sorbet::Private::Static::Void, <selfRestore>$6: T.class_of(<root>), @ivar$22: [Symbol, Integer], @@cvar$32: [Symbol, Integer], $gvar$42: T.untyped, <C ConstantTarget>$53: [Symbol, Integer], <C ConstantPathTarget>$63: [Symbol, Integer], <C ConstantPathTarget>$263: [Symbol, Integer]):
     <statTemp>$3: Sorbet::Private::Static::Void = Solve<<block-pre-call-temp>$5, sig>
     <self>: T.class_of(<root>) = <selfRestore>$6
-    <cfgAlias>$21: T.class_of(T::Sig) = alias <C Sig>
-    <statTemp>$18: T.class_of(<root>) = <self>: T.class_of(<root>).extend(<cfgAlias>$21: T.class_of(T::Sig))
-    <cfgAlias>$24: T.class_of(Main) = alias <C Main>
-    <statTemp>$22: T.untyped = <cfgAlias>$24: T.class_of(Main).main()
-    <cfgAlias>$30: T.class_of(Symbol) = alias <C Symbol>
-    <cfgAlias>$32: T.class_of(Integer) = alias <C Integer>
+    <statTemp>$18: T.class_of(T::Sig) = alias <C Sig>
+    <statTemp>$16: T.class_of(<root>) = <self>: T.class_of(<root>).extend(<statTemp>$18: T.class_of(T::Sig))
+    <statTemp>$20: T.class_of(Main) = alias <C Main>
+    <statTemp>$19: T.untyped = <statTemp>$20: T.class_of(Main).main()
+    <arrayTemp>$25: T.class_of(Symbol) = alias <C Symbol>
+    <arrayTemp>$26: T.class_of(Integer) = alias <C Integer>
+    <magic>$24: T.class_of(<Magic>) = alias <C <Magic>>
+    keep_for_ide$23: [T.class_of(Symbol), T.class_of(Integer)] = <magic>$24: T.class_of(<Magic>).<build-array>(<arrayTemp>$25: T.class_of(Symbol), <arrayTemp>$26: T.class_of(Integer))
+    keep_for_ide$23: T.untyped = <keep-alive> keep_for_ide$23
+    <arrayTemp>$29: Symbol(:x) = :x
+    <arrayTemp>$30: Integer(0) = 0
     <magic>$28: T.class_of(<Magic>) = alias <C <Magic>>
-    keep_for_ide$27: [T.class_of(Symbol), T.class_of(Integer)] = <magic>$28: T.class_of(<Magic>).<build-array>(<cfgAlias>$30: T.class_of(Symbol), <cfgAlias>$32: T.class_of(Integer))
-    keep_for_ide$27: T.untyped = <keep-alive> keep_for_ide$27
-    <arrayTemp>$35: Symbol(:x) = :x
-    <arrayTemp>$36: Integer(0) = 0
+    <castTemp>$27: [Symbol(:x), Integer(0)] = <magic>$28: T.class_of(<Magic>).<build-array>(<arrayTemp>$29: Symbol(:x), <arrayTemp>$30: Integer(0))
+    @ivar$22: [Symbol, Integer] = cast(<castTemp>$27: [Symbol(:x), Integer(0)], [Symbol, Integer]);
+    <arrayTemp>$35: T.class_of(Symbol) = alias <C Symbol>
+    <arrayTemp>$36: T.class_of(Integer) = alias <C Integer>
     <magic>$34: T.class_of(<Magic>) = alias <C <Magic>>
-    <castTemp>$33: [Symbol(:x), Integer(0)] = <magic>$34: T.class_of(<Magic>).<build-array>(<arrayTemp>$35: Symbol(:x), <arrayTemp>$36: Integer(0))
-    @ivar$26: [Symbol, Integer] = cast(<castTemp>$33: [Symbol(:x), Integer(0)], [Symbol, Integer]);
-    <cfgAlias>$42: T.class_of(Symbol) = alias <C Symbol>
-    <cfgAlias>$44: T.class_of(Integer) = alias <C Integer>
-    <magic>$40: T.class_of(<Magic>) = alias <C <Magic>>
-    keep_for_ide$39: [T.class_of(Symbol), T.class_of(Integer)] = <magic>$40: T.class_of(<Magic>).<build-array>(<cfgAlias>$42: T.class_of(Symbol), <cfgAlias>$44: T.class_of(Integer))
-    keep_for_ide$39: T.untyped = <keep-alive> keep_for_ide$39
-    <arrayTemp>$47: Symbol(:x) = :x
-    <arrayTemp>$48: Integer(0) = 0
-    <magic>$46: T.class_of(<Magic>) = alias <C <Magic>>
-    <castTemp>$45: [Symbol(:x), Integer(0)] = <magic>$46: T.class_of(<Magic>).<build-array>(<arrayTemp>$47: Symbol(:x), <arrayTemp>$48: Integer(0))
-    @@cvar$38: [Symbol, Integer] = cast(<castTemp>$45: [Symbol(:x), Integer(0)], [Symbol, Integer]);
-    <cfgAlias>$54: T.class_of(Symbol) = alias <C Symbol>
-    <cfgAlias>$56: T.class_of(Integer) = alias <C Integer>
-    <magic>$52: T.class_of(<Magic>) = alias <C <Magic>>
-    keep_for_ide$51: [T.class_of(Symbol), T.class_of(Integer)] = <magic>$52: T.class_of(<Magic>).<build-array>(<cfgAlias>$54: T.class_of(Symbol), <cfgAlias>$56: T.class_of(Integer))
-    keep_for_ide$51: T.untyped = <keep-alive> keep_for_ide$51
-    <arrayTemp>$59: Symbol(:x) = :x
-    <arrayTemp>$60: Integer(0) = 0
-    <magic>$58: T.class_of(<Magic>) = alias <C <Magic>>
-    <castTemp>$57: [Symbol(:x), Integer(0)] = <magic>$58: T.class_of(<Magic>).<build-array>(<arrayTemp>$59: Symbol(:x), <arrayTemp>$60: Integer(0))
-    $gvar$50: [Symbol, Integer] = cast(<castTemp>$57: [Symbol(:x), Integer(0)], [Symbol, Integer]);
-    <cfgAlias>$67: T.class_of(Symbol) = alias <C Symbol>
-    <cfgAlias>$69: T.class_of(Integer) = alias <C Integer>
+    keep_for_ide$33: [T.class_of(Symbol), T.class_of(Integer)] = <magic>$34: T.class_of(<Magic>).<build-array>(<arrayTemp>$35: T.class_of(Symbol), <arrayTemp>$36: T.class_of(Integer))
+    keep_for_ide$33: T.untyped = <keep-alive> keep_for_ide$33
+    <arrayTemp>$39: Symbol(:x) = :x
+    <arrayTemp>$40: Integer(0) = 0
+    <magic>$38: T.class_of(<Magic>) = alias <C <Magic>>
+    <castTemp>$37: [Symbol(:x), Integer(0)] = <magic>$38: T.class_of(<Magic>).<build-array>(<arrayTemp>$39: Symbol(:x), <arrayTemp>$40: Integer(0))
+    @@cvar$32: [Symbol, Integer] = cast(<castTemp>$37: [Symbol(:x), Integer(0)], [Symbol, Integer]);
+    <arrayTemp>$45: T.class_of(Symbol) = alias <C Symbol>
+    <arrayTemp>$46: T.class_of(Integer) = alias <C Integer>
+    <magic>$44: T.class_of(<Magic>) = alias <C <Magic>>
+    keep_for_ide$43: [T.class_of(Symbol), T.class_of(Integer)] = <magic>$44: T.class_of(<Magic>).<build-array>(<arrayTemp>$45: T.class_of(Symbol), <arrayTemp>$46: T.class_of(Integer))
+    keep_for_ide$43: T.untyped = <keep-alive> keep_for_ide$43
+    <arrayTemp>$49: Symbol(:x) = :x
+    <arrayTemp>$50: Integer(0) = 0
+    <magic>$48: T.class_of(<Magic>) = alias <C <Magic>>
+    <castTemp>$47: [Symbol(:x), Integer(0)] = <magic>$48: T.class_of(<Magic>).<build-array>(<arrayTemp>$49: Symbol(:x), <arrayTemp>$50: Integer(0))
+    $gvar$42: [Symbol, Integer] = cast(<castTemp>$47: [Symbol(:x), Integer(0)], [Symbol, Integer]);
+    <arrayTemp>$56: T.class_of(Symbol) = alias <C Symbol>
+    <arrayTemp>$57: T.class_of(Integer) = alias <C Integer>
+    <magic>$55: T.class_of(<Magic>) = alias <C <Magic>>
+    keep_for_ide$54: [T.class_of(Symbol), T.class_of(Integer)] = <magic>$55: T.class_of(<Magic>).<build-array>(<arrayTemp>$56: T.class_of(Symbol), <arrayTemp>$57: T.class_of(Integer))
+    keep_for_ide$54: T.untyped = <keep-alive> keep_for_ide$54
+    <arrayTemp>$60: Symbol(:x) = :x
+    <arrayTemp>$61: Integer(0) = 0
+    <magic>$59: T.class_of(<Magic>) = alias <C <Magic>>
+    <castTemp>$58: [Symbol(:x), Integer(0)] = <magic>$59: T.class_of(<Magic>).<build-array>(<arrayTemp>$60: Symbol(:x), <arrayTemp>$61: Integer(0))
+    <C ConstantTarget>$53: [Symbol, Integer] = cast(<castTemp>$58: [Symbol(:x), Integer(0)], [Symbol, Integer]);
+    <arrayTemp>$66: T.class_of(Symbol) = alias <C Symbol>
+    <arrayTemp>$67: T.class_of(Integer) = alias <C Integer>
     <magic>$65: T.class_of(<Magic>) = alias <C <Magic>>
-    keep_for_ide$64: [T.class_of(Symbol), T.class_of(Integer)] = <magic>$65: T.class_of(<Magic>).<build-array>(<cfgAlias>$67: T.class_of(Symbol), <cfgAlias>$69: T.class_of(Integer))
+    keep_for_ide$64: [T.class_of(Symbol), T.class_of(Integer)] = <magic>$65: T.class_of(<Magic>).<build-array>(<arrayTemp>$66: T.class_of(Symbol), <arrayTemp>$67: T.class_of(Integer))
     keep_for_ide$64: T.untyped = <keep-alive> keep_for_ide$64
-    <arrayTemp>$72: Symbol(:x) = :x
-    <arrayTemp>$73: Integer(0) = 0
-    <magic>$71: T.class_of(<Magic>) = alias <C <Magic>>
-    <castTemp>$70: [Symbol(:x), Integer(0)] = <magic>$71: T.class_of(<Magic>).<build-array>(<arrayTemp>$72: Symbol(:x), <arrayTemp>$73: Integer(0))
-    <C ConstantTarget>$63: [Symbol, Integer] = cast(<castTemp>$70: [Symbol(:x), Integer(0)], [Symbol, Integer]);
-    <cfgAlias>$79: T.class_of(Symbol) = alias <C Symbol>
-    <cfgAlias>$81: T.class_of(Integer) = alias <C Integer>
-    <magic>$77: T.class_of(<Magic>) = alias <C <Magic>>
-    keep_for_ide$76: [T.class_of(Symbol), T.class_of(Integer)] = <magic>$77: T.class_of(<Magic>).<build-array>(<cfgAlias>$79: T.class_of(Symbol), <cfgAlias>$81: T.class_of(Integer))
-    keep_for_ide$76: T.untyped = <keep-alive> keep_for_ide$76
-    <arrayTemp>$84: Symbol(:x) = :x
-    <arrayTemp>$85: Integer(0) = 0
+    <arrayTemp>$70: Symbol(:x) = :x
+    <arrayTemp>$71: Integer(0) = 0
+    <magic>$69: T.class_of(<Magic>) = alias <C <Magic>>
+    <castTemp>$68: [Symbol(:x), Integer(0)] = <magic>$69: T.class_of(<Magic>).<build-array>(<arrayTemp>$70: Symbol(:x), <arrayTemp>$71: Integer(0))
+    <C ConstantPathTarget>$63: [Symbol, Integer] = cast(<castTemp>$68: [Symbol(:x), Integer(0)], [Symbol, Integer]);
+    <statTemp>$74: T.class_of(T::Array) = alias <C Array>
+    <arrayTemp>$77: T.class_of(Symbol) = alias <C Symbol>
+    <arrayTemp>$78: T.class_of(Integer) = alias <C Integer>
+    <magic>$76: T.class_of(<Magic>) = alias <C <Magic>>
+    <statTemp>$75: [T.class_of(Symbol), T.class_of(Integer)] = <magic>$76: T.class_of(<Magic>).<build-array>(<arrayTemp>$77: T.class_of(Symbol), <arrayTemp>$78: T.class_of(Integer))
+    keep_for_ide$73: Runtime object representing type: T::Array[[Symbol, Integer]] = <statTemp>$74: T.class_of(T::Array).[](<statTemp>$75: [T.class_of(Symbol), T.class_of(Integer)])
+    keep_for_ide$73: T.untyped = <keep-alive> keep_for_ide$73
+    <magic>$80: T.class_of(<Magic>) = alias <C <Magic>>
+    <castTemp>$79: [] = <magic>$80: T.class_of(<Magic>).<build-array>()
+    a: T::Array[[Symbol, Integer]] = cast(<castTemp>$79: [], T::Array[[Symbol, Integer]]);
+    <arrayTemp>$86: Symbol(:a) = :a
+    <arrayTemp>$87: Integer(1) = 1
+    <magic>$85: T.class_of(<Magic>) = alias <C <Magic>>
+    <arrayTemp>$84: [Symbol(:a), Integer(1)] = <magic>$85: T.class_of(<Magic>).<build-array>(<arrayTemp>$86: Symbol(:a), <arrayTemp>$87: Integer(1))
+    <arrayTemp>$90: Symbol(:b) = :b
+    <arrayTemp>$91: Integer(2) = 2
+    <magic>$89: T.class_of(<Magic>) = alias <C <Magic>>
+    <arrayTemp>$88: [Symbol(:b), Integer(2)] = <magic>$89: T.class_of(<Magic>).<build-array>(<arrayTemp>$90: Symbol(:b), <arrayTemp>$91: Integer(2))
+    <arrayTemp>$94: Symbol(:c) = :c
+    <arrayTemp>$95: Integer(3) = 3
+    <magic>$93: T.class_of(<Magic>) = alias <C <Magic>>
+    <arrayTemp>$92: [Symbol(:c), Integer(3)] = <magic>$93: T.class_of(<Magic>).<build-array>(<arrayTemp>$94: Symbol(:c), <arrayTemp>$95: Integer(3))
     <magic>$83: T.class_of(<Magic>) = alias <C <Magic>>
-    <castTemp>$82: [Symbol(:x), Integer(0)] = <magic>$83: T.class_of(<Magic>).<build-array>(<arrayTemp>$84: Symbol(:x), <arrayTemp>$85: Integer(0))
-    <C ConstantPathTarget>$75: [Symbol, Integer] = cast(<castTemp>$82: [Symbol(:x), Integer(0)], [Symbol, Integer]);
-    <cfgAlias>$89: T.class_of(T::Array) = alias <C Array>
-    <cfgAlias>$93: T.class_of(Symbol) = alias <C Symbol>
-    <cfgAlias>$95: T.class_of(Integer) = alias <C Integer>
-    <magic>$91: T.class_of(<Magic>) = alias <C <Magic>>
-    <statTemp>$90: [T.class_of(Symbol), T.class_of(Integer)] = <magic>$91: T.class_of(<Magic>).<build-array>(<cfgAlias>$93: T.class_of(Symbol), <cfgAlias>$95: T.class_of(Integer))
-    keep_for_ide$87: Runtime object representing type: T::Array[[Symbol, Integer]] = <cfgAlias>$89: T.class_of(T::Array).[](<statTemp>$90: [T.class_of(Symbol), T.class_of(Integer)])
-    keep_for_ide$87: T.untyped = <keep-alive> keep_for_ide$87
-    <magic>$97: T.class_of(<Magic>) = alias <C <Magic>>
-    <castTemp>$96: [] = <magic>$97: T.class_of(<Magic>).<build-array>()
-    a: T::Array[[Symbol, Integer]] = cast(<castTemp>$96: [], T::Array[[Symbol, Integer]]);
-    <arrayTemp>$103: Symbol(:a) = :a
-    <arrayTemp>$104: Integer(1) = 1
-    <magic>$102: T.class_of(<Magic>) = alias <C <Magic>>
-    <arrayTemp>$101: [Symbol(:a), Integer(1)] = <magic>$102: T.class_of(<Magic>).<build-array>(<arrayTemp>$103: Symbol(:a), <arrayTemp>$104: Integer(1))
-    <arrayTemp>$107: Symbol(:b) = :b
-    <arrayTemp>$108: Integer(2) = 2
-    <magic>$106: T.class_of(<Magic>) = alias <C <Magic>>
-    <arrayTemp>$105: [Symbol(:b), Integer(2)] = <magic>$106: T.class_of(<Magic>).<build-array>(<arrayTemp>$107: Symbol(:b), <arrayTemp>$108: Integer(2))
-    <arrayTemp>$111: Symbol(:c) = :c
-    <arrayTemp>$112: Integer(3) = 3
-    <magic>$110: T.class_of(<Magic>) = alias <C <Magic>>
-    <arrayTemp>$109: [Symbol(:c), Integer(3)] = <magic>$110: T.class_of(<Magic>).<build-array>(<arrayTemp>$111: Symbol(:c), <arrayTemp>$112: Integer(3))
-    <magic>$100: T.class_of(<Magic>) = alias <C <Magic>>
-    <statTemp>$99: [[Symbol(:a), Integer(1)], [Symbol(:b), Integer(2)], [Symbol(:c), Integer(3)]] = <magic>$100: T.class_of(<Magic>).<build-array>(<arrayTemp>$101: [Symbol(:a), Integer(1)], <arrayTemp>$105: [Symbol(:b), Integer(2)], <arrayTemp>$109: [Symbol(:c), Integer(3)])
-    <block-pre-call-temp>$113: Sorbet::Private::Static::Void = <statTemp>$99: [[Symbol(:a), Integer(1)], [Symbol(:b), Integer(2)], [Symbol(:c), Integer(3)]].each()
-    <selfRestore>$114: T.class_of(<root>) = <self>
+    <statTemp>$82: [[Symbol(:a), Integer(1)], [Symbol(:b), Integer(2)], [Symbol(:c), Integer(3)]] = <magic>$83: T.class_of(<Magic>).<build-array>(<arrayTemp>$84: [Symbol(:a), Integer(1)], <arrayTemp>$88: [Symbol(:b), Integer(2)], <arrayTemp>$92: [Symbol(:c), Integer(3)])
+    <block-pre-call-temp>$96: Sorbet::Private::Static::Void = <statTemp>$82: [[Symbol(:a), Integer(1)], [Symbol(:b), Integer(2)], [Symbol(:c), Integer(3)]].each()
+    <selfRestore>$97: T.class_of(<root>) = <self>
     <unconditional> -> bb6
 
 # backedges
 # - bb2
-bb5[firstDead=9](<self>: T.class_of(<root>), <block-pre-call-temp>$5: Sorbet::Private::Static::Void, <selfRestore>$6: T.class_of(<root>), @ivar$26: [Symbol, Integer], @@cvar$38: [Symbol, Integer], $gvar$50: T.untyped, <C ConstantTarget>$63: [Symbol, Integer], <C ConstantPathTarget>$75: [Symbol, Integer], <C ConstantPathTarget>$281: [Symbol, Integer]):
+bb5[firstDead=9](<self>: T.class_of(<root>), <block-pre-call-temp>$5: Sorbet::Private::Static::Void, <selfRestore>$6: T.class_of(<root>), @ivar$22: [Symbol, Integer], @@cvar$32: [Symbol, Integer], $gvar$42: T.untyped, <C ConstantTarget>$53: [Symbol, Integer], <C ConstantPathTarget>$63: [Symbol, Integer], <C ConstantPathTarget>$263: [Symbol, Integer]):
     # outerLoops: 1
     <self>: T::Private::Methods::DeclBuilder = loadSelf(sig)
     <hashTemp>$10: Symbol(:arg) = :arg
-    <cfgAlias>$14: T.class_of(Symbol) = alias <C Symbol>
-    <cfgAlias>$16: T.class_of(Integer) = alias <C Integer>
+    <arrayTemp>$13: T.class_of(Symbol) = alias <C Symbol>
+    <arrayTemp>$14: T.class_of(Integer) = alias <C Integer>
     <magic>$12: T.class_of(<Magic>) = alias <C <Magic>>
-    <hashTemp>$11: [T.class_of(Symbol), T.class_of(Integer)] = <magic>$12: T.class_of(<Magic>).<build-array>(<cfgAlias>$14: T.class_of(Symbol), <cfgAlias>$16: T.class_of(Integer))
+    <hashTemp>$11: [T.class_of(Symbol), T.class_of(Integer)] = <magic>$12: T.class_of(<Magic>).<build-array>(<arrayTemp>$13: T.class_of(Symbol), <arrayTemp>$14: T.class_of(Integer))
     <statTemp>$8: T::Private::Methods::DeclBuilder = <self>: T::Private::Methods::DeclBuilder.params(<hashTemp>$10: Symbol(:arg), <hashTemp>$11: [T.class_of(Symbol), T.class_of(Integer)])
     <blockReturnTemp>$7: T::Private::Methods::DeclBuilder = <statTemp>$8: T::Private::Methods::DeclBuilder.void()
-    <blockReturnTemp>$17: T.noreturn = blockreturn<sig> <blockReturnTemp>$7: T::Private::Methods::DeclBuilder
+    <blockReturnTemp>$15: T.noreturn = blockreturn<sig> <blockReturnTemp>$7: T::Private::Methods::DeclBuilder
     <unconditional> -> bb2
 
 # backedges
 # - bb3
 # - bb9
-bb6[firstDead=-1](<self>: T.class_of(<root>), @ivar$26: [Symbol, Integer], @@cvar$38: [Symbol, Integer], $gvar$50: [Symbol, Integer], <C ConstantTarget>$63: [Symbol, Integer], <C ConstantPathTarget>$75: [Symbol, Integer], a: T::Array[[Symbol, Integer]], <block-pre-call-temp>$113: Sorbet::Private::Static::Void, <selfRestore>$114: T.class_of(<root>), <C ConstantPathTarget>$281: [Symbol, Integer]):
+bb6[firstDead=-1](<self>: T.class_of(<root>), @ivar$22: [Symbol, Integer], @@cvar$32: [Symbol, Integer], $gvar$42: [Symbol, Integer], <C ConstantTarget>$53: [Symbol, Integer], <C ConstantPathTarget>$63: [Symbol, Integer], a: T::Array[[Symbol, Integer]], <block-pre-call-temp>$96: Sorbet::Private::Static::Void, <selfRestore>$97: T.class_of(<root>), <C ConstantPathTarget>$263: [Symbol, Integer]):
     # outerLoops: 1
     <block-call> -> (NilClass ? bb9 : bb7)
 
 # backedges
 # - bb6
-bb7[firstDead=-1](@@cvar$38: [Symbol, Integer], $gvar$50: [Symbol, Integer], <C ConstantTarget>$63: [Symbol, Integer], <C ConstantPathTarget>$75: [Symbol, Integer], a: T::Array[[Symbol, Integer]], <block-pre-call-temp>$113: Sorbet::Private::Static::Void, <selfRestore>$114: T.class_of(<root>), <C ConstantPathTarget>$281: [Symbol, Integer]):
-    <statTemp>$98: T::Array[[Symbol, Integer]] = Solve<<block-pre-call-temp>$113, each>
-    <self>: T.class_of(<root>) = <selfRestore>$114
-    <arrayTemp>$124: Symbol(:a) = :a
-    <arrayTemp>$125: Integer(1) = 1
-    <magic>$123: T.class_of(<Magic>) = alias <C <Magic>>
-    <arrayTemp>$122: [Symbol(:a), Integer(1)] = <magic>$123: T.class_of(<Magic>).<build-array>(<arrayTemp>$124: Symbol(:a), <arrayTemp>$125: Integer(1))
-    <arrayTemp>$128: Symbol(:b) = :b
-    <arrayTemp>$129: Integer(2) = 2
-    <magic>$127: T.class_of(<Magic>) = alias <C <Magic>>
-    <arrayTemp>$126: [Symbol(:b), Integer(2)] = <magic>$127: T.class_of(<Magic>).<build-array>(<arrayTemp>$128: Symbol(:b), <arrayTemp>$129: Integer(2))
-    <arrayTemp>$132: Symbol(:c) = :c
-    <arrayTemp>$133: Integer(3) = 3
-    <magic>$131: T.class_of(<Magic>) = alias <C <Magic>>
-    <arrayTemp>$130: [Symbol(:c), Integer(3)] = <magic>$131: T.class_of(<Magic>).<build-array>(<arrayTemp>$132: Symbol(:c), <arrayTemp>$133: Integer(3))
-    <magic>$121: T.class_of(<Magic>) = alias <C <Magic>>
-    <statTemp>$120: [[Symbol(:a), Integer(1)], [Symbol(:b), Integer(2)], [Symbol(:c), Integer(3)]] = <magic>$121: T.class_of(<Magic>).<build-array>(<arrayTemp>$122: [Symbol(:a), Integer(1)], <arrayTemp>$126: [Symbol(:b), Integer(2)], <arrayTemp>$130: [Symbol(:c), Integer(3)])
-    <block-pre-call-temp>$134: Sorbet::Private::Static::Void = <statTemp>$120: [[Symbol(:a), Integer(1)], [Symbol(:b), Integer(2)], [Symbol(:c), Integer(3)]].each()
-    <selfRestore>$135: T.class_of(<root>) = <self>
+bb7[firstDead=-1](@@cvar$32: [Symbol, Integer], $gvar$42: [Symbol, Integer], <C ConstantTarget>$53: [Symbol, Integer], <C ConstantPathTarget>$63: [Symbol, Integer], a: T::Array[[Symbol, Integer]], <block-pre-call-temp>$96: Sorbet::Private::Static::Void, <selfRestore>$97: T.class_of(<root>), <C ConstantPathTarget>$263: [Symbol, Integer]):
+    <statTemp>$81: T::Array[[Symbol, Integer]] = Solve<<block-pre-call-temp>$96, each>
+    <self>: T.class_of(<root>) = <selfRestore>$97
+    <arrayTemp>$107: Symbol(:a) = :a
+    <arrayTemp>$108: Integer(1) = 1
+    <magic>$106: T.class_of(<Magic>) = alias <C <Magic>>
+    <arrayTemp>$105: [Symbol(:a), Integer(1)] = <magic>$106: T.class_of(<Magic>).<build-array>(<arrayTemp>$107: Symbol(:a), <arrayTemp>$108: Integer(1))
+    <arrayTemp>$111: Symbol(:b) = :b
+    <arrayTemp>$112: Integer(2) = 2
+    <magic>$110: T.class_of(<Magic>) = alias <C <Magic>>
+    <arrayTemp>$109: [Symbol(:b), Integer(2)] = <magic>$110: T.class_of(<Magic>).<build-array>(<arrayTemp>$111: Symbol(:b), <arrayTemp>$112: Integer(2))
+    <arrayTemp>$115: Symbol(:c) = :c
+    <arrayTemp>$116: Integer(3) = 3
+    <magic>$114: T.class_of(<Magic>) = alias <C <Magic>>
+    <arrayTemp>$113: [Symbol(:c), Integer(3)] = <magic>$114: T.class_of(<Magic>).<build-array>(<arrayTemp>$115: Symbol(:c), <arrayTemp>$116: Integer(3))
+    <magic>$104: T.class_of(<Magic>) = alias <C <Magic>>
+    <statTemp>$103: [[Symbol(:a), Integer(1)], [Symbol(:b), Integer(2)], [Symbol(:c), Integer(3)]] = <magic>$104: T.class_of(<Magic>).<build-array>(<arrayTemp>$105: [Symbol(:a), Integer(1)], <arrayTemp>$109: [Symbol(:b), Integer(2)], <arrayTemp>$113: [Symbol(:c), Integer(3)])
+    <block-pre-call-temp>$117: Sorbet::Private::Static::Void = <statTemp>$103: [[Symbol(:a), Integer(1)], [Symbol(:b), Integer(2)], [Symbol(:c), Integer(3)]].each()
+    <selfRestore>$118: T.class_of(<root>) = <self>
     <unconditional> -> bb10
 
 # backedges
 # - bb6
-bb9[firstDead=6](<self>: T.class_of(<root>), @ivar$26: [Symbol, Integer], @@cvar$38: [Symbol, Integer], $gvar$50: [Symbol, Integer], <C ConstantTarget>$63: [Symbol, Integer], <C ConstantPathTarget>$75: [Symbol, Integer], a: T::Array[[Symbol, Integer]], <block-pre-call-temp>$113: Sorbet::Private::Static::Void, <selfRestore>$114: T.class_of(<root>), <C ConstantPathTarget>$281: [Symbol, Integer]):
+bb9[firstDead=6](<self>: T.class_of(<root>), @ivar$22: [Symbol, Integer], @@cvar$32: [Symbol, Integer], $gvar$42: [Symbol, Integer], <C ConstantTarget>$53: [Symbol, Integer], <C ConstantPathTarget>$63: [Symbol, Integer], a: T::Array[[Symbol, Integer]], <block-pre-call-temp>$96: Sorbet::Private::Static::Void, <selfRestore>$97: T.class_of(<root>), <C ConstantPathTarget>$263: [Symbol, Integer]):
     # outerLoops: 1
     <self>: T.class_of(<root>) = loadSelf(each)
-    <blk>$115: [[Symbol, Integer]] = load_yield_params(each)
-    forTemp$2$2: [Symbol, Integer] = yield_load_arg(0, <blk>$115: [[Symbol, Integer]])
-    @ivar$26: [Symbol, Integer] = forTemp$2$2
-    <blockReturnTemp>$116: String("loop body") = "loop body"
-    <blockReturnTemp>$118: T.noreturn = blockreturn<each> <blockReturnTemp>$116: String("loop body")
+    <blk>$98: [[Symbol, Integer]] = load_yield_params(each)
+    forTemp$2$2: [Symbol, Integer] = yield_load_arg(0, <blk>$98: [[Symbol, Integer]])
+    @ivar$22: [Symbol, Integer] = forTemp$2$2
+    <blockReturnTemp>$99: String("loop body") = "loop body"
+    <blockReturnTemp>$101: T.noreturn = blockreturn<each> <blockReturnTemp>$99: String("loop body")
     <unconditional> -> bb6
 
 # backedges
 # - bb7
 # - bb13
-bb10[firstDead=-1](<self>: T.class_of(<root>), @@cvar$38: [Symbol, Integer], $gvar$50: [Symbol, Integer], <C ConstantTarget>$63: [Symbol, Integer], <C ConstantPathTarget>$75: [Symbol, Integer], a: T::Array[[Symbol, Integer]], <block-pre-call-temp>$134: Sorbet::Private::Static::Void, <selfRestore>$135: T.class_of(<root>), <C ConstantPathTarget>$281: [Symbol, Integer]):
+bb10[firstDead=-1](<self>: T.class_of(<root>), @@cvar$32: [Symbol, Integer], $gvar$42: [Symbol, Integer], <C ConstantTarget>$53: [Symbol, Integer], <C ConstantPathTarget>$63: [Symbol, Integer], a: T::Array[[Symbol, Integer]], <block-pre-call-temp>$117: Sorbet::Private::Static::Void, <selfRestore>$118: T.class_of(<root>), <C ConstantPathTarget>$263: [Symbol, Integer]):
     # outerLoops: 1
     <block-call> -> (NilClass ? bb13 : bb11)
 
 # backedges
 # - bb10
-bb11[firstDead=-1]($gvar$50: [Symbol, Integer], <C ConstantTarget>$63: [Symbol, Integer], <C ConstantPathTarget>$75: [Symbol, Integer], a: T::Array[[Symbol, Integer]], <block-pre-call-temp>$134: Sorbet::Private::Static::Void, <selfRestore>$135: T.class_of(<root>), <C ConstantPathTarget>$281: [Symbol, Integer]):
-    <statTemp>$119: T::Array[[Symbol, Integer]] = Solve<<block-pre-call-temp>$134, each>
-    <self>: T.class_of(<root>) = <selfRestore>$135
-    <arrayTemp>$145: Symbol(:a) = :a
-    <arrayTemp>$146: Integer(1) = 1
-    <magic>$144: T.class_of(<Magic>) = alias <C <Magic>>
-    <arrayTemp>$143: [Symbol(:a), Integer(1)] = <magic>$144: T.class_of(<Magic>).<build-array>(<arrayTemp>$145: Symbol(:a), <arrayTemp>$146: Integer(1))
-    <arrayTemp>$149: Symbol(:b) = :b
-    <arrayTemp>$150: Integer(2) = 2
-    <magic>$148: T.class_of(<Magic>) = alias <C <Magic>>
-    <arrayTemp>$147: [Symbol(:b), Integer(2)] = <magic>$148: T.class_of(<Magic>).<build-array>(<arrayTemp>$149: Symbol(:b), <arrayTemp>$150: Integer(2))
-    <arrayTemp>$153: Symbol(:c) = :c
-    <arrayTemp>$154: Integer(3) = 3
-    <magic>$152: T.class_of(<Magic>) = alias <C <Magic>>
-    <arrayTemp>$151: [Symbol(:c), Integer(3)] = <magic>$152: T.class_of(<Magic>).<build-array>(<arrayTemp>$153: Symbol(:c), <arrayTemp>$154: Integer(3))
-    <magic>$142: T.class_of(<Magic>) = alias <C <Magic>>
-    <statTemp>$141: [[Symbol(:a), Integer(1)], [Symbol(:b), Integer(2)], [Symbol(:c), Integer(3)]] = <magic>$142: T.class_of(<Magic>).<build-array>(<arrayTemp>$143: [Symbol(:a), Integer(1)], <arrayTemp>$147: [Symbol(:b), Integer(2)], <arrayTemp>$151: [Symbol(:c), Integer(3)])
-    <block-pre-call-temp>$155: Sorbet::Private::Static::Void = <statTemp>$141: [[Symbol(:a), Integer(1)], [Symbol(:b), Integer(2)], [Symbol(:c), Integer(3)]].each()
-    <selfRestore>$156: T.class_of(<root>) = <self>
+bb11[firstDead=-1]($gvar$42: [Symbol, Integer], <C ConstantTarget>$53: [Symbol, Integer], <C ConstantPathTarget>$63: [Symbol, Integer], a: T::Array[[Symbol, Integer]], <block-pre-call-temp>$117: Sorbet::Private::Static::Void, <selfRestore>$118: T.class_of(<root>), <C ConstantPathTarget>$263: [Symbol, Integer]):
+    <statTemp>$102: T::Array[[Symbol, Integer]] = Solve<<block-pre-call-temp>$117, each>
+    <self>: T.class_of(<root>) = <selfRestore>$118
+    <arrayTemp>$128: Symbol(:a) = :a
+    <arrayTemp>$129: Integer(1) = 1
+    <magic>$127: T.class_of(<Magic>) = alias <C <Magic>>
+    <arrayTemp>$126: [Symbol(:a), Integer(1)] = <magic>$127: T.class_of(<Magic>).<build-array>(<arrayTemp>$128: Symbol(:a), <arrayTemp>$129: Integer(1))
+    <arrayTemp>$132: Symbol(:b) = :b
+    <arrayTemp>$133: Integer(2) = 2
+    <magic>$131: T.class_of(<Magic>) = alias <C <Magic>>
+    <arrayTemp>$130: [Symbol(:b), Integer(2)] = <magic>$131: T.class_of(<Magic>).<build-array>(<arrayTemp>$132: Symbol(:b), <arrayTemp>$133: Integer(2))
+    <arrayTemp>$136: Symbol(:c) = :c
+    <arrayTemp>$137: Integer(3) = 3
+    <magic>$135: T.class_of(<Magic>) = alias <C <Magic>>
+    <arrayTemp>$134: [Symbol(:c), Integer(3)] = <magic>$135: T.class_of(<Magic>).<build-array>(<arrayTemp>$136: Symbol(:c), <arrayTemp>$137: Integer(3))
+    <magic>$125: T.class_of(<Magic>) = alias <C <Magic>>
+    <statTemp>$124: [[Symbol(:a), Integer(1)], [Symbol(:b), Integer(2)], [Symbol(:c), Integer(3)]] = <magic>$125: T.class_of(<Magic>).<build-array>(<arrayTemp>$126: [Symbol(:a), Integer(1)], <arrayTemp>$130: [Symbol(:b), Integer(2)], <arrayTemp>$134: [Symbol(:c), Integer(3)])
+    <block-pre-call-temp>$138: Sorbet::Private::Static::Void = <statTemp>$124: [[Symbol(:a), Integer(1)], [Symbol(:b), Integer(2)], [Symbol(:c), Integer(3)]].each()
+    <selfRestore>$139: T.class_of(<root>) = <self>
     <unconditional> -> bb14
 
 # backedges
 # - bb10
-bb13[firstDead=6](<self>: T.class_of(<root>), @@cvar$38: [Symbol, Integer], $gvar$50: [Symbol, Integer], <C ConstantTarget>$63: [Symbol, Integer], <C ConstantPathTarget>$75: [Symbol, Integer], a: T::Array[[Symbol, Integer]], <block-pre-call-temp>$134: Sorbet::Private::Static::Void, <selfRestore>$135: T.class_of(<root>), <C ConstantPathTarget>$281: [Symbol, Integer]):
+bb13[firstDead=6](<self>: T.class_of(<root>), @@cvar$32: [Symbol, Integer], $gvar$42: [Symbol, Integer], <C ConstantTarget>$53: [Symbol, Integer], <C ConstantPathTarget>$63: [Symbol, Integer], a: T::Array[[Symbol, Integer]], <block-pre-call-temp>$117: Sorbet::Private::Static::Void, <selfRestore>$118: T.class_of(<root>), <C ConstantPathTarget>$263: [Symbol, Integer]):
     # outerLoops: 1
     <self>: T.class_of(<root>) = loadSelf(each)
-    <blk>$136: [[Symbol, Integer]] = load_yield_params(each)
-    forTemp$3$3: [Symbol, Integer] = yield_load_arg(0, <blk>$136: [[Symbol, Integer]])
-    @@cvar$38: [Symbol, Integer] = forTemp$3$3
-    <blockReturnTemp>$137: String("loop body") = "loop body"
-    <blockReturnTemp>$139: T.noreturn = blockreturn<each> <blockReturnTemp>$137: String("loop body")
+    <blk>$119: [[Symbol, Integer]] = load_yield_params(each)
+    forTemp$3$3: [Symbol, Integer] = yield_load_arg(0, <blk>$119: [[Symbol, Integer]])
+    @@cvar$32: [Symbol, Integer] = forTemp$3$3
+    <blockReturnTemp>$120: String("loop body") = "loop body"
+    <blockReturnTemp>$122: T.noreturn = blockreturn<each> <blockReturnTemp>$120: String("loop body")
     <unconditional> -> bb10
 
 # backedges
 # - bb11
 # - bb17
-bb14[firstDead=-1](<self>: T.class_of(<root>), $gvar$50: [Symbol, Integer], <C ConstantTarget>$63: [Symbol, Integer], <C ConstantPathTarget>$75: [Symbol, Integer], a: T::Array[[Symbol, Integer]], <block-pre-call-temp>$155: Sorbet::Private::Static::Void, <selfRestore>$156: T.class_of(<root>), <C ConstantPathTarget>$281: [Symbol, Integer]):
+bb14[firstDead=-1](<self>: T.class_of(<root>), $gvar$42: [Symbol, Integer], <C ConstantTarget>$53: [Symbol, Integer], <C ConstantPathTarget>$63: [Symbol, Integer], a: T::Array[[Symbol, Integer]], <block-pre-call-temp>$138: Sorbet::Private::Static::Void, <selfRestore>$139: T.class_of(<root>), <C ConstantPathTarget>$263: [Symbol, Integer]):
     # outerLoops: 1
     <block-call> -> (NilClass ? bb17 : bb15)
 
 # backedges
 # - bb14
-bb15[firstDead=-1](<C ConstantTarget>$63: [Symbol, Integer], <C ConstantPathTarget>$75: [Symbol, Integer], a: T::Array[[Symbol, Integer]], <block-pre-call-temp>$155: Sorbet::Private::Static::Void, <selfRestore>$156: T.class_of(<root>), <C ConstantPathTarget>$281: [Symbol, Integer]):
-    <statTemp>$140: T::Array[[Symbol, Integer]] = Solve<<block-pre-call-temp>$155, each>
-    <self>: T.class_of(<root>) = <selfRestore>$156
-    <arrayTemp>$166: Symbol(:a) = :a
-    <arrayTemp>$167: Integer(1) = 1
-    <magic>$165: T.class_of(<Magic>) = alias <C <Magic>>
-    <arrayTemp>$164: [Symbol(:a), Integer(1)] = <magic>$165: T.class_of(<Magic>).<build-array>(<arrayTemp>$166: Symbol(:a), <arrayTemp>$167: Integer(1))
-    <arrayTemp>$170: Symbol(:b) = :b
-    <arrayTemp>$171: Integer(2) = 2
-    <magic>$169: T.class_of(<Magic>) = alias <C <Magic>>
-    <arrayTemp>$168: [Symbol(:b), Integer(2)] = <magic>$169: T.class_of(<Magic>).<build-array>(<arrayTemp>$170: Symbol(:b), <arrayTemp>$171: Integer(2))
-    <arrayTemp>$174: Symbol(:c) = :c
-    <arrayTemp>$175: Integer(3) = 3
-    <magic>$173: T.class_of(<Magic>) = alias <C <Magic>>
-    <arrayTemp>$172: [Symbol(:c), Integer(3)] = <magic>$173: T.class_of(<Magic>).<build-array>(<arrayTemp>$174: Symbol(:c), <arrayTemp>$175: Integer(3))
-    <magic>$163: T.class_of(<Magic>) = alias <C <Magic>>
-    <statTemp>$162: [[Symbol(:a), Integer(1)], [Symbol(:b), Integer(2)], [Symbol(:c), Integer(3)]] = <magic>$163: T.class_of(<Magic>).<build-array>(<arrayTemp>$164: [Symbol(:a), Integer(1)], <arrayTemp>$168: [Symbol(:b), Integer(2)], <arrayTemp>$172: [Symbol(:c), Integer(3)])
-    <block-pre-call-temp>$176: Sorbet::Private::Static::Void = <statTemp>$162: [[Symbol(:a), Integer(1)], [Symbol(:b), Integer(2)], [Symbol(:c), Integer(3)]].each()
-    <selfRestore>$177: T.class_of(<root>) = <self>
+bb15[firstDead=-1](<C ConstantTarget>$53: [Symbol, Integer], <C ConstantPathTarget>$63: [Symbol, Integer], a: T::Array[[Symbol, Integer]], <block-pre-call-temp>$138: Sorbet::Private::Static::Void, <selfRestore>$139: T.class_of(<root>), <C ConstantPathTarget>$263: [Symbol, Integer]):
+    <statTemp>$123: T::Array[[Symbol, Integer]] = Solve<<block-pre-call-temp>$138, each>
+    <self>: T.class_of(<root>) = <selfRestore>$139
+    <arrayTemp>$149: Symbol(:a) = :a
+    <arrayTemp>$150: Integer(1) = 1
+    <magic>$148: T.class_of(<Magic>) = alias <C <Magic>>
+    <arrayTemp>$147: [Symbol(:a), Integer(1)] = <magic>$148: T.class_of(<Magic>).<build-array>(<arrayTemp>$149: Symbol(:a), <arrayTemp>$150: Integer(1))
+    <arrayTemp>$153: Symbol(:b) = :b
+    <arrayTemp>$154: Integer(2) = 2
+    <magic>$152: T.class_of(<Magic>) = alias <C <Magic>>
+    <arrayTemp>$151: [Symbol(:b), Integer(2)] = <magic>$152: T.class_of(<Magic>).<build-array>(<arrayTemp>$153: Symbol(:b), <arrayTemp>$154: Integer(2))
+    <arrayTemp>$157: Symbol(:c) = :c
+    <arrayTemp>$158: Integer(3) = 3
+    <magic>$156: T.class_of(<Magic>) = alias <C <Magic>>
+    <arrayTemp>$155: [Symbol(:c), Integer(3)] = <magic>$156: T.class_of(<Magic>).<build-array>(<arrayTemp>$157: Symbol(:c), <arrayTemp>$158: Integer(3))
+    <magic>$146: T.class_of(<Magic>) = alias <C <Magic>>
+    <statTemp>$145: [[Symbol(:a), Integer(1)], [Symbol(:b), Integer(2)], [Symbol(:c), Integer(3)]] = <magic>$146: T.class_of(<Magic>).<build-array>(<arrayTemp>$147: [Symbol(:a), Integer(1)], <arrayTemp>$151: [Symbol(:b), Integer(2)], <arrayTemp>$155: [Symbol(:c), Integer(3)])
+    <block-pre-call-temp>$159: Sorbet::Private::Static::Void = <statTemp>$145: [[Symbol(:a), Integer(1)], [Symbol(:b), Integer(2)], [Symbol(:c), Integer(3)]].each()
+    <selfRestore>$160: T.class_of(<root>) = <self>
     <unconditional> -> bb18
 
 # backedges
 # - bb14
-bb17[firstDead=6](<self>: T.class_of(<root>), $gvar$50: [Symbol, Integer], <C ConstantTarget>$63: [Symbol, Integer], <C ConstantPathTarget>$75: [Symbol, Integer], a: T::Array[[Symbol, Integer]], <block-pre-call-temp>$155: Sorbet::Private::Static::Void, <selfRestore>$156: T.class_of(<root>), <C ConstantPathTarget>$281: [Symbol, Integer]):
+bb17[firstDead=6](<self>: T.class_of(<root>), $gvar$42: [Symbol, Integer], <C ConstantTarget>$53: [Symbol, Integer], <C ConstantPathTarget>$63: [Symbol, Integer], a: T::Array[[Symbol, Integer]], <block-pre-call-temp>$138: Sorbet::Private::Static::Void, <selfRestore>$139: T.class_of(<root>), <C ConstantPathTarget>$263: [Symbol, Integer]):
     # outerLoops: 1
     <self>: T.class_of(<root>) = loadSelf(each)
-    <blk>$157: [[Symbol, Integer]] = load_yield_params(each)
-    forTemp$4$4: [Symbol, Integer] = yield_load_arg(0, <blk>$157: [[Symbol, Integer]])
-    $gvar$50: [Symbol, Integer] = forTemp$4$4
-    <blockReturnTemp>$158: String("loop body") = "loop body"
-    <blockReturnTemp>$160: T.noreturn = blockreturn<each> <blockReturnTemp>$158: String("loop body")
+    <blk>$140: [[Symbol, Integer]] = load_yield_params(each)
+    forTemp$4$4: [Symbol, Integer] = yield_load_arg(0, <blk>$140: [[Symbol, Integer]])
+    $gvar$42: [Symbol, Integer] = forTemp$4$4
+    <blockReturnTemp>$141: String("loop body") = "loop body"
+    <blockReturnTemp>$143: T.noreturn = blockreturn<each> <blockReturnTemp>$141: String("loop body")
     <unconditional> -> bb14
 
 # backedges
 # - bb15
 # - bb21
-bb18[firstDead=-1](<self>: T.class_of(<root>), <C ConstantTarget>$63: [Symbol, Integer], <C ConstantPathTarget>$75: [Symbol, Integer], a: T::Array[[Symbol, Integer]], <block-pre-call-temp>$176: Sorbet::Private::Static::Void, <selfRestore>$177: T.class_of(<root>), <C ConstantPathTarget>$281: [Symbol, Integer]):
+bb18[firstDead=-1](<self>: T.class_of(<root>), <C ConstantTarget>$53: [Symbol, Integer], <C ConstantPathTarget>$63: [Symbol, Integer], a: T::Array[[Symbol, Integer]], <block-pre-call-temp>$159: Sorbet::Private::Static::Void, <selfRestore>$160: T.class_of(<root>), <C ConstantPathTarget>$263: [Symbol, Integer]):
     # outerLoops: 1
     <block-call> -> (NilClass ? bb21 : bb19)
 
 # backedges
 # - bb18
-bb19[firstDead=-1](<C ConstantTarget>$63: [Symbol, Integer], <C ConstantPathTarget>$75: [Symbol, Integer], a: T::Array[[Symbol, Integer]], <block-pre-call-temp>$176: Sorbet::Private::Static::Void, <selfRestore>$177: T.class_of(<root>), <C ConstantPathTarget>$281: [Symbol, Integer]):
-    <statTemp>$161: T::Array[[Symbol, Integer]] = Solve<<block-pre-call-temp>$176, each>
-    <self>: T.class_of(<root>) = <selfRestore>$177
-    <arrayTemp>$189: Symbol(:a) = :a
-    <arrayTemp>$190: Integer(1) = 1
-    <magic>$188: T.class_of(<Magic>) = alias <C <Magic>>
-    <arrayTemp>$187: [Symbol(:a), Integer(1)] = <magic>$188: T.class_of(<Magic>).<build-array>(<arrayTemp>$189: Symbol(:a), <arrayTemp>$190: Integer(1))
-    <arrayTemp>$193: Symbol(:b) = :b
-    <arrayTemp>$194: Integer(2) = 2
-    <magic>$192: T.class_of(<Magic>) = alias <C <Magic>>
-    <arrayTemp>$191: [Symbol(:b), Integer(2)] = <magic>$192: T.class_of(<Magic>).<build-array>(<arrayTemp>$193: Symbol(:b), <arrayTemp>$194: Integer(2))
-    <arrayTemp>$197: Symbol(:c) = :c
-    <arrayTemp>$198: Integer(3) = 3
-    <magic>$196: T.class_of(<Magic>) = alias <C <Magic>>
-    <arrayTemp>$195: [Symbol(:c), Integer(3)] = <magic>$196: T.class_of(<Magic>).<build-array>(<arrayTemp>$197: Symbol(:c), <arrayTemp>$198: Integer(3))
-    <magic>$186: T.class_of(<Magic>) = alias <C <Magic>>
-    <statTemp>$185: [[Symbol(:a), Integer(1)], [Symbol(:b), Integer(2)], [Symbol(:c), Integer(3)]] = <magic>$186: T.class_of(<Magic>).<build-array>(<arrayTemp>$187: [Symbol(:a), Integer(1)], <arrayTemp>$191: [Symbol(:b), Integer(2)], <arrayTemp>$195: [Symbol(:c), Integer(3)])
-    <block-pre-call-temp>$199: Sorbet::Private::Static::Void = <statTemp>$185: [[Symbol(:a), Integer(1)], [Symbol(:b), Integer(2)], [Symbol(:c), Integer(3)]].each()
-    <selfRestore>$200: T.class_of(<root>) = <self>
+bb19[firstDead=-1](<C ConstantTarget>$53: [Symbol, Integer], <C ConstantPathTarget>$63: [Symbol, Integer], a: T::Array[[Symbol, Integer]], <block-pre-call-temp>$159: Sorbet::Private::Static::Void, <selfRestore>$160: T.class_of(<root>), <C ConstantPathTarget>$263: [Symbol, Integer]):
+    <statTemp>$144: T::Array[[Symbol, Integer]] = Solve<<block-pre-call-temp>$159, each>
+    <self>: T.class_of(<root>) = <selfRestore>$160
+    <arrayTemp>$172: Symbol(:a) = :a
+    <arrayTemp>$173: Integer(1) = 1
+    <magic>$171: T.class_of(<Magic>) = alias <C <Magic>>
+    <arrayTemp>$170: [Symbol(:a), Integer(1)] = <magic>$171: T.class_of(<Magic>).<build-array>(<arrayTemp>$172: Symbol(:a), <arrayTemp>$173: Integer(1))
+    <arrayTemp>$176: Symbol(:b) = :b
+    <arrayTemp>$177: Integer(2) = 2
+    <magic>$175: T.class_of(<Magic>) = alias <C <Magic>>
+    <arrayTemp>$174: [Symbol(:b), Integer(2)] = <magic>$175: T.class_of(<Magic>).<build-array>(<arrayTemp>$176: Symbol(:b), <arrayTemp>$177: Integer(2))
+    <arrayTemp>$180: Symbol(:c) = :c
+    <arrayTemp>$181: Integer(3) = 3
+    <magic>$179: T.class_of(<Magic>) = alias <C <Magic>>
+    <arrayTemp>$178: [Symbol(:c), Integer(3)] = <magic>$179: T.class_of(<Magic>).<build-array>(<arrayTemp>$180: Symbol(:c), <arrayTemp>$181: Integer(3))
+    <magic>$169: T.class_of(<Magic>) = alias <C <Magic>>
+    <statTemp>$168: [[Symbol(:a), Integer(1)], [Symbol(:b), Integer(2)], [Symbol(:c), Integer(3)]] = <magic>$169: T.class_of(<Magic>).<build-array>(<arrayTemp>$170: [Symbol(:a), Integer(1)], <arrayTemp>$174: [Symbol(:b), Integer(2)], <arrayTemp>$178: [Symbol(:c), Integer(3)])
+    <block-pre-call-temp>$182: Sorbet::Private::Static::Void = <statTemp>$168: [[Symbol(:a), Integer(1)], [Symbol(:b), Integer(2)], [Symbol(:c), Integer(3)]].each()
+    <selfRestore>$183: T.class_of(<root>) = <self>
     <unconditional> -> bb22
 
 # backedges
 # - bb18
-bb21[firstDead=6](<self>: T.class_of(<root>), <C ConstantTarget>$63: [Symbol, Integer], <C ConstantPathTarget>$75: [Symbol, Integer], a: T::Array[[Symbol, Integer]], <block-pre-call-temp>$176: Sorbet::Private::Static::Void, <selfRestore>$177: T.class_of(<root>), <C ConstantPathTarget>$281: [Symbol, Integer]):
+bb21[firstDead=6](<self>: T.class_of(<root>), <C ConstantTarget>$53: [Symbol, Integer], <C ConstantPathTarget>$63: [Symbol, Integer], a: T::Array[[Symbol, Integer]], <block-pre-call-temp>$159: Sorbet::Private::Static::Void, <selfRestore>$160: T.class_of(<root>), <C ConstantPathTarget>$263: [Symbol, Integer]):
     # outerLoops: 1
     <self>: T.class_of(<root>) = loadSelf(each)
-    <blk>$178: [[Symbol, Integer]] = load_yield_params(each)
-    forTemp$5$5: [Symbol, Integer] = yield_load_arg(0, <blk>$178: [[Symbol, Integer]])
-    <statTemp>$180: [Symbol, Integer] = <self>: T.class_of(<root>).call_target=(forTemp$5$5: [Symbol, Integer])
-    <blockReturnTemp>$179: String("loop body") = "loop body"
-    <blockReturnTemp>$183: T.noreturn = blockreturn<each> <blockReturnTemp>$179: String("loop body")
+    <blk>$161: [[Symbol, Integer]] = load_yield_params(each)
+    forTemp$5$5: [Symbol, Integer] = yield_load_arg(0, <blk>$161: [[Symbol, Integer]])
+    <statTemp>$163: [Symbol, Integer] = <self>: T.class_of(<root>).call_target=(forTemp$5$5: [Symbol, Integer])
+    <blockReturnTemp>$162: String("loop body") = "loop body"
+    <blockReturnTemp>$166: T.noreturn = blockreturn<each> <blockReturnTemp>$162: String("loop body")
     <unconditional> -> bb18
 
 # backedges
 # - bb19
 # - bb25
-bb22[firstDead=-1](<self>: T.class_of(<root>), <C ConstantTarget>$63: [Symbol, Integer], <C ConstantPathTarget>$75: [Symbol, Integer], a: T::Array[[Symbol, Integer]], <block-pre-call-temp>$199: Sorbet::Private::Static::Void, <selfRestore>$200: T.class_of(<root>), <C ConstantPathTarget>$281: [Symbol, Integer]):
+bb22[firstDead=-1](<self>: T.class_of(<root>), <C ConstantTarget>$53: [Symbol, Integer], <C ConstantPathTarget>$63: [Symbol, Integer], a: T::Array[[Symbol, Integer]], <block-pre-call-temp>$182: Sorbet::Private::Static::Void, <selfRestore>$183: T.class_of(<root>), <C ConstantPathTarget>$263: [Symbol, Integer]):
     # outerLoops: 1
     <block-call> -> (NilClass ? bb25 : bb23)
 
 # backedges
 # - bb22
-bb23[firstDead=-1](<C ConstantTarget>$63: [Symbol, Integer], <C ConstantPathTarget>$75: [Symbol, Integer], a: T::Array[[Symbol, Integer]], <block-pre-call-temp>$199: Sorbet::Private::Static::Void, <selfRestore>$200: T.class_of(<root>), <C ConstantPathTarget>$281: [Symbol, Integer]):
-    <statTemp>$184: T::Array[[Symbol, Integer]] = Solve<<block-pre-call-temp>$199, each>
-    <self>: T.class_of(<root>) = <selfRestore>$200
-    <magic>$209: T.class_of(<Magic>) = alias <C <Magic>>
-    <statTemp>$208: [] = <magic>$209: T.class_of(<Magic>).<build-array>()
-    <block-pre-call-temp>$210: Sorbet::Private::Static::Void = <statTemp>$208: [].each()
-    <selfRestore>$211: T.class_of(<root>) = <self>
+bb23[firstDead=-1](<C ConstantTarget>$53: [Symbol, Integer], <C ConstantPathTarget>$63: [Symbol, Integer], a: T::Array[[Symbol, Integer]], <block-pre-call-temp>$182: Sorbet::Private::Static::Void, <selfRestore>$183: T.class_of(<root>), <C ConstantPathTarget>$263: [Symbol, Integer]):
+    <statTemp>$167: T::Array[[Symbol, Integer]] = Solve<<block-pre-call-temp>$182, each>
+    <self>: T.class_of(<root>) = <selfRestore>$183
+    <magic>$192: T.class_of(<Magic>) = alias <C <Magic>>
+    <statTemp>$191: [] = <magic>$192: T.class_of(<Magic>).<build-array>()
+    <block-pre-call-temp>$193: Sorbet::Private::Static::Void = <statTemp>$191: [].each()
+    <selfRestore>$194: T.class_of(<root>) = <self>
     <unconditional> -> bb26
 
 # backedges
 # - bb22
-bb25[firstDead=6](<self>: T.class_of(<root>), <C ConstantTarget>$63: [Symbol, Integer], <C ConstantPathTarget>$75: [Symbol, Integer], a: T::Array[[Symbol, Integer]], <block-pre-call-temp>$199: Sorbet::Private::Static::Void, <selfRestore>$200: T.class_of(<root>), <C ConstantPathTarget>$281: [Symbol, Integer]):
+bb25[firstDead=6](<self>: T.class_of(<root>), <C ConstantTarget>$53: [Symbol, Integer], <C ConstantPathTarget>$63: [Symbol, Integer], a: T::Array[[Symbol, Integer]], <block-pre-call-temp>$182: Sorbet::Private::Static::Void, <selfRestore>$183: T.class_of(<root>), <C ConstantPathTarget>$263: [Symbol, Integer]):
     # outerLoops: 1
     <self>: T.class_of(<root>) = loadSelf(each)
-    <blk>$201: [[Symbol, Integer]] = load_yield_params(each)
-    forTemp$6$6: [Symbol, Integer] = yield_load_arg(0, <blk>$201: [[Symbol, Integer]])
-    <statTemp>$203: [Symbol, Integer] = <self>: T.class_of(<root>).call_target=(forTemp$6$6: [Symbol, Integer])
-    <blockReturnTemp>$202: String("loop body") = "loop body"
-    <blockReturnTemp>$206: T.noreturn = blockreturn<each> <blockReturnTemp>$202: String("loop body")
+    <blk>$184: [[Symbol, Integer]] = load_yield_params(each)
+    forTemp$6$6: [Symbol, Integer] = yield_load_arg(0, <blk>$184: [[Symbol, Integer]])
+    <statTemp>$186: [Symbol, Integer] = <self>: T.class_of(<root>).call_target=(forTemp$6$6: [Symbol, Integer])
+    <blockReturnTemp>$185: String("loop body") = "loop body"
+    <blockReturnTemp>$189: T.noreturn = blockreturn<each> <blockReturnTemp>$185: String("loop body")
     <unconditional> -> bb22
 
 # backedges
 # - bb23
 # - bb29
-bb26[firstDead=-1](<self>: T.class_of(<root>), <C ConstantTarget>$63: [Symbol, Integer], <C ConstantPathTarget>$75: [Symbol, Integer], a: T::Array[[Symbol, Integer]], <block-pre-call-temp>$210: Sorbet::Private::Static::Void, <selfRestore>$211: T.class_of(<root>), <C ConstantPathTarget>$281: [Symbol, Integer]):
+bb26[firstDead=-1](<self>: T.class_of(<root>), <C ConstantTarget>$53: [Symbol, Integer], <C ConstantPathTarget>$63: [Symbol, Integer], a: T::Array[[Symbol, Integer]], <block-pre-call-temp>$193: Sorbet::Private::Static::Void, <selfRestore>$194: T.class_of(<root>), <C ConstantPathTarget>$263: [Symbol, Integer]):
     # outerLoops: 1
     <block-call> -> (NilClass ? bb29 : bb27)
 
 # backedges
 # - bb26
-bb27[firstDead=-1](<C ConstantTarget>$63: [Symbol, Integer], <C ConstantPathTarget>$75: [Symbol, Integer], a: T::Array[[Symbol, Integer]], <block-pre-call-temp>$210: Sorbet::Private::Static::Void, <selfRestore>$211: T.class_of(<root>), <C ConstantPathTarget>$281: [Symbol, Integer]):
-    <statTemp>$207: T::Array[T.untyped] = Solve<<block-pre-call-temp>$210, each>
-    <self>: T.class_of(<root>) = <selfRestore>$211
-    <arrayTemp>$224: Symbol(:a) = :a
-    <arrayTemp>$225: Integer(1) = 1
-    <magic>$223: T.class_of(<Magic>) = alias <C <Magic>>
-    <arrayTemp>$222: [Symbol(:a), Integer(1)] = <magic>$223: T.class_of(<Magic>).<build-array>(<arrayTemp>$224: Symbol(:a), <arrayTemp>$225: Integer(1))
-    <arrayTemp>$228: Symbol(:b) = :b
-    <arrayTemp>$229: Integer(2) = 2
-    <magic>$227: T.class_of(<Magic>) = alias <C <Magic>>
-    <arrayTemp>$226: [Symbol(:b), Integer(2)] = <magic>$227: T.class_of(<Magic>).<build-array>(<arrayTemp>$228: Symbol(:b), <arrayTemp>$229: Integer(2))
-    <arrayTemp>$232: Symbol(:c) = :c
-    <arrayTemp>$233: Integer(3) = 3
-    <magic>$231: T.class_of(<Magic>) = alias <C <Magic>>
-    <arrayTemp>$230: [Symbol(:c), Integer(3)] = <magic>$231: T.class_of(<Magic>).<build-array>(<arrayTemp>$232: Symbol(:c), <arrayTemp>$233: Integer(3))
-    <magic>$221: T.class_of(<Magic>) = alias <C <Magic>>
-    <statTemp>$220: [[Symbol(:a), Integer(1)], [Symbol(:b), Integer(2)], [Symbol(:c), Integer(3)]] = <magic>$221: T.class_of(<Magic>).<build-array>(<arrayTemp>$222: [Symbol(:a), Integer(1)], <arrayTemp>$226: [Symbol(:b), Integer(2)], <arrayTemp>$230: [Symbol(:c), Integer(3)])
-    <block-pre-call-temp>$234: Sorbet::Private::Static::Void = <statTemp>$220: [[Symbol(:a), Integer(1)], [Symbol(:b), Integer(2)], [Symbol(:c), Integer(3)]].each()
-    <selfRestore>$235: T.class_of(<root>) = <self>
+bb27[firstDead=-1](<C ConstantTarget>$53: [Symbol, Integer], <C ConstantPathTarget>$63: [Symbol, Integer], a: T::Array[[Symbol, Integer]], <block-pre-call-temp>$193: Sorbet::Private::Static::Void, <selfRestore>$194: T.class_of(<root>), <C ConstantPathTarget>$263: [Symbol, Integer]):
+    <statTemp>$190: T::Array[T.untyped] = Solve<<block-pre-call-temp>$193, each>
+    <self>: T.class_of(<root>) = <selfRestore>$194
+    <arrayTemp>$206: Symbol(:a) = :a
+    <arrayTemp>$207: Integer(1) = 1
+    <magic>$205: T.class_of(<Magic>) = alias <C <Magic>>
+    <arrayTemp>$204: [Symbol(:a), Integer(1)] = <magic>$205: T.class_of(<Magic>).<build-array>(<arrayTemp>$206: Symbol(:a), <arrayTemp>$207: Integer(1))
+    <arrayTemp>$210: Symbol(:b) = :b
+    <arrayTemp>$211: Integer(2) = 2
+    <magic>$209: T.class_of(<Magic>) = alias <C <Magic>>
+    <arrayTemp>$208: [Symbol(:b), Integer(2)] = <magic>$209: T.class_of(<Magic>).<build-array>(<arrayTemp>$210: Symbol(:b), <arrayTemp>$211: Integer(2))
+    <arrayTemp>$214: Symbol(:c) = :c
+    <arrayTemp>$215: Integer(3) = 3
+    <magic>$213: T.class_of(<Magic>) = alias <C <Magic>>
+    <arrayTemp>$212: [Symbol(:c), Integer(3)] = <magic>$213: T.class_of(<Magic>).<build-array>(<arrayTemp>$214: Symbol(:c), <arrayTemp>$215: Integer(3))
+    <magic>$203: T.class_of(<Magic>) = alias <C <Magic>>
+    <statTemp>$202: [[Symbol(:a), Integer(1)], [Symbol(:b), Integer(2)], [Symbol(:c), Integer(3)]] = <magic>$203: T.class_of(<Magic>).<build-array>(<arrayTemp>$204: [Symbol(:a), Integer(1)], <arrayTemp>$208: [Symbol(:b), Integer(2)], <arrayTemp>$212: [Symbol(:c), Integer(3)])
+    <block-pre-call-temp>$216: Sorbet::Private::Static::Void = <statTemp>$202: [[Symbol(:a), Integer(1)], [Symbol(:b), Integer(2)], [Symbol(:c), Integer(3)]].each()
+    <selfRestore>$217: T.class_of(<root>) = <self>
     <unconditional> -> bb30
 
 # backedges
 # - bb26
-bb29[firstDead=7](<self>: T.class_of(<root>), <C ConstantTarget>$63: [Symbol, Integer], <C ConstantPathTarget>$75: [Symbol, Integer], a: T::Array[[Symbol, Integer]], <block-pre-call-temp>$210: Sorbet::Private::Static::Void, <selfRestore>$211: T.class_of(<root>), <C ConstantPathTarget>$281: [Symbol, Integer]):
+bb29[firstDead=7](<self>: T.class_of(<root>), <C ConstantTarget>$53: [Symbol, Integer], <C ConstantPathTarget>$63: [Symbol, Integer], a: T::Array[[Symbol, Integer]], <block-pre-call-temp>$193: Sorbet::Private::Static::Void, <selfRestore>$194: T.class_of(<root>), <C ConstantPathTarget>$263: [Symbol, Integer]):
     # outerLoops: 1
     <self>: T.class_of(<root>) = loadSelf(each)
-    <blk>$212: [T.untyped] = load_yield_params(each)
-    forTemp$7$7: T.untyped = yield_load_arg(0, <blk>$212: [T.untyped])
-    <cfgAlias>$216: T.class_of(E) = alias <C E>
-    <statTemp>$214: T.untyped = <cfgAlias>$216: T.class_of(E).e=(forTemp$7$7: T.untyped)
-    <blockReturnTemp>$213: String("loop body") = "loop body"
-    <blockReturnTemp>$218: T.noreturn = blockreturn<each> <blockReturnTemp>$213: String("loop body")
+    <blk>$195: [T.untyped] = load_yield_params(each)
+    forTemp$7$7: T.untyped = yield_load_arg(0, <blk>$195: [T.untyped])
+    <statTemp>$198: T.class_of(E) = alias <C E>
+    <statTemp>$197: T.untyped = <statTemp>$198: T.class_of(E).e=(forTemp$7$7: T.untyped)
+    <blockReturnTemp>$196: String("loop body") = "loop body"
+    <blockReturnTemp>$200: T.noreturn = blockreturn<each> <blockReturnTemp>$196: String("loop body")
     <unconditional> -> bb26
 
 # backedges
 # - bb27
 # - bb33
-bb30[firstDead=-1](<self>: T.class_of(<root>), <C ConstantTarget>$63: [Symbol, Integer], <C ConstantPathTarget>$75: [Symbol, Integer], a: T::Array[[Symbol, Integer]], <block-pre-call-temp>$234: Sorbet::Private::Static::Void, <selfRestore>$235: T.class_of(<root>), <C ConstantPathTarget>$281: [Symbol, Integer]):
+bb30[firstDead=-1](<self>: T.class_of(<root>), <C ConstantTarget>$53: [Symbol, Integer], <C ConstantPathTarget>$63: [Symbol, Integer], a: T::Array[[Symbol, Integer]], <block-pre-call-temp>$216: Sorbet::Private::Static::Void, <selfRestore>$217: T.class_of(<root>), <C ConstantPathTarget>$263: [Symbol, Integer]):
     # outerLoops: 1
     <block-call> -> (NilClass ? bb33 : bb31)
 
 # backedges
 # - bb30
-bb31[firstDead=-1](<C ConstantPathTarget>$75: [Symbol, Integer], a: T::Array[[Symbol, Integer]], <block-pre-call-temp>$234: Sorbet::Private::Static::Void, <selfRestore>$235: T.class_of(<root>), <C ConstantPathTarget>$281: [Symbol, Integer]):
-    <statTemp>$219: T::Array[[Symbol, Integer]] = Solve<<block-pre-call-temp>$234, each>
-    <self>: T.class_of(<root>) = <selfRestore>$235
-    <arrayTemp>$245: Symbol(:a) = :a
-    <arrayTemp>$246: Integer(1) = 1
-    <magic>$244: T.class_of(<Magic>) = alias <C <Magic>>
-    <arrayTemp>$243: [Symbol(:a), Integer(1)] = <magic>$244: T.class_of(<Magic>).<build-array>(<arrayTemp>$245: Symbol(:a), <arrayTemp>$246: Integer(1))
-    <arrayTemp>$249: Symbol(:b) = :b
-    <arrayTemp>$250: Integer(2) = 2
-    <magic>$248: T.class_of(<Magic>) = alias <C <Magic>>
-    <arrayTemp>$247: [Symbol(:b), Integer(2)] = <magic>$248: T.class_of(<Magic>).<build-array>(<arrayTemp>$249: Symbol(:b), <arrayTemp>$250: Integer(2))
-    <arrayTemp>$253: Symbol(:c) = :c
-    <arrayTemp>$254: Integer(3) = 3
-    <magic>$252: T.class_of(<Magic>) = alias <C <Magic>>
-    <arrayTemp>$251: [Symbol(:c), Integer(3)] = <magic>$252: T.class_of(<Magic>).<build-array>(<arrayTemp>$253: Symbol(:c), <arrayTemp>$254: Integer(3))
-    <magic>$242: T.class_of(<Magic>) = alias <C <Magic>>
-    <statTemp>$241: [[Symbol(:a), Integer(1)], [Symbol(:b), Integer(2)], [Symbol(:c), Integer(3)]] = <magic>$242: T.class_of(<Magic>).<build-array>(<arrayTemp>$243: [Symbol(:a), Integer(1)], <arrayTemp>$247: [Symbol(:b), Integer(2)], <arrayTemp>$251: [Symbol(:c), Integer(3)])
-    <block-pre-call-temp>$255: Sorbet::Private::Static::Void = <statTemp>$241: [[Symbol(:a), Integer(1)], [Symbol(:b), Integer(2)], [Symbol(:c), Integer(3)]].each()
-    <selfRestore>$256: T.class_of(<root>) = <self>
+bb31[firstDead=-1](<C ConstantPathTarget>$63: [Symbol, Integer], a: T::Array[[Symbol, Integer]], <block-pre-call-temp>$216: Sorbet::Private::Static::Void, <selfRestore>$217: T.class_of(<root>), <C ConstantPathTarget>$263: [Symbol, Integer]):
+    <statTemp>$201: T::Array[[Symbol, Integer]] = Solve<<block-pre-call-temp>$216, each>
+    <self>: T.class_of(<root>) = <selfRestore>$217
+    <arrayTemp>$227: Symbol(:a) = :a
+    <arrayTemp>$228: Integer(1) = 1
+    <magic>$226: T.class_of(<Magic>) = alias <C <Magic>>
+    <arrayTemp>$225: [Symbol(:a), Integer(1)] = <magic>$226: T.class_of(<Magic>).<build-array>(<arrayTemp>$227: Symbol(:a), <arrayTemp>$228: Integer(1))
+    <arrayTemp>$231: Symbol(:b) = :b
+    <arrayTemp>$232: Integer(2) = 2
+    <magic>$230: T.class_of(<Magic>) = alias <C <Magic>>
+    <arrayTemp>$229: [Symbol(:b), Integer(2)] = <magic>$230: T.class_of(<Magic>).<build-array>(<arrayTemp>$231: Symbol(:b), <arrayTemp>$232: Integer(2))
+    <arrayTemp>$235: Symbol(:c) = :c
+    <arrayTemp>$236: Integer(3) = 3
+    <magic>$234: T.class_of(<Magic>) = alias <C <Magic>>
+    <arrayTemp>$233: [Symbol(:c), Integer(3)] = <magic>$234: T.class_of(<Magic>).<build-array>(<arrayTemp>$235: Symbol(:c), <arrayTemp>$236: Integer(3))
+    <magic>$224: T.class_of(<Magic>) = alias <C <Magic>>
+    <statTemp>$223: [[Symbol(:a), Integer(1)], [Symbol(:b), Integer(2)], [Symbol(:c), Integer(3)]] = <magic>$224: T.class_of(<Magic>).<build-array>(<arrayTemp>$225: [Symbol(:a), Integer(1)], <arrayTemp>$229: [Symbol(:b), Integer(2)], <arrayTemp>$233: [Symbol(:c), Integer(3)])
+    <block-pre-call-temp>$237: Sorbet::Private::Static::Void = <statTemp>$223: [[Symbol(:a), Integer(1)], [Symbol(:b), Integer(2)], [Symbol(:c), Integer(3)]].each()
+    <selfRestore>$238: T.class_of(<root>) = <self>
     <unconditional> -> bb34
 
 # backedges
 # - bb30
-bb33[firstDead=6](<self>: T.class_of(<root>), <C ConstantTarget>$63: [Symbol, Integer], <C ConstantPathTarget>$75: [Symbol, Integer], a: T::Array[[Symbol, Integer]], <block-pre-call-temp>$234: Sorbet::Private::Static::Void, <selfRestore>$235: T.class_of(<root>), <C ConstantPathTarget>$281: [Symbol, Integer]):
+bb33[firstDead=6](<self>: T.class_of(<root>), <C ConstantTarget>$53: [Symbol, Integer], <C ConstantPathTarget>$63: [Symbol, Integer], a: T::Array[[Symbol, Integer]], <block-pre-call-temp>$216: Sorbet::Private::Static::Void, <selfRestore>$217: T.class_of(<root>), <C ConstantPathTarget>$263: [Symbol, Integer]):
     # outerLoops: 1
     <self>: T.class_of(<root>) = loadSelf(each)
-    <blk>$236: [[Symbol, Integer]] = load_yield_params(each)
-    forTemp$8$8: [Symbol, Integer] = yield_load_arg(0, <blk>$236: [[Symbol, Integer]])
-    <C ConstantTarget>$63: [Symbol, Integer] = forTemp$8$8
-    <blockReturnTemp>$237: String("loop body") = "loop body"
-    <blockReturnTemp>$239: T.noreturn = blockreturn<each> <blockReturnTemp>$237: String("loop body")
+    <blk>$218: [[Symbol, Integer]] = load_yield_params(each)
+    forTemp$8$8: [Symbol, Integer] = yield_load_arg(0, <blk>$218: [[Symbol, Integer]])
+    <C ConstantTarget>$53: [Symbol, Integer] = forTemp$8$8
+    <blockReturnTemp>$219: String("loop body") = "loop body"
+    <blockReturnTemp>$221: T.noreturn = blockreturn<each> <blockReturnTemp>$219: String("loop body")
     <unconditional> -> bb30
 
 # backedges
 # - bb31
 # - bb37
-bb34[firstDead=-1](<self>: T.class_of(<root>), <C ConstantPathTarget>$75: [Symbol, Integer], a: T::Array[[Symbol, Integer]], <block-pre-call-temp>$255: Sorbet::Private::Static::Void, <selfRestore>$256: T.class_of(<root>), <C ConstantPathTarget>$281: [Symbol, Integer]):
+bb34[firstDead=-1](<self>: T.class_of(<root>), <C ConstantPathTarget>$63: [Symbol, Integer], a: T::Array[[Symbol, Integer]], <block-pre-call-temp>$237: Sorbet::Private::Static::Void, <selfRestore>$238: T.class_of(<root>), <C ConstantPathTarget>$263: [Symbol, Integer]):
     # outerLoops: 1
     <block-call> -> (NilClass ? bb37 : bb35)
 
 # backedges
 # - bb34
-bb35[firstDead=-1](a: T::Array[[Symbol, Integer]], <block-pre-call-temp>$255: Sorbet::Private::Static::Void, <selfRestore>$256: T.class_of(<root>), <C ConstantPathTarget>$281: [Symbol, Integer]):
-    <statTemp>$240: T::Array[[Symbol, Integer]] = Solve<<block-pre-call-temp>$255, each>
-    <self>: T.class_of(<root>) = <selfRestore>$256
-    <arrayTemp>$266: Symbol(:a) = :a
-    <arrayTemp>$267: Integer(1) = 1
-    <magic>$265: T.class_of(<Magic>) = alias <C <Magic>>
-    <arrayTemp>$264: [Symbol(:a), Integer(1)] = <magic>$265: T.class_of(<Magic>).<build-array>(<arrayTemp>$266: Symbol(:a), <arrayTemp>$267: Integer(1))
-    <arrayTemp>$270: Symbol(:b) = :b
-    <arrayTemp>$271: Integer(2) = 2
-    <magic>$269: T.class_of(<Magic>) = alias <C <Magic>>
-    <arrayTemp>$268: [Symbol(:b), Integer(2)] = <magic>$269: T.class_of(<Magic>).<build-array>(<arrayTemp>$270: Symbol(:b), <arrayTemp>$271: Integer(2))
-    <arrayTemp>$274: Symbol(:c) = :c
-    <arrayTemp>$275: Integer(3) = 3
-    <magic>$273: T.class_of(<Magic>) = alias <C <Magic>>
-    <arrayTemp>$272: [Symbol(:c), Integer(3)] = <magic>$273: T.class_of(<Magic>).<build-array>(<arrayTemp>$274: Symbol(:c), <arrayTemp>$275: Integer(3))
-    <magic>$263: T.class_of(<Magic>) = alias <C <Magic>>
-    <statTemp>$262: [[Symbol(:a), Integer(1)], [Symbol(:b), Integer(2)], [Symbol(:c), Integer(3)]] = <magic>$263: T.class_of(<Magic>).<build-array>(<arrayTemp>$264: [Symbol(:a), Integer(1)], <arrayTemp>$268: [Symbol(:b), Integer(2)], <arrayTemp>$272: [Symbol(:c), Integer(3)])
-    <block-pre-call-temp>$276: Sorbet::Private::Static::Void = <statTemp>$262: [[Symbol(:a), Integer(1)], [Symbol(:b), Integer(2)], [Symbol(:c), Integer(3)]].each()
-    <selfRestore>$277: T.class_of(<root>) = <self>
+bb35[firstDead=-1](a: T::Array[[Symbol, Integer]], <block-pre-call-temp>$237: Sorbet::Private::Static::Void, <selfRestore>$238: T.class_of(<root>), <C ConstantPathTarget>$263: [Symbol, Integer]):
+    <statTemp>$222: T::Array[[Symbol, Integer]] = Solve<<block-pre-call-temp>$237, each>
+    <self>: T.class_of(<root>) = <selfRestore>$238
+    <arrayTemp>$248: Symbol(:a) = :a
+    <arrayTemp>$249: Integer(1) = 1
+    <magic>$247: T.class_of(<Magic>) = alias <C <Magic>>
+    <arrayTemp>$246: [Symbol(:a), Integer(1)] = <magic>$247: T.class_of(<Magic>).<build-array>(<arrayTemp>$248: Symbol(:a), <arrayTemp>$249: Integer(1))
+    <arrayTemp>$252: Symbol(:b) = :b
+    <arrayTemp>$253: Integer(2) = 2
+    <magic>$251: T.class_of(<Magic>) = alias <C <Magic>>
+    <arrayTemp>$250: [Symbol(:b), Integer(2)] = <magic>$251: T.class_of(<Magic>).<build-array>(<arrayTemp>$252: Symbol(:b), <arrayTemp>$253: Integer(2))
+    <arrayTemp>$256: Symbol(:c) = :c
+    <arrayTemp>$257: Integer(3) = 3
+    <magic>$255: T.class_of(<Magic>) = alias <C <Magic>>
+    <arrayTemp>$254: [Symbol(:c), Integer(3)] = <magic>$255: T.class_of(<Magic>).<build-array>(<arrayTemp>$256: Symbol(:c), <arrayTemp>$257: Integer(3))
+    <magic>$245: T.class_of(<Magic>) = alias <C <Magic>>
+    <statTemp>$244: [[Symbol(:a), Integer(1)], [Symbol(:b), Integer(2)], [Symbol(:c), Integer(3)]] = <magic>$245: T.class_of(<Magic>).<build-array>(<arrayTemp>$246: [Symbol(:a), Integer(1)], <arrayTemp>$250: [Symbol(:b), Integer(2)], <arrayTemp>$254: [Symbol(:c), Integer(3)])
+    <block-pre-call-temp>$258: Sorbet::Private::Static::Void = <statTemp>$244: [[Symbol(:a), Integer(1)], [Symbol(:b), Integer(2)], [Symbol(:c), Integer(3)]].each()
+    <selfRestore>$259: T.class_of(<root>) = <self>
     <unconditional> -> bb38
 
 # backedges
 # - bb34
-bb37[firstDead=6](<self>: T.class_of(<root>), <C ConstantPathTarget>$75: [Symbol, Integer], a: T::Array[[Symbol, Integer]], <block-pre-call-temp>$255: Sorbet::Private::Static::Void, <selfRestore>$256: T.class_of(<root>), <C ConstantPathTarget>$281: [Symbol, Integer]):
+bb37[firstDead=6](<self>: T.class_of(<root>), <C ConstantPathTarget>$63: [Symbol, Integer], a: T::Array[[Symbol, Integer]], <block-pre-call-temp>$237: Sorbet::Private::Static::Void, <selfRestore>$238: T.class_of(<root>), <C ConstantPathTarget>$263: [Symbol, Integer]):
     # outerLoops: 1
     <self>: T.class_of(<root>) = loadSelf(each)
-    <blk>$257: [[Symbol, Integer]] = load_yield_params(each)
-    forTemp$9$9: [Symbol, Integer] = yield_load_arg(0, <blk>$257: [[Symbol, Integer]])
-    <C ConstantPathTarget>$75: [Symbol, Integer] = forTemp$9$9
-    <blockReturnTemp>$258: String("loop body") = "loop body"
-    <blockReturnTemp>$260: T.noreturn = blockreturn<each> <blockReturnTemp>$258: String("loop body")
+    <blk>$239: [[Symbol, Integer]] = load_yield_params(each)
+    forTemp$9$9: [Symbol, Integer] = yield_load_arg(0, <blk>$239: [[Symbol, Integer]])
+    <C ConstantPathTarget>$63: [Symbol, Integer] = forTemp$9$9
+    <blockReturnTemp>$240: String("loop body") = "loop body"
+    <blockReturnTemp>$242: T.noreturn = blockreturn<each> <blockReturnTemp>$240: String("loop body")
     <unconditional> -> bb34
 
 # backedges
 # - bb35
 # - bb41
-bb38[firstDead=-1](<self>: T.class_of(<root>), a: T::Array[[Symbol, Integer]], <block-pre-call-temp>$276: Sorbet::Private::Static::Void, <selfRestore>$277: T.class_of(<root>), <C ConstantPathTarget>$281: [Symbol, Integer]):
+bb38[firstDead=-1](<self>: T.class_of(<root>), a: T::Array[[Symbol, Integer]], <block-pre-call-temp>$258: Sorbet::Private::Static::Void, <selfRestore>$259: T.class_of(<root>), <C ConstantPathTarget>$263: [Symbol, Integer]):
     # outerLoops: 1
     <block-call> -> (NilClass ? bb41 : bb39)
 
 # backedges
 # - bb38
-bb39[firstDead=-1](a: T::Array[[Symbol, Integer]], <block-pre-call-temp>$276: Sorbet::Private::Static::Void, <selfRestore>$277: T.class_of(<root>), <C ConstantPathTarget>$281: [Symbol, Integer]):
-    <statTemp>$261: T::Array[[Symbol, Integer]] = Solve<<block-pre-call-temp>$276, each>
-    <self>: T.class_of(<root>) = <selfRestore>$277
-    <arrayTemp>$288: Symbol(:a) = :a
-    <arrayTemp>$289: Integer(1) = 1
-    <magic>$287: T.class_of(<Magic>) = alias <C <Magic>>
-    <arrayTemp>$286: [Symbol(:a), Integer(1)] = <magic>$287: T.class_of(<Magic>).<build-array>(<arrayTemp>$288: Symbol(:a), <arrayTemp>$289: Integer(1))
-    <arrayTemp>$292: Symbol(:b) = :b
-    <arrayTemp>$293: Integer(2) = 2
-    <magic>$291: T.class_of(<Magic>) = alias <C <Magic>>
-    <arrayTemp>$290: [Symbol(:b), Integer(2)] = <magic>$291: T.class_of(<Magic>).<build-array>(<arrayTemp>$292: Symbol(:b), <arrayTemp>$293: Integer(2))
-    <arrayTemp>$296: Symbol(:c) = :c
-    <arrayTemp>$297: Integer(3) = 3
-    <magic>$295: T.class_of(<Magic>) = alias <C <Magic>>
-    <arrayTemp>$294: [Symbol(:c), Integer(3)] = <magic>$295: T.class_of(<Magic>).<build-array>(<arrayTemp>$296: Symbol(:c), <arrayTemp>$297: Integer(3))
-    <magic>$285: T.class_of(<Magic>) = alias <C <Magic>>
-    <statTemp>$284: [[Symbol(:a), Integer(1)], [Symbol(:b), Integer(2)], [Symbol(:c), Integer(3)]] = <magic>$285: T.class_of(<Magic>).<build-array>(<arrayTemp>$286: [Symbol(:a), Integer(1)], <arrayTemp>$290: [Symbol(:b), Integer(2)], <arrayTemp>$294: [Symbol(:c), Integer(3)])
-    <block-pre-call-temp>$298: Sorbet::Private::Static::Void = <statTemp>$284: [[Symbol(:a), Integer(1)], [Symbol(:b), Integer(2)], [Symbol(:c), Integer(3)]].each()
-    <selfRestore>$299: T.class_of(<root>) = <self>
+bb39[firstDead=-1](a: T::Array[[Symbol, Integer]], <block-pre-call-temp>$258: Sorbet::Private::Static::Void, <selfRestore>$259: T.class_of(<root>), <C ConstantPathTarget>$263: [Symbol, Integer]):
+    <statTemp>$243: T::Array[[Symbol, Integer]] = Solve<<block-pre-call-temp>$258, each>
+    <self>: T.class_of(<root>) = <selfRestore>$259
+    <arrayTemp>$270: Symbol(:a) = :a
+    <arrayTemp>$271: Integer(1) = 1
+    <magic>$269: T.class_of(<Magic>) = alias <C <Magic>>
+    <arrayTemp>$268: [Symbol(:a), Integer(1)] = <magic>$269: T.class_of(<Magic>).<build-array>(<arrayTemp>$270: Symbol(:a), <arrayTemp>$271: Integer(1))
+    <arrayTemp>$274: Symbol(:b) = :b
+    <arrayTemp>$275: Integer(2) = 2
+    <magic>$273: T.class_of(<Magic>) = alias <C <Magic>>
+    <arrayTemp>$272: [Symbol(:b), Integer(2)] = <magic>$273: T.class_of(<Magic>).<build-array>(<arrayTemp>$274: Symbol(:b), <arrayTemp>$275: Integer(2))
+    <arrayTemp>$278: Symbol(:c) = :c
+    <arrayTemp>$279: Integer(3) = 3
+    <magic>$277: T.class_of(<Magic>) = alias <C <Magic>>
+    <arrayTemp>$276: [Symbol(:c), Integer(3)] = <magic>$277: T.class_of(<Magic>).<build-array>(<arrayTemp>$278: Symbol(:c), <arrayTemp>$279: Integer(3))
+    <magic>$267: T.class_of(<Magic>) = alias <C <Magic>>
+    <statTemp>$266: [[Symbol(:a), Integer(1)], [Symbol(:b), Integer(2)], [Symbol(:c), Integer(3)]] = <magic>$267: T.class_of(<Magic>).<build-array>(<arrayTemp>$268: [Symbol(:a), Integer(1)], <arrayTemp>$272: [Symbol(:b), Integer(2)], <arrayTemp>$276: [Symbol(:c), Integer(3)])
+    <block-pre-call-temp>$280: Sorbet::Private::Static::Void = <statTemp>$266: [[Symbol(:a), Integer(1)], [Symbol(:b), Integer(2)], [Symbol(:c), Integer(3)]].each()
+    <selfRestore>$281: T.class_of(<root>) = <self>
     <unconditional> -> bb42
 
 # backedges
 # - bb38
-bb41[firstDead=6](<self>: T.class_of(<root>), a: T::Array[[Symbol, Integer]], <block-pre-call-temp>$276: Sorbet::Private::Static::Void, <selfRestore>$277: T.class_of(<root>), <C ConstantPathTarget>$281: [Symbol, Integer]):
+bb41[firstDead=6](<self>: T.class_of(<root>), a: T::Array[[Symbol, Integer]], <block-pre-call-temp>$258: Sorbet::Private::Static::Void, <selfRestore>$259: T.class_of(<root>), <C ConstantPathTarget>$263: [Symbol, Integer]):
     # outerLoops: 1
     <self>: T.class_of(<root>) = loadSelf(each)
-    <blk>$278: [[Symbol, Integer]] = load_yield_params(each)
-    forTemp$10$10: [Symbol, Integer] = yield_load_arg(0, <blk>$278: [[Symbol, Integer]])
-    <C ConstantPathTarget>$281: [Symbol, Integer] = forTemp$10$10
-    <blockReturnTemp>$279: String("loop body") = "loop body"
-    <blockReturnTemp>$282: T.noreturn = blockreturn<each> <blockReturnTemp>$279: String("loop body")
+    <blk>$260: [[Symbol, Integer]] = load_yield_params(each)
+    forTemp$10$10: [Symbol, Integer] = yield_load_arg(0, <blk>$260: [[Symbol, Integer]])
+    <C ConstantPathTarget>$263: [Symbol, Integer] = forTemp$10$10
+    <blockReturnTemp>$261: String("loop body") = "loop body"
+    <blockReturnTemp>$264: T.noreturn = blockreturn<each> <blockReturnTemp>$261: String("loop body")
     <unconditional> -> bb38
 
 # backedges
 # - bb39
 # - bb45
-bb42[firstDead=-1](<self>: T.class_of(<root>), a: T::Array[[Symbol, Integer]], <C ConstantPathTarget>$281: [Symbol, Integer], <block-pre-call-temp>$298: Sorbet::Private::Static::Void, <selfRestore>$299: T.class_of(<root>)):
+bb42[firstDead=-1](<self>: T.class_of(<root>), a: T::Array[[Symbol, Integer]], <C ConstantPathTarget>$263: [Symbol, Integer], <block-pre-call-temp>$280: Sorbet::Private::Static::Void, <selfRestore>$281: T.class_of(<root>)):
     # outerLoops: 1
     <block-call> -> (NilClass ? bb45 : bb43)
 
 # backedges
 # - bb42
-bb43[firstDead=-1](a: T::Array[[Symbol, Integer]], <block-pre-call-temp>$298: Sorbet::Private::Static::Void, <selfRestore>$299: T.class_of(<root>)):
-    <statTemp>$283: T::Array[[Symbol, Integer]] = Solve<<block-pre-call-temp>$298, each>
-    <self>: T.class_of(<root>) = <selfRestore>$299
-    <arrayTemp>$308: Symbol(:a) = :a
-    <arrayTemp>$309: Integer(1) = 1
-    <magic>$307: T.class_of(<Magic>) = alias <C <Magic>>
-    <arrayTemp>$306: [Symbol(:a), Integer(1)] = <magic>$307: T.class_of(<Magic>).<build-array>(<arrayTemp>$308: Symbol(:a), <arrayTemp>$309: Integer(1))
-    <arrayTemp>$312: Symbol(:b) = :b
-    <arrayTemp>$313: Integer(2) = 2
-    <magic>$311: T.class_of(<Magic>) = alias <C <Magic>>
-    <arrayTemp>$310: [Symbol(:b), Integer(2)] = <magic>$311: T.class_of(<Magic>).<build-array>(<arrayTemp>$312: Symbol(:b), <arrayTemp>$313: Integer(2))
-    <arrayTemp>$316: Symbol(:c) = :c
-    <arrayTemp>$317: Integer(3) = 3
-    <magic>$315: T.class_of(<Magic>) = alias <C <Magic>>
-    <arrayTemp>$314: [Symbol(:c), Integer(3)] = <magic>$315: T.class_of(<Magic>).<build-array>(<arrayTemp>$316: Symbol(:c), <arrayTemp>$317: Integer(3))
-    <magic>$305: T.class_of(<Magic>) = alias <C <Magic>>
-    <statTemp>$304: [[Symbol(:a), Integer(1)], [Symbol(:b), Integer(2)], [Symbol(:c), Integer(3)]] = <magic>$305: T.class_of(<Magic>).<build-array>(<arrayTemp>$306: [Symbol(:a), Integer(1)], <arrayTemp>$310: [Symbol(:b), Integer(2)], <arrayTemp>$314: [Symbol(:c), Integer(3)])
-    <block-pre-call-temp>$318: Sorbet::Private::Static::Void = <statTemp>$304: [[Symbol(:a), Integer(1)], [Symbol(:b), Integer(2)], [Symbol(:c), Integer(3)]].each()
-    <selfRestore>$319: T.class_of(<root>) = <self>
+bb43[firstDead=-1](a: T::Array[[Symbol, Integer]], <block-pre-call-temp>$280: Sorbet::Private::Static::Void, <selfRestore>$281: T.class_of(<root>)):
+    <statTemp>$265: T::Array[[Symbol, Integer]] = Solve<<block-pre-call-temp>$280, each>
+    <self>: T.class_of(<root>) = <selfRestore>$281
+    <arrayTemp>$290: Symbol(:a) = :a
+    <arrayTemp>$291: Integer(1) = 1
+    <magic>$289: T.class_of(<Magic>) = alias <C <Magic>>
+    <arrayTemp>$288: [Symbol(:a), Integer(1)] = <magic>$289: T.class_of(<Magic>).<build-array>(<arrayTemp>$290: Symbol(:a), <arrayTemp>$291: Integer(1))
+    <arrayTemp>$294: Symbol(:b) = :b
+    <arrayTemp>$295: Integer(2) = 2
+    <magic>$293: T.class_of(<Magic>) = alias <C <Magic>>
+    <arrayTemp>$292: [Symbol(:b), Integer(2)] = <magic>$293: T.class_of(<Magic>).<build-array>(<arrayTemp>$294: Symbol(:b), <arrayTemp>$295: Integer(2))
+    <arrayTemp>$298: Symbol(:c) = :c
+    <arrayTemp>$299: Integer(3) = 3
+    <magic>$297: T.class_of(<Magic>) = alias <C <Magic>>
+    <arrayTemp>$296: [Symbol(:c), Integer(3)] = <magic>$297: T.class_of(<Magic>).<build-array>(<arrayTemp>$298: Symbol(:c), <arrayTemp>$299: Integer(3))
+    <magic>$287: T.class_of(<Magic>) = alias <C <Magic>>
+    <statTemp>$286: [[Symbol(:a), Integer(1)], [Symbol(:b), Integer(2)], [Symbol(:c), Integer(3)]] = <magic>$287: T.class_of(<Magic>).<build-array>(<arrayTemp>$288: [Symbol(:a), Integer(1)], <arrayTemp>$292: [Symbol(:b), Integer(2)], <arrayTemp>$296: [Symbol(:c), Integer(3)])
+    <block-pre-call-temp>$300: Sorbet::Private::Static::Void = <statTemp>$286: [[Symbol(:a), Integer(1)], [Symbol(:b), Integer(2)], [Symbol(:c), Integer(3)]].each()
+    <selfRestore>$301: T.class_of(<root>) = <self>
     <unconditional> -> bb46
 
 # backedges
 # - bb42
-bb45[firstDead=6](<self>: T.class_of(<root>), a: T::Array[[Symbol, Integer]], <C ConstantPathTarget>$281: [Symbol, Integer], <block-pre-call-temp>$298: Sorbet::Private::Static::Void, <selfRestore>$299: T.class_of(<root>)):
+bb45[firstDead=6](<self>: T.class_of(<root>), a: T::Array[[Symbol, Integer]], <C ConstantPathTarget>$263: [Symbol, Integer], <block-pre-call-temp>$280: Sorbet::Private::Static::Void, <selfRestore>$281: T.class_of(<root>)):
     # outerLoops: 1
     <self>: T.class_of(<root>) = loadSelf(each)
-    <blk>$300: [[Symbol, Integer]] = load_yield_params(each)
-    forTemp$11$11: [Symbol, Integer] = yield_load_arg(0, <blk>$300: [[Symbol, Integer]])
-    <C ConstantPathTarget>$281: [Symbol, Integer] = forTemp$11$11
-    <blockReturnTemp>$301: String("loop body") = "loop body"
-    <blockReturnTemp>$303: T.noreturn = blockreturn<each> <blockReturnTemp>$301: String("loop body")
+    <blk>$282: [[Symbol, Integer]] = load_yield_params(each)
+    forTemp$11$11: [Symbol, Integer] = yield_load_arg(0, <blk>$282: [[Symbol, Integer]])
+    <C ConstantPathTarget>$263: [Symbol, Integer] = forTemp$11$11
+    <blockReturnTemp>$283: String("loop body") = "loop body"
+    <blockReturnTemp>$285: T.noreturn = blockreturn<each> <blockReturnTemp>$283: String("loop body")
     <unconditional> -> bb42
 
 # backedges
 # - bb43
 # - bb49
-bb46[firstDead=-1](<self>: T.class_of(<root>), a: T::Array[[Symbol, Integer]], <block-pre-call-temp>$318: Sorbet::Private::Static::Void, <selfRestore>$319: T.class_of(<root>)):
+bb46[firstDead=-1](<self>: T.class_of(<root>), a: T::Array[[Symbol, Integer]], <block-pre-call-temp>$300: Sorbet::Private::Static::Void, <selfRestore>$301: T.class_of(<root>)):
     # outerLoops: 1
     <block-call> -> (NilClass ? bb49 : bb47)
 
 # backedges
 # - bb46
-bb47[firstDead=2](<block-pre-call-temp>$318: Sorbet::Private::Static::Void, <selfRestore>$319: T.class_of(<root>)):
-    <returnMethodTemp>$2: T::Array[[Symbol, Integer]] = Solve<<block-pre-call-temp>$318, each>
+bb47[firstDead=2](<block-pre-call-temp>$300: Sorbet::Private::Static::Void, <selfRestore>$301: T.class_of(<root>)):
+    <returnMethodTemp>$2: T::Array[[Symbol, Integer]] = Solve<<block-pre-call-temp>$300, each>
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: T::Array[[Symbol, Integer]]
     <unconditional> -> bb1
 
 # backedges
 # - bb46
-bb49[firstDead=7](<self>: T.class_of(<root>), a: T::Array[[Symbol, Integer]], <block-pre-call-temp>$318: Sorbet::Private::Static::Void, <selfRestore>$319: T.class_of(<root>)):
+bb49[firstDead=7](<self>: T.class_of(<root>), a: T::Array[[Symbol, Integer]], <block-pre-call-temp>$300: Sorbet::Private::Static::Void, <selfRestore>$301: T.class_of(<root>)):
     # outerLoops: 1
     <self>: T.class_of(<root>) = loadSelf(each)
-    <blk>$320: [[Symbol, Integer]] = load_yield_params(each)
-    forTemp$12$12: [Symbol, Integer] = yield_load_arg(0, <blk>$320: [[Symbol, Integer]])
-    <statTemp>$324: Integer(123) = 123
-    <statTemp>$322: [Symbol, Integer] = a: T::Array[[Symbol, Integer]].[]=(<statTemp>$324: Integer(123), forTemp$12$12: [Symbol, Integer])
-    <blockReturnTemp>$321: String("loop body") = "loop body"
-    <blockReturnTemp>$326: T.noreturn = blockreturn<each> <blockReturnTemp>$321: String("loop body")
+    <blk>$302: [[Symbol, Integer]] = load_yield_params(each)
+    forTemp$12$12: [Symbol, Integer] = yield_load_arg(0, <blk>$302: [[Symbol, Integer]])
+    <statTemp>$306: Integer(123) = 123
+    <statTemp>$304: [Symbol, Integer] = a: T::Array[[Symbol, Integer]].[]=(<statTemp>$306: Integer(123), forTemp$12$12: [Symbol, Integer])
+    <blockReturnTemp>$303: String("loop body") = "loop body"
+    <blockReturnTemp>$308: T.noreturn = blockreturn<each> <blockReturnTemp>$303: String("loop body")
     <unconditional> -> bb46
 
 }
@@ -641,11 +641,11 @@ bb0[firstDead=10]():
     @e$3: T.untyped = alias <C <undeclared-field-stub>> (@e)
     <self>: T.class_of(E) = cast(<self>: NilClass, T.class_of(E));
     e: T.untyped = load_arg(e)
-    <cfgAlias>$5: T.class_of(<Magic>) = alias <C <Magic>>
-    <statTemp>$7: String("singleton class instance") = "singleton class instance"
-    <statTemp>$8: String("e=") = "e="
-    <statTemp>$9: Symbol(:@e) = :@e
-    @e$3: T.untyped = <cfgAlias>$5: T.class_of(<Magic>).<suggest-field-type>(e: T.untyped, <statTemp>$7: String("singleton class instance"), <statTemp>$8: String("e="), <statTemp>$9: Symbol(:@e))
+    <statTemp>$4: T.class_of(<Magic>) = alias <C <Magic>>
+    <statTemp>$6: String("singleton class instance") = "singleton class instance"
+    <statTemp>$7: String("e=") = "e="
+    <statTemp>$8: Symbol(:@e) = :@e
+    @e$3: T.untyped = <statTemp>$4: T.class_of(<Magic>).<suggest-field-type>(e: T.untyped, <statTemp>$6: String("singleton class instance"), <statTemp>$7: String("e="), <statTemp>$8: Symbol(:@e))
     <returnMethodTemp>$2: T.untyped = @e$3
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: T.untyped
     <unconditional> -> bb1
@@ -691,13 +691,13 @@ bb1[firstDead=-1]():
 method ::<Class:Main>#main {
 
 bb0[firstDead=-1]():
-    @a$105: T.untyped = alias <C <undeclared-field-stub>> (@a)
-    @@b$115: T.untyped = alias <C <undeclared-field-stub>> (@@b)
-    $c$125: T.untyped = alias <C <undeclared-field-stub>> ($c)
+    @a$95: T.untyped = alias <C <undeclared-field-stub>> (@a)
+    @@b$104: T.untyped = alias <C <undeclared-field-stub>> (@@b)
+    $c$113: T.untyped = alias <C <undeclared-field-stub>> ($c)
     <self>: T.class_of(Main) = cast(<self>: NilClass, T.class_of(Main));
-    <cfgAlias>$5: T.class_of(A) = alias <C A>
-    <block-pre-call-temp>$6: Sorbet::Private::Static::Void = <cfgAlias>$5: T.class_of(A).each()
-    <selfRestore>$7: T.class_of(Main) = <self>
+    <statTemp>$4: T.class_of(A) = alias <C A>
+    <block-pre-call-temp>$5: Sorbet::Private::Static::Void = <statTemp>$4: T.class_of(A).each()
+    <selfRestore>$6: T.class_of(Main) = <self>
     <unconditional> -> bb2
 
 # backedges
@@ -708,271 +708,271 @@ bb1[firstDead=-1]():
 # backedges
 # - bb0
 # - bb5
-bb2[firstDead=-1](<self>: T.class_of(Main), <block-pre-call-temp>$6: Sorbet::Private::Static::Void, <selfRestore>$7: T.class_of(Main), @a$105: T.untyped, @@b$115: T.untyped, $c$125: T.untyped):
+bb2[firstDead=-1](<self>: T.class_of(Main), <block-pre-call-temp>$5: Sorbet::Private::Static::Void, <selfRestore>$6: T.class_of(Main), @a$95: T.untyped, @@b$104: T.untyped, $c$113: T.untyped):
     # outerLoops: 1
     <block-call> -> (NilClass ? bb5 : bb3)
 
 # backedges
 # - bb2
-bb3[firstDead=-1](<block-pre-call-temp>$6: Sorbet::Private::Static::Void, <selfRestore>$7: T.class_of(Main), @a$105: T.untyped, @@b$115: T.untyped, $c$125: T.untyped):
-    <statTemp>$3: T.untyped = Solve<<block-pre-call-temp>$6, each>
-    <self>: T.class_of(Main) = <selfRestore>$7
-    <cfgAlias>$16: T.class_of(A) = alias <C A>
-    <block-pre-call-temp>$17: Sorbet::Private::Static::Void = <cfgAlias>$16: T.class_of(A).each()
-    <selfRestore>$18: T.class_of(Main) = <self>
+bb3[firstDead=-1](<block-pre-call-temp>$5: Sorbet::Private::Static::Void, <selfRestore>$6: T.class_of(Main), @a$95: T.untyped, @@b$104: T.untyped, $c$113: T.untyped):
+    <statTemp>$3: T.untyped = Solve<<block-pre-call-temp>$5, each>
+    <self>: T.class_of(Main) = <selfRestore>$6
+    <statTemp>$14: T.class_of(A) = alias <C A>
+    <block-pre-call-temp>$15: Sorbet::Private::Static::Void = <statTemp>$14: T.class_of(A).each()
+    <selfRestore>$16: T.class_of(Main) = <self>
     <unconditional> -> bb6
 
 # backedges
 # - bb2
-bb5[firstDead=6](<self>: T.class_of(Main), <block-pre-call-temp>$6: Sorbet::Private::Static::Void, <selfRestore>$7: T.class_of(Main), @a$105: T.untyped, @@b$115: T.untyped, $c$125: T.untyped):
+bb5[firstDead=6](<self>: T.class_of(Main), <block-pre-call-temp>$5: Sorbet::Private::Static::Void, <selfRestore>$6: T.class_of(Main), @a$95: T.untyped, @@b$104: T.untyped, $c$113: T.untyped):
     # outerLoops: 1
     <self>: T.class_of(Main) = loadSelf(each)
-    <blk>$8: T.untyped = load_yield_params(each)
-    a$1: T.untyped = yield_load_arg(0, <blk>$8: T.untyped)
-    <statTemp>$11: T.untyped = a$1: T.untyped.inspect()
-    <blockReturnTemp>$9: NilClass = <self>: T.class_of(Main).puts(<statTemp>$11: T.untyped)
-    <blockReturnTemp>$13: T.noreturn = blockreturn<each> <blockReturnTemp>$9: NilClass
+    <blk>$7: T.untyped = load_yield_params(each)
+    a$1: T.untyped = yield_load_arg(0, <blk>$7: T.untyped)
+    <statTemp>$10: T.untyped = a$1: T.untyped.inspect()
+    <blockReturnTemp>$8: NilClass = <self>: T.class_of(Main).puts(<statTemp>$10: T.untyped)
+    <blockReturnTemp>$12: T.noreturn = blockreturn<each> <blockReturnTemp>$8: NilClass
     <unconditional> -> bb2
 
 # backedges
 # - bb3
 # - bb9
-bb6[firstDead=-1](<self>: T.class_of(Main), <block-pre-call-temp>$17: Sorbet::Private::Static::Void, <selfRestore>$18: T.class_of(Main), @a$105: T.untyped, @@b$115: T.untyped, $c$125: T.untyped):
+bb6[firstDead=-1](<self>: T.class_of(Main), <block-pre-call-temp>$15: Sorbet::Private::Static::Void, <selfRestore>$16: T.class_of(Main), @a$95: T.untyped, @@b$104: T.untyped, $c$113: T.untyped):
     # outerLoops: 1
     <block-call> -> (NilClass ? bb9 : bb7)
 
 # backedges
 # - bb6
-bb7[firstDead=-1](<block-pre-call-temp>$17: Sorbet::Private::Static::Void, <selfRestore>$18: T.class_of(Main), @a$105: T.untyped, @@b$115: T.untyped, $c$125: T.untyped):
-    <statTemp>$14: T.untyped = Solve<<block-pre-call-temp>$17, each>
-    <self>: T.class_of(Main) = <selfRestore>$18
-    <cfgAlias>$41: T.class_of(A) = alias <C A>
-    <block-pre-call-temp>$42: Sorbet::Private::Static::Void = <cfgAlias>$41: T.class_of(A).each()
-    <selfRestore>$43: T.class_of(Main) = <self>
+bb7[firstDead=-1](<block-pre-call-temp>$15: Sorbet::Private::Static::Void, <selfRestore>$16: T.class_of(Main), @a$95: T.untyped, @@b$104: T.untyped, $c$113: T.untyped):
+    <statTemp>$13: T.untyped = Solve<<block-pre-call-temp>$15, each>
+    <self>: T.class_of(Main) = <selfRestore>$16
+    <statTemp>$36: T.class_of(A) = alias <C A>
+    <block-pre-call-temp>$37: Sorbet::Private::Static::Void = <statTemp>$36: T.class_of(A).each()
+    <selfRestore>$38: T.class_of(Main) = <self>
     <unconditional> -> bb10
 
 # backedges
 # - bb6
-bb9[firstDead=14](<self>: T.class_of(Main), <block-pre-call-temp>$17: Sorbet::Private::Static::Void, <selfRestore>$18: T.class_of(Main), @a$105: T.untyped, @@b$115: T.untyped, $c$125: T.untyped):
+bb9[firstDead=14](<self>: T.class_of(Main), <block-pre-call-temp>$15: Sorbet::Private::Static::Void, <selfRestore>$16: T.class_of(Main), @a$95: T.untyped, @@b$104: T.untyped, $c$113: T.untyped):
     # outerLoops: 1
     <self>: T.class_of(Main) = loadSelf(each)
-    <blk>$19: T.untyped = load_yield_params(each)
-    forTemp$2: T.untyped = yield_load_arg(0, <blk>$19: T.untyped)
-    <cfgAlias>$24: T.class_of(<Magic>) = alias <C <Magic>>
-    <assignTemp>$2$2: T.untyped = <cfgAlias>$24: T.class_of(<Magic>).<splat>(forTemp$2: T.untyped)
-    <cfgAlias>$28: T.class_of(<Magic>) = alias <C <Magic>>
-    <statTemp>$30: Integer(1) = 1
-    <statTemp>$31: Integer(0) = 0
-    <assignTemp>$3$2: T.untyped = <cfgAlias>$28: T.class_of(<Magic>).<expand-splat>(<assignTemp>$2$2: T.untyped, <statTemp>$30: Integer(1), <statTemp>$31: Integer(0))
-    <statTemp>$34: Integer(0) = 0
-    a$2: T.untyped = <assignTemp>$3$2: T.untyped.[](<statTemp>$34: Integer(0))
-    <statTemp>$36: T.untyped = a$2: T.untyped.inspect()
-    <blockReturnTemp>$20: NilClass = <self>: T.class_of(Main).puts(<statTemp>$36: T.untyped)
-    <blockReturnTemp>$38: T.noreturn = blockreturn<each> <blockReturnTemp>$20: NilClass
+    <blk>$17: T.untyped = load_yield_params(each)
+    forTemp$2: T.untyped = yield_load_arg(0, <blk>$17: T.untyped)
+    <statTemp>$21: T.class_of(<Magic>) = alias <C <Magic>>
+    <assignTemp>$2$2: T.untyped = <statTemp>$21: T.class_of(<Magic>).<splat>(forTemp$2: T.untyped)
+    <statTemp>$24: T.class_of(<Magic>) = alias <C <Magic>>
+    <statTemp>$26: Integer(1) = 1
+    <statTemp>$27: Integer(0) = 0
+    <assignTemp>$3$2: T.untyped = <statTemp>$24: T.class_of(<Magic>).<expand-splat>(<assignTemp>$2$2: T.untyped, <statTemp>$26: Integer(1), <statTemp>$27: Integer(0))
+    <statTemp>$30: Integer(0) = 0
+    a$2: T.untyped = <assignTemp>$3$2: T.untyped.[](<statTemp>$30: Integer(0))
+    <statTemp>$32: T.untyped = a$2: T.untyped.inspect()
+    <blockReturnTemp>$18: NilClass = <self>: T.class_of(Main).puts(<statTemp>$32: T.untyped)
+    <blockReturnTemp>$34: T.noreturn = blockreturn<each> <blockReturnTemp>$18: NilClass
     <unconditional> -> bb6
 
 # backedges
 # - bb7
 # - bb13
-bb10[firstDead=-1](<self>: T.class_of(Main), <block-pre-call-temp>$42: Sorbet::Private::Static::Void, <selfRestore>$43: T.class_of(Main), @a$105: T.untyped, @@b$115: T.untyped, $c$125: T.untyped):
+bb10[firstDead=-1](<self>: T.class_of(Main), <block-pre-call-temp>$37: Sorbet::Private::Static::Void, <selfRestore>$38: T.class_of(Main), @a$95: T.untyped, @@b$104: T.untyped, $c$113: T.untyped):
     # outerLoops: 1
     <block-call> -> (NilClass ? bb13 : bb11)
 
 # backedges
 # - bb10
-bb11[firstDead=-1](<block-pre-call-temp>$42: Sorbet::Private::Static::Void, <selfRestore>$43: T.class_of(Main), @a$105: T.untyped, @@b$115: T.untyped, $c$125: T.untyped):
-    <statTemp>$39: T.untyped = Solve<<block-pre-call-temp>$42, each>
-    <self>: T.class_of(Main) = <selfRestore>$43
-    <cfgAlias>$56: T.class_of(A) = alias <C A>
-    <block-pre-call-temp>$57: Sorbet::Private::Static::Void = <cfgAlias>$56: T.class_of(A).each()
-    <selfRestore>$58: T.class_of(Main) = <self>
+bb11[firstDead=-1](<block-pre-call-temp>$37: Sorbet::Private::Static::Void, <selfRestore>$38: T.class_of(Main), @a$95: T.untyped, @@b$104: T.untyped, $c$113: T.untyped):
+    <statTemp>$35: T.untyped = Solve<<block-pre-call-temp>$37, each>
+    <self>: T.class_of(Main) = <selfRestore>$38
+    <statTemp>$50: T.class_of(A) = alias <C A>
+    <block-pre-call-temp>$51: Sorbet::Private::Static::Void = <statTemp>$50: T.class_of(A).each()
+    <selfRestore>$52: T.class_of(Main) = <self>
     <unconditional> -> bb14
 
 # backedges
 # - bb10
-bb13[firstDead=9](<self>: T.class_of(Main), <block-pre-call-temp>$42: Sorbet::Private::Static::Void, <selfRestore>$43: T.class_of(Main), @a$105: T.untyped, @@b$115: T.untyped, $c$125: T.untyped):
+bb13[firstDead=9](<self>: T.class_of(Main), <block-pre-call-temp>$37: Sorbet::Private::Static::Void, <selfRestore>$38: T.class_of(Main), @a$95: T.untyped, @@b$104: T.untyped, $c$113: T.untyped):
     # outerLoops: 1
     <self>: T.class_of(Main) = loadSelf(each)
-    <blk>$44: T.untyped = load_yield_params(each)
-    a$3: T.untyped = yield_load_arg(0, <blk>$44: T.untyped)
-    b$3: T.untyped = yield_load_arg(1, <blk>$44: T.untyped)
-    <statTemp>$48: T.untyped = a$3: T.untyped.inspect()
-    <statTemp>$46: NilClass = <self>: T.class_of(Main).puts(<statTemp>$48: T.untyped)
-    <statTemp>$51: T.untyped = b$3: T.untyped.inspect()
-    <blockReturnTemp>$45: NilClass = <self>: T.class_of(Main).puts(<statTemp>$51: T.untyped)
-    <blockReturnTemp>$53: T.noreturn = blockreturn<each> <blockReturnTemp>$45: NilClass
+    <blk>$39: T.untyped = load_yield_params(each)
+    a$3: T.untyped = yield_load_arg(0, <blk>$39: T.untyped)
+    b$3: T.untyped = yield_load_arg(1, <blk>$39: T.untyped)
+    <statTemp>$43: T.untyped = a$3: T.untyped.inspect()
+    <statTemp>$41: NilClass = <self>: T.class_of(Main).puts(<statTemp>$43: T.untyped)
+    <statTemp>$46: T.untyped = b$3: T.untyped.inspect()
+    <blockReturnTemp>$40: NilClass = <self>: T.class_of(Main).puts(<statTemp>$46: T.untyped)
+    <blockReturnTemp>$48: T.noreturn = blockreturn<each> <blockReturnTemp>$40: NilClass
     <unconditional> -> bb10
 
 # backedges
 # - bb11
 # - bb17
-bb14[firstDead=-1](<self>: T.class_of(Main), <block-pre-call-temp>$57: Sorbet::Private::Static::Void, <selfRestore>$58: T.class_of(Main), @a$105: T.untyped, @@b$115: T.untyped, $c$125: T.untyped):
+bb14[firstDead=-1](<self>: T.class_of(Main), <block-pre-call-temp>$51: Sorbet::Private::Static::Void, <selfRestore>$52: T.class_of(Main), @a$95: T.untyped, @@b$104: T.untyped, $c$113: T.untyped):
     # outerLoops: 1
     <block-call> -> (NilClass ? bb17 : bb15)
 
 # backedges
 # - bb14
-bb15[firstDead=-1](<block-pre-call-temp>$57: Sorbet::Private::Static::Void, <selfRestore>$58: T.class_of(Main), @a$105: T.untyped, @@b$115: T.untyped, $c$125: T.untyped):
-    <statTemp>$54: T.untyped = Solve<<block-pre-call-temp>$57, each>
-    <self>: T.class_of(Main) = <selfRestore>$58
-    <statTemp>$88: String("main") = "main"
-    <statTemp>$86: NilClass = <self>: T.class_of(Main).puts(<statTemp>$88: String("main"))
-    <cfgAlias>$91: T.class_of(A) = alias <C A>
-    <block-pre-call-temp>$92: Sorbet::Private::Static::Void = <cfgAlias>$91: T.class_of(A).each()
-    <selfRestore>$93: T.class_of(Main) = <self>
+bb15[firstDead=-1](<block-pre-call-temp>$51: Sorbet::Private::Static::Void, <selfRestore>$52: T.class_of(Main), @a$95: T.untyped, @@b$104: T.untyped, $c$113: T.untyped):
+    <statTemp>$49: T.untyped = Solve<<block-pre-call-temp>$51, each>
+    <self>: T.class_of(Main) = <selfRestore>$52
+    <statTemp>$80: String("main") = "main"
+    <statTemp>$78: NilClass = <self>: T.class_of(Main).puts(<statTemp>$80: String("main"))
+    <statTemp>$82: T.class_of(A) = alias <C A>
+    <block-pre-call-temp>$83: Sorbet::Private::Static::Void = <statTemp>$82: T.class_of(A).each()
+    <selfRestore>$84: T.class_of(Main) = <self>
     <unconditional> -> bb18
 
 # backedges
 # - bb14
-bb17[firstDead=18](<self>: T.class_of(Main), <block-pre-call-temp>$57: Sorbet::Private::Static::Void, <selfRestore>$58: T.class_of(Main), @a$105: T.untyped, @@b$115: T.untyped, $c$125: T.untyped):
+bb17[firstDead=18](<self>: T.class_of(Main), <block-pre-call-temp>$51: Sorbet::Private::Static::Void, <selfRestore>$52: T.class_of(Main), @a$95: T.untyped, @@b$104: T.untyped, $c$113: T.untyped):
     # outerLoops: 1
     <self>: T.class_of(Main) = loadSelf(each)
-    <blk>$59: T.untyped = load_yield_params(each)
-    forTemp$4: T.untyped = yield_load_arg(0, <blk>$59: T.untyped)
-    <cfgAlias>$64: T.class_of(<Magic>) = alias <C <Magic>>
-    <assignTemp>$4$4: T.untyped = <cfgAlias>$64: T.class_of(<Magic>).<splat>(forTemp$4: T.untyped)
-    <cfgAlias>$68: T.class_of(<Magic>) = alias <C <Magic>>
-    <statTemp>$70: Integer(2) = 2
-    <statTemp>$71: Integer(0) = 0
-    <assignTemp>$5$4: T.untyped = <cfgAlias>$68: T.class_of(<Magic>).<expand-splat>(<assignTemp>$4$4: T.untyped, <statTemp>$70: Integer(2), <statTemp>$71: Integer(0))
-    <statTemp>$74: Integer(0) = 0
-    a$4: T.untyped = <assignTemp>$5$4: T.untyped.[](<statTemp>$74: Integer(0))
-    <statTemp>$77: Integer(1) = 1
-    b$4: T.untyped = <assignTemp>$5$4: T.untyped.[](<statTemp>$77: Integer(1))
-    <statTemp>$80: T.untyped = a$4: T.untyped.inspect()
-    <statTemp>$78: NilClass = <self>: T.class_of(Main).puts(<statTemp>$80: T.untyped)
-    <statTemp>$83: T.untyped = b$4: T.untyped.inspect()
-    <blockReturnTemp>$60: NilClass = <self>: T.class_of(Main).puts(<statTemp>$83: T.untyped)
-    <blockReturnTemp>$85: T.noreturn = blockreturn<each> <blockReturnTemp>$60: NilClass
+    <blk>$53: T.untyped = load_yield_params(each)
+    forTemp$4: T.untyped = yield_load_arg(0, <blk>$53: T.untyped)
+    <statTemp>$57: T.class_of(<Magic>) = alias <C <Magic>>
+    <assignTemp>$4$4: T.untyped = <statTemp>$57: T.class_of(<Magic>).<splat>(forTemp$4: T.untyped)
+    <statTemp>$60: T.class_of(<Magic>) = alias <C <Magic>>
+    <statTemp>$62: Integer(2) = 2
+    <statTemp>$63: Integer(0) = 0
+    <assignTemp>$5$4: T.untyped = <statTemp>$60: T.class_of(<Magic>).<expand-splat>(<assignTemp>$4$4: T.untyped, <statTemp>$62: Integer(2), <statTemp>$63: Integer(0))
+    <statTemp>$66: Integer(0) = 0
+    a$4: T.untyped = <assignTemp>$5$4: T.untyped.[](<statTemp>$66: Integer(0))
+    <statTemp>$69: Integer(1) = 1
+    b$4: T.untyped = <assignTemp>$5$4: T.untyped.[](<statTemp>$69: Integer(1))
+    <statTemp>$72: T.untyped = a$4: T.untyped.inspect()
+    <statTemp>$70: NilClass = <self>: T.class_of(Main).puts(<statTemp>$72: T.untyped)
+    <statTemp>$75: T.untyped = b$4: T.untyped.inspect()
+    <blockReturnTemp>$54: NilClass = <self>: T.class_of(Main).puts(<statTemp>$75: T.untyped)
+    <blockReturnTemp>$77: T.noreturn = blockreturn<each> <blockReturnTemp>$54: NilClass
     <unconditional> -> bb14
 
 # backedges
 # - bb15
 # - bb21
-bb18[firstDead=-1](<self>: T.class_of(Main), <block-pre-call-temp>$92: Sorbet::Private::Static::Void, <selfRestore>$93: T.class_of(Main), @a$105: T.untyped, @@b$115: T.untyped, $c$125: T.untyped):
+bb18[firstDead=-1](<self>: T.class_of(Main), <block-pre-call-temp>$83: Sorbet::Private::Static::Void, <selfRestore>$84: T.class_of(Main), @a$95: T.untyped, @@b$104: T.untyped, $c$113: T.untyped):
     # outerLoops: 1
     <block-call> -> (NilClass ? bb21 : bb19)
 
 # backedges
 # - bb18
-bb19[firstDead=-1](<block-pre-call-temp>$92: Sorbet::Private::Static::Void, <selfRestore>$93: T.class_of(Main), @a$105: T.untyped, @@b$115: T.untyped, $c$125: T.untyped):
-    <statTemp>$89: T.untyped = Solve<<block-pre-call-temp>$92, each>
-    <self>: T.class_of(Main) = <selfRestore>$93
-    <cfgAlias>$160: T.class_of(A) = alias <C A>
-    <block-pre-call-temp>$161: Sorbet::Private::Static::Void = <cfgAlias>$160: T.class_of(A).each()
-    <selfRestore>$162: T.class_of(Main) = <self>
+bb19[firstDead=-1](<block-pre-call-temp>$83: Sorbet::Private::Static::Void, <selfRestore>$84: T.class_of(Main), @a$95: T.untyped, @@b$104: T.untyped, $c$113: T.untyped):
+    <statTemp>$81: T.untyped = Solve<<block-pre-call-temp>$83, each>
+    <self>: T.class_of(Main) = <selfRestore>$84
+    <statTemp>$145: T.class_of(A) = alias <C A>
+    <block-pre-call-temp>$146: Sorbet::Private::Static::Void = <statTemp>$145: T.class_of(A).each()
+    <selfRestore>$147: T.class_of(Main) = <self>
     <unconditional> -> bb22
 
 # backedges
 # - bb18
-bb21[firstDead=42](<self>: T.class_of(Main), <block-pre-call-temp>$92: Sorbet::Private::Static::Void, <selfRestore>$93: T.class_of(Main), @a$105: T.untyped, @@b$115: T.untyped, $c$125: T.untyped):
+bb21[firstDead=42](<self>: T.class_of(Main), <block-pre-call-temp>$83: Sorbet::Private::Static::Void, <selfRestore>$84: T.class_of(Main), @a$95: T.untyped, @@b$104: T.untyped, $c$113: T.untyped):
     # outerLoops: 1
     <self>: T.class_of(Main) = loadSelf(each)
-    <blk>$94: T.untyped = load_yield_params(each)
-    forTemp$6$5: T.untyped = yield_load_arg(0, <blk>$94: T.untyped)
-    <cfgAlias>$100: T.class_of(<Magic>) = alias <C <Magic>>
-    <statTemp>$102: Integer(5) = 5
-    <statTemp>$103: Integer(0) = 0
-    <assignTemp>$8$5: T.untyped = <cfgAlias>$100: T.class_of(<Magic>).<expand-splat>(forTemp$6$5: T.untyped, <statTemp>$102: Integer(5), <statTemp>$103: Integer(0))
-    <cfgAlias>$107: T.class_of(<Magic>) = alias <C <Magic>>
-    <statTemp>$110: Integer(0) = 0
-    <statTemp>$108: T.untyped = <assignTemp>$8$5: T.untyped.[](<statTemp>$110: Integer(0))
-    <statTemp>$111: String("singleton class instance") = "singleton class instance"
-    <statTemp>$112: String("main") = "main"
-    <statTemp>$113: Symbol(:@a) = :@a
-    @a$105: T.untyped = <cfgAlias>$107: T.class_of(<Magic>).<suggest-field-type>(<statTemp>$108: T.untyped, <statTemp>$111: String("singleton class instance"), <statTemp>$112: String("main"), <statTemp>$113: Symbol(:@a))
-    <cfgAlias>$117: T.class_of(<Magic>) = alias <C <Magic>>
-    <statTemp>$120: Integer(1) = 1
-    <statTemp>$118: T.untyped = <assignTemp>$8$5: T.untyped.[](<statTemp>$120: Integer(1))
-    <statTemp>$121: String("class") = "class"
-    <statTemp>$122: String("main") = "main"
-    <statTemp>$123: Symbol(:@@b) = :@@b
-    @@b$115: T.untyped = <cfgAlias>$117: T.class_of(<Magic>).<suggest-field-type>(<statTemp>$118: T.untyped, <statTemp>$121: String("class"), <statTemp>$122: String("main"), <statTemp>$123: Symbol(:@@b))
-    <statTemp>$127: Integer(2) = 2
-    $c$125: T.untyped = <assignTemp>$8$5: T.untyped.[](<statTemp>$127: Integer(2))
-    <statTemp>$130: Integer(3) = 3
-    d$5: T.untyped = <assignTemp>$8$5: T.untyped.[](<statTemp>$130: Integer(3))
-    <cfgAlias>$133: T.class_of(E) = alias <C E>
-    <statTemp>$136: Integer(4) = 4
-    <statTemp>$134: T.untyped = <assignTemp>$8$5: T.untyped.[](<statTemp>$136: Integer(4))
-    <statTemp>$131: T.untyped = <cfgAlias>$133: T.class_of(E).e=(<statTemp>$134: T.untyped)
-    <statTemp>$139: T.untyped = @a$105: T.untyped.inspect()
-    <statTemp>$137: NilClass = <self>: T.class_of(Main).puts(<statTemp>$139: T.untyped)
-    <statTemp>$143: T.untyped = @@b$115: T.untyped.inspect()
-    <statTemp>$141: NilClass = <self>: T.class_of(Main).puts(<statTemp>$143: T.untyped)
-    <statTemp>$147: T.untyped = $c$125: T.untyped.inspect()
-    <statTemp>$145: NilClass = <self>: T.class_of(Main).puts(<statTemp>$147: T.untyped)
-    <statTemp>$151: T.untyped = d$5: T.untyped.inspect()
-    <statTemp>$149: NilClass = <self>: T.class_of(Main).puts(<statTemp>$151: T.untyped)
-    <cfgAlias>$157: T.class_of(E) = alias <C E>
-    <statTemp>$155: T.untyped = <cfgAlias>$157: T.class_of(E).e()
-    <statTemp>$154: T.untyped = <statTemp>$155: T.untyped.inspect()
-    <blockReturnTemp>$95: NilClass = <self>: T.class_of(Main).puts(<statTemp>$154: T.untyped)
-    <blockReturnTemp>$158: T.noreturn = blockreturn<each> <blockReturnTemp>$95: NilClass
+    <blk>$85: T.untyped = load_yield_params(each)
+    forTemp$6$5: T.untyped = yield_load_arg(0, <blk>$85: T.untyped)
+    <statTemp>$90: T.class_of(<Magic>) = alias <C <Magic>>
+    <statTemp>$92: Integer(5) = 5
+    <statTemp>$93: Integer(0) = 0
+    <assignTemp>$8$5: T.untyped = <statTemp>$90: T.class_of(<Magic>).<expand-splat>(forTemp$6$5: T.untyped, <statTemp>$92: Integer(5), <statTemp>$93: Integer(0))
+    <statTemp>$96: T.class_of(<Magic>) = alias <C <Magic>>
+    <statTemp>$99: Integer(0) = 0
+    <statTemp>$97: T.untyped = <assignTemp>$8$5: T.untyped.[](<statTemp>$99: Integer(0))
+    <statTemp>$100: String("singleton class instance") = "singleton class instance"
+    <statTemp>$101: String("main") = "main"
+    <statTemp>$102: Symbol(:@a) = :@a
+    @a$95: T.untyped = <statTemp>$96: T.class_of(<Magic>).<suggest-field-type>(<statTemp>$97: T.untyped, <statTemp>$100: String("singleton class instance"), <statTemp>$101: String("main"), <statTemp>$102: Symbol(:@a))
+    <statTemp>$105: T.class_of(<Magic>) = alias <C <Magic>>
+    <statTemp>$108: Integer(1) = 1
+    <statTemp>$106: T.untyped = <assignTemp>$8$5: T.untyped.[](<statTemp>$108: Integer(1))
+    <statTemp>$109: String("class") = "class"
+    <statTemp>$110: String("main") = "main"
+    <statTemp>$111: Symbol(:@@b) = :@@b
+    @@b$104: T.untyped = <statTemp>$105: T.class_of(<Magic>).<suggest-field-type>(<statTemp>$106: T.untyped, <statTemp>$109: String("class"), <statTemp>$110: String("main"), <statTemp>$111: Symbol(:@@b))
+    <statTemp>$115: Integer(2) = 2
+    $c$113: T.untyped = <assignTemp>$8$5: T.untyped.[](<statTemp>$115: Integer(2))
+    <statTemp>$118: Integer(3) = 3
+    d$5: T.untyped = <assignTemp>$8$5: T.untyped.[](<statTemp>$118: Integer(3))
+    <statTemp>$120: T.class_of(E) = alias <C E>
+    <statTemp>$123: Integer(4) = 4
+    <statTemp>$121: T.untyped = <assignTemp>$8$5: T.untyped.[](<statTemp>$123: Integer(4))
+    <statTemp>$119: T.untyped = <statTemp>$120: T.class_of(E).e=(<statTemp>$121: T.untyped)
+    <statTemp>$126: T.untyped = @a$95: T.untyped.inspect()
+    <statTemp>$124: NilClass = <self>: T.class_of(Main).puts(<statTemp>$126: T.untyped)
+    <statTemp>$130: T.untyped = @@b$104: T.untyped.inspect()
+    <statTemp>$128: NilClass = <self>: T.class_of(Main).puts(<statTemp>$130: T.untyped)
+    <statTemp>$134: T.untyped = $c$113: T.untyped.inspect()
+    <statTemp>$132: NilClass = <self>: T.class_of(Main).puts(<statTemp>$134: T.untyped)
+    <statTemp>$138: T.untyped = d$5: T.untyped.inspect()
+    <statTemp>$136: NilClass = <self>: T.class_of(Main).puts(<statTemp>$138: T.untyped)
+    <statTemp>$143: T.class_of(E) = alias <C E>
+    <statTemp>$142: T.untyped = <statTemp>$143: T.class_of(E).e()
+    <statTemp>$141: T.untyped = <statTemp>$142: T.untyped.inspect()
+    <blockReturnTemp>$86: NilClass = <self>: T.class_of(Main).puts(<statTemp>$141: T.untyped)
+    <blockReturnTemp>$144: T.noreturn = blockreturn<each> <blockReturnTemp>$86: NilClass
     <unconditional> -> bb18
 
 # backedges
 # - bb19
 # - bb25
-bb22[firstDead=-1](<self>: T.class_of(Main), @a$105: T.untyped, @@b$115: T.untyped, $c$125: T.untyped, <block-pre-call-temp>$161: Sorbet::Private::Static::Void, <selfRestore>$162: T.class_of(Main)):
+bb22[firstDead=-1](<self>: T.class_of(Main), @a$95: T.untyped, @@b$104: T.untyped, $c$113: T.untyped, <block-pre-call-temp>$146: Sorbet::Private::Static::Void, <selfRestore>$147: T.class_of(Main)):
     # outerLoops: 1
     <block-call> -> (NilClass ? bb25 : bb23)
 
 # backedges
 # - bb22
-bb23[firstDead=2](<block-pre-call-temp>$161: Sorbet::Private::Static::Void, <selfRestore>$162: T.class_of(Main)):
-    <returnMethodTemp>$2: T.untyped = Solve<<block-pre-call-temp>$161, each>
+bb23[firstDead=2](<block-pre-call-temp>$146: Sorbet::Private::Static::Void, <selfRestore>$147: T.class_of(Main)):
+    <returnMethodTemp>$2: T.untyped = Solve<<block-pre-call-temp>$146, each>
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: T.untyped
     <unconditional> -> bb1
 
 # backedges
 # - bb22
-bb25[firstDead=44](<self>: T.class_of(Main), @a$105: T.untyped, @@b$115: T.untyped, $c$125: T.untyped, <block-pre-call-temp>$161: Sorbet::Private::Static::Void, <selfRestore>$162: T.class_of(Main)):
+bb25[firstDead=44](<self>: T.class_of(Main), @a$95: T.untyped, @@b$104: T.untyped, $c$113: T.untyped, <block-pre-call-temp>$146: Sorbet::Private::Static::Void, <selfRestore>$147: T.class_of(Main)):
     # outerLoops: 1
     <self>: T.class_of(Main) = loadSelf(each)
-    <blk>$163: T.untyped = load_yield_params(each)
-    forTemp$6: T.untyped = yield_load_arg(0, <blk>$163: T.untyped)
-    <cfgAlias>$168: T.class_of(<Magic>) = alias <C <Magic>>
-    <assignTemp>$9$6: T.untyped = <cfgAlias>$168: T.class_of(<Magic>).<splat>(forTemp$6: T.untyped)
-    <cfgAlias>$172: T.class_of(<Magic>) = alias <C <Magic>>
-    <statTemp>$174: Integer(5) = 5
-    <statTemp>$175: Integer(0) = 0
-    <assignTemp>$10$6: T.untyped = <cfgAlias>$172: T.class_of(<Magic>).<expand-splat>(<assignTemp>$9$6: T.untyped, <statTemp>$174: Integer(5), <statTemp>$175: Integer(0))
-    <cfgAlias>$178: T.class_of(<Magic>) = alias <C <Magic>>
-    <statTemp>$181: Integer(0) = 0
-    <statTemp>$179: T.untyped = <assignTemp>$10$6: T.untyped.[](<statTemp>$181: Integer(0))
-    <statTemp>$182: String("singleton class instance") = "singleton class instance"
-    <statTemp>$183: String("main") = "main"
-    <statTemp>$184: Symbol(:@a) = :@a
-    @a$105: T.untyped = <cfgAlias>$178: T.class_of(<Magic>).<suggest-field-type>(<statTemp>$179: T.untyped, <statTemp>$182: String("singleton class instance"), <statTemp>$183: String("main"), <statTemp>$184: Symbol(:@a))
-    <cfgAlias>$187: T.class_of(<Magic>) = alias <C <Magic>>
-    <statTemp>$190: Integer(1) = 1
-    <statTemp>$188: T.untyped = <assignTemp>$10$6: T.untyped.[](<statTemp>$190: Integer(1))
-    <statTemp>$191: String("class") = "class"
-    <statTemp>$192: String("main") = "main"
-    <statTemp>$193: Symbol(:@@b) = :@@b
-    @@b$115: T.untyped = <cfgAlias>$187: T.class_of(<Magic>).<suggest-field-type>(<statTemp>$188: T.untyped, <statTemp>$191: String("class"), <statTemp>$192: String("main"), <statTemp>$193: Symbol(:@@b))
-    <statTemp>$196: Integer(2) = 2
-    $c$125: T.untyped = <assignTemp>$10$6: T.untyped.[](<statTemp>$196: Integer(2))
-    <statTemp>$199: Integer(3) = 3
-    d$6: T.untyped = <assignTemp>$10$6: T.untyped.[](<statTemp>$199: Integer(3))
-    <cfgAlias>$202: T.class_of(E) = alias <C E>
-    <statTemp>$205: Integer(4) = 4
-    <statTemp>$203: T.untyped = <assignTemp>$10$6: T.untyped.[](<statTemp>$205: Integer(4))
-    <statTemp>$200: T.untyped = <cfgAlias>$202: T.class_of(E).e=(<statTemp>$203: T.untyped)
-    <statTemp>$208: T.untyped = @a$105: T.untyped.inspect()
-    <statTemp>$206: NilClass = <self>: T.class_of(Main).puts(<statTemp>$208: T.untyped)
-    <statTemp>$212: T.untyped = @@b$115: T.untyped.inspect()
-    <statTemp>$210: NilClass = <self>: T.class_of(Main).puts(<statTemp>$212: T.untyped)
-    <statTemp>$216: T.untyped = $c$125: T.untyped.inspect()
-    <statTemp>$214: NilClass = <self>: T.class_of(Main).puts(<statTemp>$216: T.untyped)
-    <statTemp>$220: T.untyped = d$6: T.untyped.inspect()
-    <statTemp>$218: NilClass = <self>: T.class_of(Main).puts(<statTemp>$220: T.untyped)
-    <cfgAlias>$226: T.class_of(E) = alias <C E>
-    <statTemp>$224: T.untyped = <cfgAlias>$226: T.class_of(E).e()
-    <statTemp>$223: T.untyped = <statTemp>$224: T.untyped.inspect()
-    <blockReturnTemp>$164: NilClass = <self>: T.class_of(Main).puts(<statTemp>$223: T.untyped)
-    <blockReturnTemp>$227: T.noreturn = blockreturn<each> <blockReturnTemp>$164: NilClass
+    <blk>$148: T.untyped = load_yield_params(each)
+    forTemp$6: T.untyped = yield_load_arg(0, <blk>$148: T.untyped)
+    <statTemp>$152: T.class_of(<Magic>) = alias <C <Magic>>
+    <assignTemp>$9$6: T.untyped = <statTemp>$152: T.class_of(<Magic>).<splat>(forTemp$6: T.untyped)
+    <statTemp>$155: T.class_of(<Magic>) = alias <C <Magic>>
+    <statTemp>$157: Integer(5) = 5
+    <statTemp>$158: Integer(0) = 0
+    <assignTemp>$10$6: T.untyped = <statTemp>$155: T.class_of(<Magic>).<expand-splat>(<assignTemp>$9$6: T.untyped, <statTemp>$157: Integer(5), <statTemp>$158: Integer(0))
+    <statTemp>$160: T.class_of(<Magic>) = alias <C <Magic>>
+    <statTemp>$163: Integer(0) = 0
+    <statTemp>$161: T.untyped = <assignTemp>$10$6: T.untyped.[](<statTemp>$163: Integer(0))
+    <statTemp>$164: String("singleton class instance") = "singleton class instance"
+    <statTemp>$165: String("main") = "main"
+    <statTemp>$166: Symbol(:@a) = :@a
+    @a$95: T.untyped = <statTemp>$160: T.class_of(<Magic>).<suggest-field-type>(<statTemp>$161: T.untyped, <statTemp>$164: String("singleton class instance"), <statTemp>$165: String("main"), <statTemp>$166: Symbol(:@a))
+    <statTemp>$168: T.class_of(<Magic>) = alias <C <Magic>>
+    <statTemp>$171: Integer(1) = 1
+    <statTemp>$169: T.untyped = <assignTemp>$10$6: T.untyped.[](<statTemp>$171: Integer(1))
+    <statTemp>$172: String("class") = "class"
+    <statTemp>$173: String("main") = "main"
+    <statTemp>$174: Symbol(:@@b) = :@@b
+    @@b$104: T.untyped = <statTemp>$168: T.class_of(<Magic>).<suggest-field-type>(<statTemp>$169: T.untyped, <statTemp>$172: String("class"), <statTemp>$173: String("main"), <statTemp>$174: Symbol(:@@b))
+    <statTemp>$177: Integer(2) = 2
+    $c$113: T.untyped = <assignTemp>$10$6: T.untyped.[](<statTemp>$177: Integer(2))
+    <statTemp>$180: Integer(3) = 3
+    d$6: T.untyped = <assignTemp>$10$6: T.untyped.[](<statTemp>$180: Integer(3))
+    <statTemp>$182: T.class_of(E) = alias <C E>
+    <statTemp>$185: Integer(4) = 4
+    <statTemp>$183: T.untyped = <assignTemp>$10$6: T.untyped.[](<statTemp>$185: Integer(4))
+    <statTemp>$181: T.untyped = <statTemp>$182: T.class_of(E).e=(<statTemp>$183: T.untyped)
+    <statTemp>$188: T.untyped = @a$95: T.untyped.inspect()
+    <statTemp>$186: NilClass = <self>: T.class_of(Main).puts(<statTemp>$188: T.untyped)
+    <statTemp>$192: T.untyped = @@b$104: T.untyped.inspect()
+    <statTemp>$190: NilClass = <self>: T.class_of(Main).puts(<statTemp>$192: T.untyped)
+    <statTemp>$196: T.untyped = $c$113: T.untyped.inspect()
+    <statTemp>$194: NilClass = <self>: T.class_of(Main).puts(<statTemp>$196: T.untyped)
+    <statTemp>$200: T.untyped = d$6: T.untyped.inspect()
+    <statTemp>$198: NilClass = <self>: T.class_of(Main).puts(<statTemp>$200: T.untyped)
+    <statTemp>$205: T.class_of(E) = alias <C E>
+    <statTemp>$204: T.untyped = <statTemp>$205: T.class_of(E).e()
+    <statTemp>$203: T.untyped = <statTemp>$204: T.untyped.inspect()
+    <blockReturnTemp>$149: NilClass = <self>: T.class_of(Main).puts(<statTemp>$203: T.untyped)
+    <blockReturnTemp>$206: T.noreturn = blockreturn<each> <blockReturnTemp>$149: NilClass
     <unconditional> -> bb22
 
 }
@@ -982,16 +982,16 @@ method ::<Class:Nested>#<static-init> {
 bb0[firstDead=14]():
     <C ConstantPathTarget>$3: [Symbol, Integer] = alias <C ConstantPathTarget>
     <self>: T.class_of(Nested) = cast(<self>: NilClass, T.class_of(Nested));
-    <cfgAlias>$7: T.class_of(Symbol) = alias <C Symbol>
-    <cfgAlias>$9: T.class_of(Integer) = alias <C Integer>
+    <arrayTemp>$6: T.class_of(Symbol) = alias <C Symbol>
+    <arrayTemp>$7: T.class_of(Integer) = alias <C Integer>
     <magic>$5: T.class_of(<Magic>) = alias <C <Magic>>
-    keep_for_ide$4: [T.class_of(Symbol), T.class_of(Integer)] = <magic>$5: T.class_of(<Magic>).<build-array>(<cfgAlias>$7: T.class_of(Symbol), <cfgAlias>$9: T.class_of(Integer))
+    keep_for_ide$4: [T.class_of(Symbol), T.class_of(Integer)] = <magic>$5: T.class_of(<Magic>).<build-array>(<arrayTemp>$6: T.class_of(Symbol), <arrayTemp>$7: T.class_of(Integer))
     keep_for_ide$4: T.untyped = <keep-alive> keep_for_ide$4
-    <arrayTemp>$12: Symbol(:x) = :x
-    <arrayTemp>$13: Integer(0) = 0
-    <magic>$11: T.class_of(<Magic>) = alias <C <Magic>>
-    <castTemp>$10: [Symbol(:x), Integer(0)] = <magic>$11: T.class_of(<Magic>).<build-array>(<arrayTemp>$12: Symbol(:x), <arrayTemp>$13: Integer(0))
-    <C ConstantPathTarget>$3: [Symbol, Integer] = cast(<castTemp>$10: [Symbol(:x), Integer(0)], [Symbol, Integer]);
+    <arrayTemp>$10: Symbol(:x) = :x
+    <arrayTemp>$11: Integer(0) = 0
+    <magic>$9: T.class_of(<Magic>) = alias <C <Magic>>
+    <castTemp>$8: [Symbol(:x), Integer(0)] = <magic>$9: T.class_of(<Magic>).<build-array>(<arrayTemp>$10: Symbol(:x), <arrayTemp>$11: Integer(0))
+    <C ConstantPathTarget>$3: [Symbol, Integer] = cast(<castTemp>$8: [Symbol(:x), Integer(0)], [Symbol, Integer]);
     <returnMethodTemp>$2: [Symbol, Integer] = <C ConstantPathTarget>$3
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: [Symbol, Integer]
     <unconditional> -> bb1

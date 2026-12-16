@@ -17,14 +17,14 @@ method ::Object#main {
 
 bb0[firstDead=-1]():
     <self>: Object = cast(<self>: NilClass, Object);
-    <cfgAlias>$6: T.class_of(T) = alias <C T>
-    <cfgAlias>$8: T.class_of(String) = alias <C String>
-    keep_for_ide$4: Runtime object representing type: T.nilable(String) = <cfgAlias>$6: T.class_of(T).nilable(<cfgAlias>$8: T.class_of(String))
+    <statTemp>$5: T.class_of(T) = alias <C T>
+    <statTemp>$6: T.class_of(String) = alias <C String>
+    keep_for_ide$4: Runtime object representing type: T.nilable(String) = <statTemp>$5: T.class_of(T).nilable(<statTemp>$6: T.class_of(String))
     keep_for_ide$4: T.untyped = <keep-alive> keep_for_ide$4
-    <castTemp>$9: NilClass = nil
-    name: T.nilable(String) = cast(<castTemp>$9: NilClass, T.nilable(String));
-    <ifTemp>$11: T::Boolean = name: T.nilable(String).nil?()
-    <ifTemp>$11 -> (T::Boolean ? bb2 : bb3)
+    <castTemp>$7: NilClass = nil
+    name: T.nilable(String) = cast(<castTemp>$7: NilClass, T.nilable(String));
+    <ifTemp>$9: T::Boolean = name: T.nilable(String).nil?()
+    <ifTemp>$9 -> (T::Boolean ? bb2 : bb3)
 
 # backedges
 # - bb2
@@ -35,15 +35,15 @@ bb1[firstDead=-1]():
 # backedges
 # - bb0
 bb2[firstDead=2]():
-    <returnTemp>$13: String("missing name") = "missing name"
-    <statTemp>$10: T.noreturn = return <returnTemp>$13: String("missing name")
+    <returnTemp>$11: String("missing name") = "missing name"
+    <statTemp>$8: T.noreturn = return <returnTemp>$11: String("missing name")
     <unconditional> -> bb1
 
 # backedges
 # - bb0
 bb3[firstDead=3](name: String):
-    <statTemp>$15: String("foo") = "foo"
-    <returnMethodTemp>$2: T::Boolean = name: String.include?(<statTemp>$15: String("foo"))
+    <statTemp>$13: String("foo") = "foo"
+    <returnMethodTemp>$2: T::Boolean = name: String.include?(<statTemp>$13: String("foo"))
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: T::Boolean
     <unconditional> -> bb1
 

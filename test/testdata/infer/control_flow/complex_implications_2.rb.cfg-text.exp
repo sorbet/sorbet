@@ -30,8 +30,8 @@ bb1[firstDead=-1](<returnMethodTemp>$2):
 # backedges
 # - bb0
 bb2[firstDead=-1](foo: T.untyped):
-    <cfgAlias>$8: T.class_of(StandardError) = alias <C StandardError>
-    bar: T.untyped = foo: T.untyped.is_a?(<cfgAlias>$8: T.class_of(StandardError))
+    <statTemp>$7: T.class_of(StandardError) = alias <C StandardError>
+    bar: T.untyped = foo: T.untyped.is_a?(<statTemp>$7: T.class_of(StandardError))
     bar -> (T.untyped ? bb4 : bb7)
 
 # backedges

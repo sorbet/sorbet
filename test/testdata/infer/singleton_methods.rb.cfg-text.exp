@@ -61,8 +61,8 @@ method ::Bar#baz {
 
 bb0[firstDead=4]():
     <self>: Bar = cast(<self>: NilClass, Bar);
-    <cfgAlias>$4: T.class_of(Foo) = alias <C Foo>
-    <returnMethodTemp>$2: T.untyped = <cfgAlias>$4: T.class_of(Foo).bar()
+    <statTemp>$3: T.class_of(Foo) = alias <C Foo>
+    <returnMethodTemp>$2: T.untyped = <statTemp>$3: T.class_of(Foo).bar()
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: T.untyped
     <unconditional> -> bb1
 
