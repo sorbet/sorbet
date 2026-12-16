@@ -50,11 +50,10 @@ namespace {
  * kvstore (e.g., kvstore has not since been modified).
  */
 bool kvstoreChangedSinceGsCreation(const core::GlobalState &gs, const unique_ptr<OwnedKeyValueStore> &kvstore) {
-    const uint8_t *maybeUUIDBytes = kvstore->read(core::serialize::Serializer::NAME_TABLE_UUID_KEY).data;
-    if (maybeUUIDBytes) {
+    if (auto maybeUUIDBytes = kvstore->read(core::serialize::Serializer::NAME_TABLE_UUID_KEY)) {
         // If `NAME_TABLE_UUID_KEY` is in kvstore but it's not what `gs.kvstoreUuid` contains, this implies that some
         // other process wrote a different GlobalState to the cache.
-        return gs.kvstoreUuid != core::serialize::Serializer::loadGlobalStateUUID(gs, maybeUUIDBytes);
+        return gs.kvstoreUuid != core::serialize::Serializer::loadGlobalStateUUID(gs, maybeUUIDBytes->data());
     } else {
         // `NAME_TABLE_UUID_KEY` is not in kvstore, which implies the cache is empty. If kvstoreUuid != 0, that implies
         // we tried to write GlobalState to the cache once before, and since we don't see `NAME_TABLE_UUID_KEY` in there

@@ -67,25 +67,23 @@ void createInitialGlobalState(core::GlobalState &gs, const realmain::options::Op
     // store the names from the payload again.
 
     if (kvstore) {
-        auto maybeUUIDBytes = kvstore->read(core::serialize::Serializer::NAME_TABLE_UUID_KEY);
-        auto maybeDiffCountAndHashSizeBytes =
-            kvstore->read(core::serialize::Serializer::NAME_TABLE_DIFF_COUNT_AND_HASH_SIZE_KEY);
-        if (maybeUUIDBytes.data != nullptr) {
+        if (auto maybeUUIDBytes = kvstore->read(core::serialize::Serializer::NAME_TABLE_UUID_KEY)) {
             Timer timeit(gs.tracer(), "read_name_table.kvstore");
-            if (maybeDiffCountAndHashSizeBytes.data != nullptr) {
+            if (auto maybeDiffCountAndHashSizeBytes =
+                    kvstore->read(core::serialize::Serializer::NAME_TABLE_DIFF_COUNT_AND_HASH_SIZE_KEY)) {
                 auto diffCount = core::serialize::Serializer::loadNameTableDiffCountAndResizeNamesHash(
-                    gs, maybeDiffCountAndHashSizeBytes.data);
+                    gs, maybeDiffCountAndHashSizeBytes->data());
                 ENFORCE(diffCount > 0);
 
                 // Load UUID
                 ENFORCE(gs.kvstoreUuid == 0, "The name table may only be loaded into a fresh GlobalState");
-                gs.kvstoreUuid = core::serialize::Serializer::loadGlobalStateUUID(gs, maybeUUIDBytes.data);
+                gs.kvstoreUuid = core::serialize::Serializer::loadGlobalStateUUID(gs, maybeUUIDBytes->data());
 
                 // TODO(neil): In the future, we could compact diffs to avoid reading many small entries.
                 for (uint32_t i = 0; i < diffCount; i++) {
                     auto data = kvstore->read(core::serialize::Serializer::nameTableDiffKey(i));
-                    ENFORCE(data.data != nullptr);
-                    core::serialize::Serializer::loadAndAppendNameTableDiff(gs, data.data);
+                    ENFORCE(data.has_value());
+                    core::serialize::Serializer::loadAndAppendNameTableDiff(gs, data->data());
                 }
                 gs.setNameTableDiffCount(diffCount);
                 gs.markNameTableAsCached();
