@@ -8,7 +8,7 @@ namespace sorbet {
 class OwnedKeyValueStore;
 
 struct KeyValueStoreValue {
-    uint8_t *data;
+    const uint8_t *data;
     size_t len;
 };
 
