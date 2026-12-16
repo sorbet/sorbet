@@ -127,7 +127,12 @@ fi
 rb_src=()
 while IFS='' read -r line; do
   rb_src+=("$line")
-done < <(find "${paths[@]}" \( -name '*.rb' -o -name '*.rbi' -o -name '*.rbupdate' -o -name '*.rbiupdate' \) | LC_COLLATE=C sort)
+done < <(find "${paths[@]}" \( -name '*.rb' -o -name '*.rbi' -o -name '*.rbupdate' -o -name '*.rbiupdate' \) |
+  # A path named directly in test/BUILD is probably in an exclude list, so
+  # let's skip updating it.
+  LC_ALL=C awk 'FILENAME != "-" { build = build $0 "\n"; next }
+                { path = $0; sub(/^test\//, "", path); if (!index(build, path)) print }' test/BUILD - |
+  LC_COLLATE=C sort)
 
 basename=
 srcs=()
@@ -142,12 +147,6 @@ srcs_match() {
 }
 
 for this_src in "${rb_src[@]}" DUMMY; do
-  if grep -q "${this_src#test/}" test/BUILD; then
-    # If the test is directly mentioned in test/BULID, it's probably mentioned
-    # in an `exclude` line. Let's skip updating.
-    continue
-  fi
-
   # Packager tests are folder based.
   if [[ "$this_src" =~ (.*/packager/([^/]+)/).* ]]; then
     # Basename for all .exp files in packager folder is "pass.$pass.exp"
