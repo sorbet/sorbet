@@ -137,6 +137,18 @@ done < <(find "${paths[@]}" \( -name '*.rb' -o -name '*.rbi' -o -name '*.rbupdat
 basename=
 srcs=()
 
+# Most source groups have no snapshots. Check before looking for test directives.
+has_snapshots() {
+  local exp src
+  for exp in "$basename".*.exp; do
+    [[ -e "$exp" ]] && return 0
+  done
+  for src in "${srcs[@]}"; do
+    [[ -e "$src.document-symbols.exp" ]] && return 0
+  done
+  return 1
+}
+
 # Check whether any of the comments in this group match the directive we're looking for.
 srcs_match() {
   local line
@@ -160,7 +172,7 @@ for this_src in "${rb_src[@]}" DUMMY; do
     continue
   fi
 
-  if [ -n "$basename" ]; then
+  if [ -n "$basename" ] && has_snapshots; then
     all_srcs=("${srcs[@]}")
     srcs=()
     for src in "${all_srcs[@]}"; do
