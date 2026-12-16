@@ -183,16 +183,18 @@ pm_node_t *Factory::SymbolFromConstant(core::LocOffsets nameLoc, pm_constant_id_
 
     pm_symbol_node_t *symbolNode = allocateNode<pm_symbol_node_t>();
 
-    pm_location_t location = parser.convertLocOffsets(nameLoc.copyWithZeroLength());
+    pm_location_t location = parser.convertLocOffsets(nameLoc);
+    pm_location_t opening = parser.convertLocOffsets(nameLoc.copyWithZeroLength());
+    pm_location_t closing = parser.convertLocOffsets(nameLoc.copyEndWithZeroLength());
 
     pm_string_t unescapedString;
     // Point at constant pool data which outlives the symbol node
     pm_string_init(&unescapedString, reinterpret_cast<const uint8_t *>(nameView.data()), nameView.size());
 
     *symbolNode = (pm_symbol_node_t){.base = initializeBaseNode(PM_SYMBOL_NODE, location),
-                                     .opening_loc = location,
+                                     .opening_loc = opening,
                                      .content_loc = location,
-                                     .closing_loc = location,
+                                     .closing_loc = closing,
                                      .unescaped = unescapedString};
 
     return up_cast(symbolNode);
@@ -287,6 +289,10 @@ pm_node_t *Factory::TSigWithoutRuntime(core::LocOffsets loc) const {
 }
 
 pm_node_t *Factory::Symbol(core::LocOffsets nameLoc, string_view name) const {
+    return SourceSymbol(nameLoc.copyWithZeroLength(), name);
+}
+
+pm_node_t *Factory::SourceSymbol(core::LocOffsets nameLoc, string_view name) const {
     ENFORCE(!name.empty(), "Name is empty");
 
     pm_constant_id_t nameId = addConstantToPool(name);

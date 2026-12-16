@@ -569,8 +569,8 @@ void Desugarer::flattenKwargs(pm_keyword_hash_node *kwargsHashNode, Container &d
 
         // Special handling for symbol keys with trailing colon (like `a: 1` instead of `:a => 1`)
         if (auto *symbolNode = down_cast<pm_symbol_node>(assoc->key)) {
-            // If opening_loc is null, the symbol has a trailing colon syntax (e.g., `k5:` not `:k5 =>`)
-            if (!locationProvided(symbolNode->opening_loc) && locationProvided(symbolNode->base.location)) {
+            // A trailing-colon label has only a closing delimiter. A name from an RBS signature has neither.
+            if (!locationProvided(symbolNode->opening_loc) && locationProvided(symbolNode->closing_loc)) {
                 auto [symbolContent, _] = translateSymbol(symbolNode);
 
                 // For shorthand kwargs like `foo(k5:)` where the value is implicit, keep the colon in the location
@@ -1615,7 +1615,19 @@ ast::ExpressionPtr Desugarer::desugarAssignment(pm_node_t *untypedNode) {
     auto node = down_cast_nonnull<PrismAssignmentNode>(untypedNode);
     // For heredocs, Prism's location only includes the opening tag (e.g., "x = <<~EOF").
     // Extend to include the full heredoc body by using endLoc() on the value.
-    auto location = translateLoc(startLoc(untypedNode), endLoc(node->value, parser.source()));
+    // A trailing RBS assertion wraps the RHS with a call located in the comment.
+    // Keep the assignment on the Ruby source, not the intervening "#: " delimiter.
+    auto *sourceValue = node->value;
+    if (sourceValue->location.start > locationEnd(untypedNode->location)) {
+        if (auto *call = down_cast<pm_call_node_t>(sourceValue);
+            call && call->arguments && call->arguments->arguments.size > 0) {
+            auto *firstArg = call->arguments->arguments.nodes[0];
+            if (firstArg->location.start < locationEnd(untypedNode->location)) {
+                sourceValue = firstArg;
+            }
+        }
+    }
+    auto location = translateLoc(startLoc(untypedNode), endLoc(sourceValue, parser.source()));
     auto rhs = desugar(node->value);
 
     ast::ExpressionPtr lhs;
@@ -4869,7 +4881,7 @@ ast::ExpressionPtr Desugarer::desugarKeyValuePairs(core::LocOffsets loc, pm_node
                 //              ^^^
                 //         call(k6:)      # 10-13 Keyword argument
                 //              ^^
-                if (!locationProvided(symbolNode->opening_loc) && locationProvided(symbolNode->base.location)) {
+                if (!locationProvided(symbolNode->opening_loc) && locationProvided(symbolNode->closing_loc)) {
                     core::LocOffsets symbolLoc;
                     if (auto *implicitNode = down_cast<pm_implicit_node>(pair->value)) {
                         if (auto *callNode = down_cast<pm_call_node>(implicitNode->value)) {

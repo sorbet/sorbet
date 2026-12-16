@@ -13,6 +13,12 @@ namespace sorbet::rbs {
 
 namespace {
 
+// A generated call can span the signature, while its method corresponds to only one RBS token.
+pm_node_t *withMessageLoc(pm_node_t *call, pm_location_t messageLoc) {
+    down_cast_nonnull<pm_call_node_t>(call)->message_loc = messageLoc;
+    return call;
+}
+
 pm_node_t *handleAnnotations(core::MutableContext ctx, pm_node_t *sigBuilder, absl::Span<const Comment> annotations,
                              const parser::Prism::Factory &prism) {
     static constexpr string_view OVERRIDE_ALLOW_INCOMPATIBLE_PREFIX = "override(allow_incompatible: ";
@@ -25,6 +31,7 @@ pm_node_t *handleAnnotations(core::MutableContext ctx, pm_node_t *sigBuilder, ab
 
         } else if (annotation.string == "overridable") {
             sigBuilder = prism.Call0(annotation.typeLoc, sigBuilder, core::Names::overridable().show(ctx.state));
+            withMessageLoc(sigBuilder, sigBuilder->location);
         } else if (annotation.string == "override") {
             sigBuilder = prism.Call0(annotation.typeLoc, sigBuilder, core::Names::override_().show(ctx.state));
         } else if (annotation.string.find(OVERRIDE_ALLOW_INCOMPATIBLE_PREFIX) == 0 && annotation.string.back() == ')') {
@@ -403,18 +410,19 @@ pm_node_t *MethodTypeToParserNode::attrSignature(pm_call_node_t *call, const rbs
     }
 
     pm_node_t *returnType = typeTranslator.toPrismNode(type, declaration);
-    sigBuilder = prism.Call1(fullTypeLoc, sigBuilder, "returns"sv, returnType);
+    sigBuilder = withMessageLoc(prism.Call1(fullTypeLoc, sigBuilder, "returns"sv, returnType), returnType->location);
 
     vector<pm_node_t *> sigArgs;
     auto finalAnnotation =
         absl::c_find_if(annotations, [](const Comment &annotation) { return annotation.string == "final"; });
     if (finalAnnotation != annotations.end()) {
-        sigArgs.push_back(prism.Symbol(finalAnnotation->typeLoc, "final"sv));
+        sigArgs.push_back(prism.SourceSymbol(finalAnnotation->typeLoc, "final"sv));
     }
 
     pm_node_t *sigReceiver = prism.TSigWithoutRuntime(firstLineTypeLoc);
     pm_node_t *block = prism.Block(commentLoc, sigBuilder);
-    return prism.Call(fullTypeLoc, sigReceiver, "sig"sv, absl::MakeSpan(sigArgs), block);
+    return withMessageLoc(prism.Call(commentLoc, sigReceiver, "sig"sv, absl::MakeSpan(sigArgs), block),
+                          prismParser.convertLocOffsets(firstLineTypeLoc));
 }
 
 pm_node_t *MethodTypeToParserNode::methodSignature(pm_node_t *methodDef, const rbs_method_type_t *methodType,
@@ -576,19 +584,22 @@ pm_node_t *MethodTypeToParserNode::methodSignature(pm_node_t *methodDef, const r
     if (!sigParams.empty()) {
         sigReceiver = prism.Call1(fullTypeLoc, sigReceiver, "params"sv,
                                   prism.KeywordHash(fullTypeLoc, absl::MakeSpan(sigParams)));
+        withMessageLoc(sigReceiver, sigReceiver->location);
     }
 
     pm_node_t *blockBody = nullptr;
 
     if (functionType->return_type->type == RBS_TYPES_BASES_VOID) {
-        blockBody =
-            prism.Call0(declaration.typeLocFromRange(functionType->return_type->location), sigReceiver, "void"sv);
+        auto returnTypeLoc = declaration.typeLocFromRange(functionType->return_type->location);
+        blockBody = withMessageLoc(prism.Call0(fullTypeLoc, sigReceiver, "void"sv),
+                                   prismParser.convertLocOffsets(returnTypeLoc));
     } else {
         auto returnTypeLoc = declaration.typeLocFromRange(functionType->return_type->location);
         pm_node_t *returnTypeNode = typeToPrismNode.toPrismNode(functionType->return_type, declaration);
         ENFORCE(returnTypeNode, "Failed to create return type node");
         returnTypeNode->location = prismParser.convertLocOffsets(returnTypeLoc);
-        blockBody = prism.Call1(returnTypeLoc, sigReceiver, "returns"sv, returnTypeNode);
+        blockBody = withMessageLoc(prism.Call1(fullTypeLoc, sigReceiver, "returns"sv, returnTypeNode),
+                                   returnTypeNode->location);
     }
 
     pm_node_t *block = prism.Block(commentLoc, blockBody);
@@ -597,17 +608,18 @@ pm_node_t *MethodTypeToParserNode::methodSignature(pm_node_t *methodDef, const r
     auto finalAnnotation =
         absl::c_find_if(annotations, [](const Comment &annotation) { return annotation.string == "final"; });
     if (finalAnnotation != annotations.end()) {
-        sigArgs.push_back(prism.Symbol(finalAnnotation->typeLoc, core::Names::final_().show(ctx.state)));
+        sigArgs.push_back(prism.SourceSymbol(finalAnnotation->typeLoc, core::Names::final_().show(ctx.state)));
     }
 
-    return prism.Call(fullTypeLoc, receiver, "sig"sv, absl::MakeSpan(sigArgs), block);
+    return withMessageLoc(prism.Call(commentLoc, receiver, "sig"sv, absl::MakeSpan(sigArgs), block),
+                          prismParser.convertLocOffsets(firstLineTypeLoc));
 }
 
 pm_node_t *MethodTypeToParserNode::createSymbolNode(rbs_ast_symbol_t *name, core::LocOffsets nameLoc) {
     if (!name) {
         return nullptr;
     }
-    return prism.Symbol(nameLoc, parser.resolveConstant(name));
+    return prism.SourceSymbol(nameLoc, parser.resolveConstant(name));
 }
 
 } // namespace sorbet::rbs

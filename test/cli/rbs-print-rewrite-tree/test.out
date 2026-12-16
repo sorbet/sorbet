@@ -24,7 +24,7 @@
         |   +-- closing_loc: nil
         |   +-- equal_loc: nil
         |   +-- block: nil
-        +-- @ CallNode (location: (5,2)-(5,12))
+        +-- @ CallNode (location: (5,0)-(5,12))
         |   +-- CallNodeFlags: nil
         |   +-- receiver:
         |   |   @ ConstantPathNode (location: (5,2)-(5,12))
@@ -44,7 +44,7 @@
         |   |   +-- name_loc: (5,2)-(5,12) = " -> String"
         |   +-- call_operator_loc: nil
         |   +-- name: :sig
-        |   +-- message_loc: nil
+        |   +-- message_loc: (5,2)-(5,12) = " -> String"
         |   +-- opening_loc: nil
         |   +-- arguments: nil
         |   +-- closing_loc: nil
@@ -54,13 +54,13 @@
         |       +-- locals: []
         |       +-- parameters: nil
         |       +-- body:
-        |       |   @ CallNode (location: (5,6)-(5,12))
+        |       |   @ CallNode (location: (5,2)-(5,12))
         |       |   +-- CallNodeFlags: nil
         |       |   +-- receiver:
         |       |   |   @ SelfNode (location: (5,2)-(5,12))
         |       |   +-- call_operator_loc: nil
         |       |   +-- name: :returns
-        |       |   +-- message_loc: nil
+        |       |   +-- message_loc: (5,6)-(5,12) = "String"
         |       |   +-- opening_loc: nil
         |       |   +-- arguments:
         |       |   |   @ ArgumentsNode (location: (5,6)-(5,12))
