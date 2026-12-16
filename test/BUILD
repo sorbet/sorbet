@@ -475,7 +475,6 @@ pipeline_tests(
             # Prism desugared tree doesn't match legacy desugared tree (desugar differences)
             "testdata/desugar/destructure_rest.rb",
             "testdata/desugar/star_in_block_arg.rb",
-            "testdata/infer/generics/validator.rb",
             "testdata/lsp/fast_path/alias_stub_module__*.rb",
             "testdata/lsp/fast_path/not_enough_files/not_enough_files__*.rb",
             "testdata/lsp/fast_path/too_many_files/too_many_files__*.rb",
