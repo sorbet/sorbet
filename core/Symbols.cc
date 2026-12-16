@@ -1048,8 +1048,9 @@ string showFullNameInternal(const GlobalState &gs, core::SymbolRef owner, core::
 string toStringFullNameInternal(const GlobalState &gs, core::SymbolRef owner, core::NameRef name,
                                 string_view separator) {
     bool includeOwner = owner.exists() && owner != Symbols::root();
-    string ownerStr = includeOwner ? owner.toStringFullName(gs) : "";
-    return absl::StrCat(ownerStr, includeOwner ? separator : "", name.showRaw(gs));
+    string result = includeOwner ? owner.toStringFullName(gs) : "";
+    absl::StrAppend(&result, includeOwner ? separator : "", name.showRaw(gs));
+    return result;
 }
 } // namespace
 
