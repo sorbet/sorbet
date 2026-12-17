@@ -25,6 +25,7 @@ cc_library(
     visibility = ["//visibility:public"],
     deps = [
         "binary",
+        "@com_google_absl//absl/types:span",
     ],
 )
 
@@ -40,6 +41,7 @@ cc_library(
     visibility = ["//visibility:public"],
     deps = [
         "binary",
+        "@com_google_absl//absl/types:span",
     ],
 )
 

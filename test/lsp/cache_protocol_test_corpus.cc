@@ -143,7 +143,7 @@ TEST_CASE_FIXTURE(CacheProtocolTest, "SessionCacheValidatesCopiedNameTable") {
         auto uuid = copy->read(core::serialize::Serializer::NAME_TABLE_UUID_KEY);
         if (expectedUuid != 0) {
             REQUIRE(uuid.has_value());
-            CHECK_EQ(core::serialize::Serializer::loadGlobalStateUUID(*gs, uuid->data()), expectedUuid);
+            CHECK_EQ(core::serialize::Serializer::loadGlobalStateUUID(*gs, *uuid), expectedUuid);
         } else {
             CHECK_FALSE(uuid.has_value());
         }

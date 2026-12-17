@@ -72,18 +72,18 @@ void createInitialGlobalState(core::GlobalState &gs, const realmain::options::Op
             if (auto maybeDiffCountAndHashSizeBytes =
                     kvstore->read(core::serialize::Serializer::NAME_TABLE_DIFF_COUNT_AND_HASH_SIZE_KEY)) {
                 auto diffCount = core::serialize::Serializer::loadNameTableDiffCountAndResizeNamesHash(
-                    gs, maybeDiffCountAndHashSizeBytes->data());
+                    gs, *maybeDiffCountAndHashSizeBytes);
                 ENFORCE(diffCount > 0);
 
                 // Load UUID
                 ENFORCE(gs.kvstoreUuid == 0, "The name table may only be loaded into a fresh GlobalState");
-                gs.kvstoreUuid = core::serialize::Serializer::loadGlobalStateUUID(gs, maybeUUIDBytes->data());
+                gs.kvstoreUuid = core::serialize::Serializer::loadGlobalStateUUID(gs, *maybeUUIDBytes);
 
                 // TODO(neil): In the future, we could compact diffs to avoid reading many small entries.
                 for (uint32_t i = 0; i < diffCount; i++) {
                     auto data = kvstore->read(core::serialize::Serializer::nameTableDiffKey(i));
                     ENFORCE(data.has_value());
-                    core::serialize::Serializer::loadAndAppendNameTableDiff(gs, data->data());
+                    core::serialize::Serializer::loadAndAppendNameTableDiff(gs, *data);
                 }
                 gs.setNameTableDiffCount(diffCount);
                 gs.markNameTableAsCached();

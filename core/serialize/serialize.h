@@ -16,10 +16,10 @@ public:
 
     static std::vector<uint8_t> storeNameTableDiff(const GlobalState &gs);
 
-    static void loadAndAppendNameTableDiff(GlobalState &gs, const uint8_t *const data);
+    static void loadAndAppendNameTableDiff(GlobalState &gs, absl::Span<const uint8_t> data);
 
     static std::vector<uint8_t> storeNameTableDiffCountAndHashSize(uint32_t count, const GlobalState &gs);
-    static uint32_t loadNameTableDiffCountAndResizeNamesHash(GlobalState &gs, const uint8_t *const data);
+    static uint32_t loadNameTableDiffCountAndResizeNamesHash(GlobalState &gs, absl::Span<const uint8_t> data);
 
     struct SerializedGlobalState {
         std::vector<uint8_t> symbolTableData;
@@ -37,13 +37,13 @@ public:
 
     // Load the global state out of buffers that contain the symbol table, name table, and file table. This is only
     // intended to be used for loading the payload out of buffers that are compiled in to the binary.
-    static void loadGlobalState(GlobalState &gs, const uint8_t *const symbolTableData,
-                                const uint8_t *const nameTableData, const uint8_t *const fileTableData);
+    static void loadGlobalState(GlobalState &gs, absl::Span<const uint8_t> symbolTableData,
+                                absl::Span<const uint8_t> nameTableData, absl::Span<const uint8_t> fileTableData);
 
     // Initialize only the symbol table of `gs` by deserializing the payload.
-    static void loadSymbolTable(GlobalState &gs, const uint8_t *const symbolTableData);
+    static void loadSymbolTable(GlobalState &gs, absl::Span<const uint8_t> symbolTableData);
 
-    static uint32_t loadGlobalStateUUID(const GlobalState &gs, const uint8_t *const data);
+    static uint32_t loadGlobalStateUUID(const GlobalState &gs, absl::Span<const uint8_t> data);
 
     // Loads the AST and file hash for the given file. Mutates file to indicate that it is cached and to store the
     // cached file hash.

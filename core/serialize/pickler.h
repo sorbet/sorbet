@@ -40,9 +40,6 @@ public:
     std::string_view getStr();
     absl::Span<const uint8_t> getBytes();
 
-    // Create an UnPickler from the compressed data.
-    static UnPickler create(const uint8_t *const compressed, spdlog::logger &tracer);
-
     // Create an UnPickler from the compressed data span.
     static UnPickler create(absl::Span<const uint8_t> bytes, spdlog::logger &tracer) {
         return createWithRemaining(bytes, tracer).first;
