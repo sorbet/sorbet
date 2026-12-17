@@ -1,7 +1,7 @@
 method ::<Class:<root>>#<static-init> {
 
 bb0[firstDead=3]():
-    <self>: T.class_of(<root>) = cast(<self>: NilClass, T.class_of(<root>));
+    <self>: T.class_of(<root>) = cast(<self>, T.class_of(<root>));
     <returnMethodTemp>$2: Symbol(:main) = :main
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: Symbol(:main)
     <unconditional> -> bb1
@@ -16,13 +16,13 @@ bb1[firstDead=-1]():
 method ::Object#main {
 
 bb0[firstDead=-1]():
-    <self>: Object = cast(<self>: NilClass, Object);
+    <self>: Object = cast(<self>, Object);
     <cfgAlias>$6: T.class_of(T) = alias <C T>
     <cfgAlias>$8: T.class_of(String) = alias <C String>
     keep_for_ide$4: Runtime object representing type: T.nilable(String) = <cfgAlias>$6: T.class_of(T).nilable(<cfgAlias>$8: T.class_of(String))
     keep_for_ide$4: T.untyped = <keep-alive> keep_for_ide$4
     <castTemp>$9: NilClass = nil
-    name: T.nilable(String) = cast(<castTemp>$9: NilClass, T.nilable(String));
+    name: T.nilable(String) = cast(<castTemp>$9, T.nilable(String));
     <ifTemp>$11: T::Boolean = name: T.nilable(String).nil?()
     <ifTemp>$11 -> (T::Boolean ? bb2 : bb3)
 

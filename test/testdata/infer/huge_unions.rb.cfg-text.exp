@@ -1,7 +1,7 @@
 method ::<Class:<root>>#<static-init> {
 
 bb0[firstDead=2]():
-    <self>: T.class_of(<root>) = cast(<self>: NilClass, T.class_of(<root>));
+    <self>: T.class_of(<root>) = cast(<self>, T.class_of(<root>));
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: NilClass
     <unconditional> -> bb1
 
@@ -15,7 +15,7 @@ bb1[firstDead=-1]():
 method ::<Class:C1>#<static-init> {
 
 bb0[firstDead=2]():
-    <self>: T.class_of(C1) = cast(<self>: NilClass, T.class_of(C1));
+    <self>: T.class_of(C1) = cast(<self>, T.class_of(C1));
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: NilClass
     <unconditional> -> bb1
 
@@ -29,7 +29,7 @@ bb1[firstDead=-1]():
 method ::<Class:C2>#<static-init> {
 
 bb0[firstDead=2]():
-    <self>: T.class_of(C2) = cast(<self>: NilClass, T.class_of(C2));
+    <self>: T.class_of(C2) = cast(<self>, T.class_of(C2));
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: NilClass
     <unconditional> -> bb1
 
@@ -43,7 +43,7 @@ bb1[firstDead=-1]():
 method ::<Class:C3>#<static-init> {
 
 bb0[firstDead=2]():
-    <self>: T.class_of(C3) = cast(<self>: NilClass, T.class_of(C3));
+    <self>: T.class_of(C3) = cast(<self>, T.class_of(C3));
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: NilClass
     <unconditional> -> bb1
 
@@ -57,7 +57,7 @@ bb1[firstDead=-1]():
 method ::<Class:C4>#<static-init> {
 
 bb0[firstDead=2]():
-    <self>: T.class_of(C4) = cast(<self>: NilClass, T.class_of(C4));
+    <self>: T.class_of(C4) = cast(<self>, T.class_of(C4));
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: NilClass
     <unconditional> -> bb1
 
@@ -71,7 +71,7 @@ bb1[firstDead=-1]():
 method ::<Class:C5>#<static-init> {
 
 bb0[firstDead=2]():
-    <self>: T.class_of(C5) = cast(<self>: NilClass, T.class_of(C5));
+    <self>: T.class_of(C5) = cast(<self>, T.class_of(C5));
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: NilClass
     <unconditional> -> bb1
 
@@ -85,7 +85,7 @@ bb1[firstDead=-1]():
 method ::<Class:C6>#<static-init> {
 
 bb0[firstDead=2]():
-    <self>: T.class_of(C6) = cast(<self>: NilClass, T.class_of(C6));
+    <self>: T.class_of(C6) = cast(<self>, T.class_of(C6));
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: NilClass
     <unconditional> -> bb1
 
@@ -99,7 +99,7 @@ bb1[firstDead=-1]():
 method ::<Class:C7>#<static-init> {
 
 bb0[firstDead=2]():
-    <self>: T.class_of(C7) = cast(<self>: NilClass, T.class_of(C7));
+    <self>: T.class_of(C7) = cast(<self>, T.class_of(C7));
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: NilClass
     <unconditional> -> bb1
 
@@ -113,7 +113,7 @@ bb1[firstDead=-1]():
 method ::<Class:C8>#<static-init> {
 
 bb0[firstDead=2]():
-    <self>: T.class_of(C8) = cast(<self>: NilClass, T.class_of(C8));
+    <self>: T.class_of(C8) = cast(<self>, T.class_of(C8));
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: NilClass
     <unconditional> -> bb1
 
@@ -127,7 +127,7 @@ bb1[firstDead=-1]():
 method ::<Class:C9>#<static-init> {
 
 bb0[firstDead=2]():
-    <self>: T.class_of(C9) = cast(<self>: NilClass, T.class_of(C9));
+    <self>: T.class_of(C9) = cast(<self>, T.class_of(C9));
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: NilClass
     <unconditional> -> bb1
 
@@ -141,7 +141,7 @@ bb1[firstDead=-1]():
 method ::<Class:C10>#<static-init> {
 
 bb0[firstDead=2]():
-    <self>: T.class_of(C10) = cast(<self>: NilClass, T.class_of(C10));
+    <self>: T.class_of(C10) = cast(<self>, T.class_of(C10));
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: NilClass
     <unconditional> -> bb1
 
@@ -155,7 +155,7 @@ bb1[firstDead=-1]():
 method ::<Class:C11>#<static-init> {
 
 bb0[firstDead=2]():
-    <self>: T.class_of(C11) = cast(<self>: NilClass, T.class_of(C11));
+    <self>: T.class_of(C11) = cast(<self>, T.class_of(C11));
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: NilClass
     <unconditional> -> bb1
 
@@ -169,7 +169,7 @@ bb1[firstDead=-1]():
 method ::<Class:C12>#<static-init> {
 
 bb0[firstDead=2]():
-    <self>: T.class_of(C12) = cast(<self>: NilClass, T.class_of(C12));
+    <self>: T.class_of(C12) = cast(<self>, T.class_of(C12));
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: NilClass
     <unconditional> -> bb1
 
@@ -183,7 +183,7 @@ bb1[firstDead=-1]():
 method ::<Class:C13>#<static-init> {
 
 bb0[firstDead=2]():
-    <self>: T.class_of(C13) = cast(<self>: NilClass, T.class_of(C13));
+    <self>: T.class_of(C13) = cast(<self>, T.class_of(C13));
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: NilClass
     <unconditional> -> bb1
 
@@ -197,7 +197,7 @@ bb1[firstDead=-1]():
 method ::<Class:C13>#<static-init> {
 
 bb0[firstDead=2]():
-    <self>: T.class_of(C13) = cast(<self>: NilClass, T.class_of(C13));
+    <self>: T.class_of(C13) = cast(<self>, T.class_of(C13));
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: NilClass
     <unconditional> -> bb1
 
@@ -211,7 +211,7 @@ bb1[firstDead=-1]():
 method ::<Class:C13>#<static-init> {
 
 bb0[firstDead=2]():
-    <self>: T.class_of(C13) = cast(<self>: NilClass, T.class_of(C13));
+    <self>: T.class_of(C13) = cast(<self>, T.class_of(C13));
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: NilClass
     <unconditional> -> bb1
 
@@ -225,7 +225,7 @@ bb1[firstDead=-1]():
 method ::<Class:C13>#<static-init> {
 
 bb0[firstDead=2]():
-    <self>: T.class_of(C13) = cast(<self>: NilClass, T.class_of(C13));
+    <self>: T.class_of(C13) = cast(<self>, T.class_of(C13));
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: NilClass
     <unconditional> -> bb1
 
@@ -239,7 +239,7 @@ bb1[firstDead=-1]():
 method ::<Class:C13>#<static-init> {
 
 bb0[firstDead=2]():
-    <self>: T.class_of(C13) = cast(<self>: NilClass, T.class_of(C13));
+    <self>: T.class_of(C13) = cast(<self>, T.class_of(C13));
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: NilClass
     <unconditional> -> bb1
 
@@ -253,7 +253,7 @@ bb1[firstDead=-1]():
 method ::<Class:C13>#<static-init> {
 
 bb0[firstDead=2]():
-    <self>: T.class_of(C13) = cast(<self>: NilClass, T.class_of(C13));
+    <self>: T.class_of(C13) = cast(<self>, T.class_of(C13));
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: NilClass
     <unconditional> -> bb1
 
@@ -267,7 +267,7 @@ bb1[firstDead=-1]():
 method ::<Class:C13>#<static-init> {
 
 bb0[firstDead=2]():
-    <self>: T.class_of(C13) = cast(<self>: NilClass, T.class_of(C13));
+    <self>: T.class_of(C13) = cast(<self>, T.class_of(C13));
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: NilClass
     <unconditional> -> bb1
 
@@ -281,7 +281,7 @@ bb1[firstDead=-1]():
 method ::<Class:C14>#<static-init> {
 
 bb0[firstDead=2]():
-    <self>: T.class_of(C14) = cast(<self>: NilClass, T.class_of(C14));
+    <self>: T.class_of(C14) = cast(<self>, T.class_of(C14));
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: NilClass
     <unconditional> -> bb1
 
@@ -295,7 +295,7 @@ bb1[firstDead=-1]():
 method ::<Class:C15>#<static-init> {
 
 bb0[firstDead=2]():
-    <self>: T.class_of(C15) = cast(<self>: NilClass, T.class_of(C15));
+    <self>: T.class_of(C15) = cast(<self>, T.class_of(C15));
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: NilClass
     <unconditional> -> bb1
 
@@ -309,7 +309,7 @@ bb1[firstDead=-1]():
 method ::<Class:C16>#<static-init> {
 
 bb0[firstDead=2]():
-    <self>: T.class_of(C16) = cast(<self>: NilClass, T.class_of(C16));
+    <self>: T.class_of(C16) = cast(<self>, T.class_of(C16));
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: NilClass
     <unconditional> -> bb1
 
@@ -323,7 +323,7 @@ bb1[firstDead=-1]():
 method ::<Class:C17>#<static-init> {
 
 bb0[firstDead=2]():
-    <self>: T.class_of(C17) = cast(<self>: NilClass, T.class_of(C17));
+    <self>: T.class_of(C17) = cast(<self>, T.class_of(C17));
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: NilClass
     <unconditional> -> bb1
 
@@ -337,7 +337,7 @@ bb1[firstDead=-1]():
 method ::<Class:C18>#<static-init> {
 
 bb0[firstDead=2]():
-    <self>: T.class_of(C18) = cast(<self>: NilClass, T.class_of(C18));
+    <self>: T.class_of(C18) = cast(<self>, T.class_of(C18));
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: NilClass
     <unconditional> -> bb1
 
@@ -351,7 +351,7 @@ bb1[firstDead=-1]():
 method ::<Class:C19>#<static-init> {
 
 bb0[firstDead=2]():
-    <self>: T.class_of(C19) = cast(<self>: NilClass, T.class_of(C19));
+    <self>: T.class_of(C19) = cast(<self>, T.class_of(C19));
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: NilClass
     <unconditional> -> bb1
 
@@ -365,7 +365,7 @@ bb1[firstDead=-1]():
 method ::<Class:C20>#<static-init> {
 
 bb0[firstDead=2]():
-    <self>: T.class_of(C20) = cast(<self>: NilClass, T.class_of(C20));
+    <self>: T.class_of(C20) = cast(<self>, T.class_of(C20));
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: NilClass
     <unconditional> -> bb1
 
@@ -379,7 +379,7 @@ bb1[firstDead=-1]():
 method ::<Class:A>#<static-init> {
 
 bb0[firstDead=3]():
-    <self>: T.class_of(A) = cast(<self>: NilClass, T.class_of(A));
+    <self>: T.class_of(A) = cast(<self>, T.class_of(A));
     <returnMethodTemp>$2: Symbol(:send_beta_invitation) = :send_beta_invitation
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: Symbol(:send_beta_invitation)
     <unconditional> -> bb1
@@ -394,7 +394,7 @@ bb1[firstDead=-1]():
 method ::<Class:A>#send_beta_invitation {
 
 bb0[firstDead=-1]():
-    <self>: T.class_of(A) = cast(<self>: NilClass, T.class_of(A));
+    <self>: T.class_of(A) = cast(<self>, T.class_of(A));
     invite: T.untyped = load_arg(invite)
     <statTemp>$5: Integer(1) = 1
     <ifTemp>$4: T::Boolean = <statTemp>$5: Integer(1).===(invite: T.untyped)

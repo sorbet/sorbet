@@ -1,7 +1,7 @@
 method ::<Class:<root>>#<static-init> {
 
 bb0[firstDead=-1]():
-    <self>: T.class_of(<root>) = cast(<self>: NilClass, T.class_of(<root>));
+    <self>: T.class_of(<root>) = cast(<self>, T.class_of(<root>));
     <exceptionValue>$3: T.nilable(Exception) = <get-current-exception>
     <exceptionValue>$3 -> (T.nilable(Exception) ? bb3 : bb4)
 
@@ -72,7 +72,7 @@ bb9[firstDead=1](<returnMethodTemp>$2: T.untyped):
 method ::<Class:A>#<static-init> {
 
 bb0[firstDead=3]():
-    <self>: T.class_of(A) = cast(<self>: NilClass, T.class_of(A));
+    <self>: T.class_of(A) = cast(<self>, T.class_of(A));
     <returnMethodTemp>$2: Symbol(:g) = :g
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: Symbol(:g)
     <unconditional> -> bb1
@@ -87,7 +87,7 @@ bb1[firstDead=-1]():
 method ::A#f {
 
 bb0[firstDead=-1]():
-    <self>: A = cast(<self>: NilClass, A);
+    <self>: A = cast(<self>, A);
     x: T.untyped = load_arg(x)
     y: T.untyped = load_arg(y)
     <block-pre-call-temp>$4: Sorbet::Private::Static::Void = x: T.untyped.map()
@@ -129,14 +129,14 @@ bb5[firstDead=5](<self>: A, y: T.untyped, <block-pre-call-temp>$4: Sorbet::Priva
 method ::A#g {
 
 bb0[firstDead=10]():
-    <self>: A = cast(<self>: NilClass, A);
+    <self>: A = cast(<self>, A);
     x: T.untyped = load_arg(x)
     y: T.untyped = load_arg(y)
     <cfgAlias>$5: T.class_of(String) = alias <C String>
     keep_for_ide$4: T.class_of(String) = <cfgAlias>$5
     keep_for_ide$4: T.untyped = <keep-alive> keep_for_ide$4
     <castTemp>$6: T.untyped = x
-    <statTemp>$3: String = cast(<castTemp>$6: T.untyped, String);
+    <statTemp>$3: String = cast(<castTemp>$6, String);
     <returnMethodTemp>$2: String = <statTemp>$3: String.+(y: T.untyped)
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: String
     <unconditional> -> bb1

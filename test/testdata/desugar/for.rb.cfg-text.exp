@@ -7,7 +7,7 @@ bb0[firstDead=-1]():
     <C ConstantTarget>$63: [Symbol, Integer] = alias <C ConstantTarget>
     <C ConstantPathTarget>$75: [Symbol, Integer] = alias <C ConstantPathTarget>
     <C ConstantPathTarget>$281: [Symbol, Integer] = alias <C ConstantPathTarget>
-    <self>: T.class_of(<root>) = cast(<self>: NilClass, T.class_of(<root>));
+    <self>: T.class_of(<root>) = cast(<self>, T.class_of(<root>));
     <block-pre-call-temp>$5: Sorbet::Private::Static::Void = <self>: T.class_of(<root>).sig()
     <selfRestore>$6: T.class_of(<root>) = <self>
     <unconditional> -> bb2
@@ -42,7 +42,7 @@ bb3[firstDead=-1](<block-pre-call-temp>$5: Sorbet::Private::Static::Void, <selfR
     <arrayTemp>$36: Integer(0) = 0
     <magic>$34: T.class_of(<Magic>) = alias <C <Magic>>
     <castTemp>$33: [Symbol(:x), Integer(0)] = <magic>$34: T.class_of(<Magic>).<build-array>(<arrayTemp>$35: Symbol(:x), <arrayTemp>$36: Integer(0))
-    @ivar$26: [Symbol, Integer] = cast(<castTemp>$33: [Symbol(:x), Integer(0)], [Symbol, Integer]);
+    @ivar$26: [Symbol, Integer] = cast(<castTemp>$33, [Symbol, Integer]);
     <cfgAlias>$42: T.class_of(Symbol) = alias <C Symbol>
     <cfgAlias>$44: T.class_of(Integer) = alias <C Integer>
     <magic>$40: T.class_of(<Magic>) = alias <C <Magic>>
@@ -52,7 +52,7 @@ bb3[firstDead=-1](<block-pre-call-temp>$5: Sorbet::Private::Static::Void, <selfR
     <arrayTemp>$48: Integer(0) = 0
     <magic>$46: T.class_of(<Magic>) = alias <C <Magic>>
     <castTemp>$45: [Symbol(:x), Integer(0)] = <magic>$46: T.class_of(<Magic>).<build-array>(<arrayTemp>$47: Symbol(:x), <arrayTemp>$48: Integer(0))
-    @@cvar$38: [Symbol, Integer] = cast(<castTemp>$45: [Symbol(:x), Integer(0)], [Symbol, Integer]);
+    @@cvar$38: [Symbol, Integer] = cast(<castTemp>$45, [Symbol, Integer]);
     <cfgAlias>$54: T.class_of(Symbol) = alias <C Symbol>
     <cfgAlias>$56: T.class_of(Integer) = alias <C Integer>
     <magic>$52: T.class_of(<Magic>) = alias <C <Magic>>
@@ -62,7 +62,7 @@ bb3[firstDead=-1](<block-pre-call-temp>$5: Sorbet::Private::Static::Void, <selfR
     <arrayTemp>$60: Integer(0) = 0
     <magic>$58: T.class_of(<Magic>) = alias <C <Magic>>
     <castTemp>$57: [Symbol(:x), Integer(0)] = <magic>$58: T.class_of(<Magic>).<build-array>(<arrayTemp>$59: Symbol(:x), <arrayTemp>$60: Integer(0))
-    $gvar$50: [Symbol, Integer] = cast(<castTemp>$57: [Symbol(:x), Integer(0)], [Symbol, Integer]);
+    $gvar$50: [Symbol, Integer] = cast(<castTemp>$57, [Symbol, Integer]);
     <cfgAlias>$67: T.class_of(Symbol) = alias <C Symbol>
     <cfgAlias>$69: T.class_of(Integer) = alias <C Integer>
     <magic>$65: T.class_of(<Magic>) = alias <C <Magic>>
@@ -72,7 +72,7 @@ bb3[firstDead=-1](<block-pre-call-temp>$5: Sorbet::Private::Static::Void, <selfR
     <arrayTemp>$73: Integer(0) = 0
     <magic>$71: T.class_of(<Magic>) = alias <C <Magic>>
     <castTemp>$70: [Symbol(:x), Integer(0)] = <magic>$71: T.class_of(<Magic>).<build-array>(<arrayTemp>$72: Symbol(:x), <arrayTemp>$73: Integer(0))
-    <C ConstantTarget>$63: [Symbol, Integer] = cast(<castTemp>$70: [Symbol(:x), Integer(0)], [Symbol, Integer]);
+    <C ConstantTarget>$63: [Symbol, Integer] = cast(<castTemp>$70, [Symbol, Integer]);
     <cfgAlias>$79: T.class_of(Symbol) = alias <C Symbol>
     <cfgAlias>$81: T.class_of(Integer) = alias <C Integer>
     <magic>$77: T.class_of(<Magic>) = alias <C <Magic>>
@@ -82,7 +82,7 @@ bb3[firstDead=-1](<block-pre-call-temp>$5: Sorbet::Private::Static::Void, <selfR
     <arrayTemp>$85: Integer(0) = 0
     <magic>$83: T.class_of(<Magic>) = alias <C <Magic>>
     <castTemp>$82: [Symbol(:x), Integer(0)] = <magic>$83: T.class_of(<Magic>).<build-array>(<arrayTemp>$84: Symbol(:x), <arrayTemp>$85: Integer(0))
-    <C ConstantPathTarget>$75: [Symbol, Integer] = cast(<castTemp>$82: [Symbol(:x), Integer(0)], [Symbol, Integer]);
+    <C ConstantPathTarget>$75: [Symbol, Integer] = cast(<castTemp>$82, [Symbol, Integer]);
     <cfgAlias>$89: T.class_of(T::Array) = alias <C Array>
     <cfgAlias>$93: T.class_of(Symbol) = alias <C Symbol>
     <cfgAlias>$95: T.class_of(Integer) = alias <C Integer>
@@ -92,7 +92,7 @@ bb3[firstDead=-1](<block-pre-call-temp>$5: Sorbet::Private::Static::Void, <selfR
     keep_for_ide$87: T.untyped = <keep-alive> keep_for_ide$87
     <magic>$97: T.class_of(<Magic>) = alias <C <Magic>>
     <castTemp>$96: [] = <magic>$97: T.class_of(<Magic>).<build-array>()
-    a: T::Array[[Symbol, Integer]] = cast(<castTemp>$96: [], T::Array[[Symbol, Integer]]);
+    a: T::Array[[Symbol, Integer]] = cast(<castTemp>$96, T::Array[[Symbol, Integer]]);
     <arrayTemp>$103: Symbol(:a) = :a
     <arrayTemp>$104: Integer(1) = 1
     <magic>$102: T.class_of(<Magic>) = alias <C <Magic>>
@@ -567,7 +567,7 @@ bb49[firstDead=7](<self>: T.class_of(<root>), a: T::Array[[Symbol, Integer]], <b
 method ::Object#call_target= {
 
 bb0[firstDead=2]():
-    <self>: Object = cast(<self>: NilClass, Object);
+    <self>: Object = cast(<self>, Object);
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: NilClass
     <unconditional> -> bb1
 
@@ -581,7 +581,7 @@ bb1[firstDead=-1]():
 method ::<Class:A>#<static-init> {
 
 bb0[firstDead=3]():
-    <self>: T.class_of(A) = cast(<self>: NilClass, T.class_of(A));
+    <self>: T.class_of(A) = cast(<self>, T.class_of(A));
     <returnMethodTemp>$2: Symbol(:each) = :each
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: Symbol(:each)
     <unconditional> -> bb1
@@ -596,7 +596,7 @@ bb1[firstDead=-1]():
 method ::<Class:A>#each {
 
 bb0[firstDead=15]():
-    <self>: T.class_of(A) = cast(<self>: NilClass, T.class_of(A));
+    <self>: T.class_of(A) = cast(<self>, T.class_of(A));
     blk: T.untyped = load_arg(blk)
     <statTemp>$5: Integer(1) = 1
     <statTemp>$6: Integer(2) = 2
@@ -623,7 +623,7 @@ bb1[firstDead=-1]():
 method ::<Class:E>#<static-init> {
 
 bb0[firstDead=3]():
-    <self>: T.class_of(E) = cast(<self>: NilClass, T.class_of(E));
+    <self>: T.class_of(E) = cast(<self>, T.class_of(E));
     <returnMethodTemp>$2: Symbol(:e) = :e
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: Symbol(:e)
     <unconditional> -> bb1
@@ -639,7 +639,7 @@ method ::<Class:E>#e= {
 
 bb0[firstDead=10]():
     @e$3: T.untyped = alias <C <undeclared-field-stub>> (@e)
-    <self>: T.class_of(E) = cast(<self>: NilClass, T.class_of(E));
+    <self>: T.class_of(E) = cast(<self>, T.class_of(E));
     e: T.untyped = load_arg(e)
     <cfgAlias>$5: T.class_of(<Magic>) = alias <C <Magic>>
     <statTemp>$7: String("singleton class instance") = "singleton class instance"
@@ -661,7 +661,7 @@ method ::<Class:E>#e {
 
 bb0[firstDead=4]():
     @e$3: T.untyped = alias <C <undeclared-field-stub>> (@e)
-    <self>: T.class_of(E) = cast(<self>: NilClass, T.class_of(E));
+    <self>: T.class_of(E) = cast(<self>, T.class_of(E));
     <returnMethodTemp>$2: T.untyped = @e$3
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: T.untyped
     <unconditional> -> bb1
@@ -676,7 +676,7 @@ bb1[firstDead=-1]():
 method ::<Class:Main>#<static-init> {
 
 bb0[firstDead=3]():
-    <self>: T.class_of(Main) = cast(<self>: NilClass, T.class_of(Main));
+    <self>: T.class_of(Main) = cast(<self>, T.class_of(Main));
     <returnMethodTemp>$2: Symbol(:main) = :main
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: Symbol(:main)
     <unconditional> -> bb1
@@ -694,7 +694,7 @@ bb0[firstDead=-1]():
     @a$105: T.untyped = alias <C <undeclared-field-stub>> (@a)
     @@b$115: T.untyped = alias <C <undeclared-field-stub>> (@@b)
     $c$125: T.untyped = alias <C <undeclared-field-stub>> ($c)
-    <self>: T.class_of(Main) = cast(<self>: NilClass, T.class_of(Main));
+    <self>: T.class_of(Main) = cast(<self>, T.class_of(Main));
     <cfgAlias>$5: T.class_of(A) = alias <C A>
     <block-pre-call-temp>$6: Sorbet::Private::Static::Void = <cfgAlias>$5: T.class_of(A).each()
     <selfRestore>$7: T.class_of(Main) = <self>
@@ -981,7 +981,7 @@ method ::<Class:Nested>#<static-init> {
 
 bb0[firstDead=14]():
     <C ConstantPathTarget>$3: [Symbol, Integer] = alias <C ConstantPathTarget>
-    <self>: T.class_of(Nested) = cast(<self>: NilClass, T.class_of(Nested));
+    <self>: T.class_of(Nested) = cast(<self>, T.class_of(Nested));
     <cfgAlias>$7: T.class_of(Symbol) = alias <C Symbol>
     <cfgAlias>$9: T.class_of(Integer) = alias <C Integer>
     <magic>$5: T.class_of(<Magic>) = alias <C <Magic>>
@@ -991,7 +991,7 @@ bb0[firstDead=14]():
     <arrayTemp>$13: Integer(0) = 0
     <magic>$11: T.class_of(<Magic>) = alias <C <Magic>>
     <castTemp>$10: [Symbol(:x), Integer(0)] = <magic>$11: T.class_of(<Magic>).<build-array>(<arrayTemp>$12: Symbol(:x), <arrayTemp>$13: Integer(0))
-    <C ConstantPathTarget>$3: [Symbol, Integer] = cast(<castTemp>$10: [Symbol(:x), Integer(0)], [Symbol, Integer]);
+    <C ConstantPathTarget>$3: [Symbol, Integer] = cast(<castTemp>$10, [Symbol, Integer]);
     <returnMethodTemp>$2: [Symbol, Integer] = <C ConstantPathTarget>$3
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: [Symbol, Integer]
     <unconditional> -> bb1

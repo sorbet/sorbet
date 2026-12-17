@@ -1,7 +1,7 @@
 method ::<Class:<root>>#<static-init> {
 
 bb0[firstDead=2]():
-    <self>: T.class_of(<root>) = cast(<self>: NilClass, T.class_of(<root>));
+    <self>: T.class_of(<root>) = cast(<self>, T.class_of(<root>));
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: NilClass
     <unconditional> -> bb1
 
@@ -18,7 +18,7 @@ bb0[firstDead=-1]():
     <C X>$28: MyEnum::X = alias <C X>
     <C Y>$36: MyEnum::Y = alias <C Y>
     <C Z>$45: MyEnum::Z = alias <C Z>
-    <self>: T.class_of(MyEnum) = cast(<self>: NilClass, T.class_of(MyEnum));
+    <self>: T.class_of(MyEnum) = cast(<self>, T.class_of(MyEnum));
     <cfgAlias>$5: T.class_of(T::Sig::WithoutRuntime) = alias <C WithoutRuntime>
     <block-pre-call-temp>$6: Sorbet::Private::Static::Void = <cfgAlias>$5: T.class_of(T::Sig::WithoutRuntime).sig()
     <selfRestore>$7: T.class_of(MyEnum) = <self>
@@ -109,7 +109,7 @@ bb9[firstDead=22](<self>: T.class_of(MyEnum), <block-pre-call-temp>$23: Sorbet::
 method ::MyEnum#serialize {
 
 bb0[firstDead=4]():
-    <self>: MyEnum = cast(<self>: NilClass, MyEnum);
+    <self>: MyEnum = cast(<self>, MyEnum);
     <cfgAlias>$4: T.class_of(Kernel) = alias <C Kernel>
     <statTemp>$5: String("Sorbet rewriter pass partially unimplemented") = "Sorbet rewriter pass partially unimplemented"
     <returnMethodTemp>$2: T.noreturn = <cfgAlias>$4: T.class_of(Kernel).raise(<statTemp>$5: String("Sorbet rewriter pass partially unimplemented"))
@@ -126,7 +126,7 @@ bb1[firstDead=-1]():
 method ::MyEnum::<Class:X>#<static-init> {
 
 bb0[firstDead=2]():
-    <self>: T.class_of(MyEnum::X) = cast(<self>: NilClass, T.class_of(MyEnum::X));
+    <self>: T.class_of(MyEnum::X) = cast(<self>, T.class_of(MyEnum::X));
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: NilClass
     <unconditional> -> bb1
 
@@ -140,7 +140,7 @@ bb1[firstDead=-1]():
 method ::MyEnum::<Class:Y>#<static-init> {
 
 bb0[firstDead=2]():
-    <self>: T.class_of(MyEnum::Y) = cast(<self>: NilClass, T.class_of(MyEnum::Y));
+    <self>: T.class_of(MyEnum::Y) = cast(<self>, T.class_of(MyEnum::Y));
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: NilClass
     <unconditional> -> bb1
 
@@ -154,7 +154,7 @@ bb1[firstDead=-1]():
 method ::MyEnum::<Class:Z>#<static-init> {
 
 bb0[firstDead=2]():
-    <self>: T.class_of(MyEnum::Z) = cast(<self>: NilClass, T.class_of(MyEnum::Z));
+    <self>: T.class_of(MyEnum::Z) = cast(<self>, T.class_of(MyEnum::Z));
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: NilClass
     <unconditional> -> bb1
 
@@ -170,7 +170,7 @@ method ::<Class:NotAnEnum>#<static-init> {
 bb0[firstDead=-1]():
     <C X>$8: T.untyped = alias <C X>
     <C Y>$13: T.untyped = alias <C Y>
-    <self>: T.class_of(NotAnEnum) = cast(<self>: NilClass, T.class_of(NotAnEnum));
+    <self>: T.class_of(NotAnEnum) = cast(<self>, T.class_of(NotAnEnum));
     <block-pre-call-temp>$4: Sorbet::Private::Static::Void = <self>: T.class_of(NotAnEnum).enums()
     <selfRestore>$5: T.class_of(NotAnEnum) = <self>
     <unconditional> -> bb2
@@ -205,7 +205,7 @@ bb5[firstDead=10](<self>: T.class_of(NotAnEnum), <block-pre-call-temp>$4: Sorbet
     keep_for_ide$14: T.class_of(NotAnEnum) = <self>
     keep_for_ide$14: T.untyped = <keep-alive> keep_for_ide$14
     <castTemp>$15: T.attached_class (of NotAnEnum) = <self>: T.class_of(NotAnEnum).new()
-    <C Y>$13: T.untyped = cast(<castTemp>$15: T.attached_class (of NotAnEnum), T.untyped);
+    <C Y>$13: T.untyped = cast(<castTemp>$15, T.untyped);
     <blockReturnTemp>$6: T.untyped = <C Y>$13
     <blockReturnTemp>$17: T.noreturn = blockreturn<enums> <blockReturnTemp>$6: T.untyped
     <unconditional> -> bb2
@@ -218,7 +218,7 @@ bb0[firstDead=-1]():
     <C X>$28: EnumsDoEnum::X = alias <C X>
     <C Y>$36: EnumsDoEnum::Y = alias <C Y>
     <C Z>$45: EnumsDoEnum::Z = alias <C Z>
-    <self>: T.class_of(EnumsDoEnum) = cast(<self>: NilClass, T.class_of(EnumsDoEnum));
+    <self>: T.class_of(EnumsDoEnum) = cast(<self>, T.class_of(EnumsDoEnum));
     <cfgAlias>$5: T.class_of(T::Sig::WithoutRuntime) = alias <C WithoutRuntime>
     <block-pre-call-temp>$6: Sorbet::Private::Static::Void = <cfgAlias>$5: T.class_of(T::Sig::WithoutRuntime).sig()
     <selfRestore>$7: T.class_of(EnumsDoEnum) = <self>
@@ -309,7 +309,7 @@ bb9[firstDead=22](<self>: T.class_of(EnumsDoEnum), <block-pre-call-temp>$23: Sor
 method ::EnumsDoEnum#something_outside {
 
 bb0[firstDead=2]():
-    <self>: EnumsDoEnum = cast(<self>: NilClass, EnumsDoEnum);
+    <self>: EnumsDoEnum = cast(<self>, EnumsDoEnum);
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: NilClass
     <unconditional> -> bb1
 
@@ -323,7 +323,7 @@ bb1[firstDead=-1]():
 method ::EnumsDoEnum#serialize {
 
 bb0[firstDead=4]():
-    <self>: EnumsDoEnum = cast(<self>: NilClass, EnumsDoEnum);
+    <self>: EnumsDoEnum = cast(<self>, EnumsDoEnum);
     <cfgAlias>$4: T.class_of(Kernel) = alias <C Kernel>
     <statTemp>$5: String("Sorbet rewriter pass partially unimplemented") = "Sorbet rewriter pass partially unimplemented"
     <returnMethodTemp>$2: T.noreturn = <cfgAlias>$4: T.class_of(Kernel).raise(<statTemp>$5: String("Sorbet rewriter pass partially unimplemented"))
@@ -340,7 +340,7 @@ bb1[firstDead=-1]():
 method ::EnumsDoEnum::<Class:X>#<static-init> {
 
 bb0[firstDead=2]():
-    <self>: T.class_of(EnumsDoEnum::X) = cast(<self>: NilClass, T.class_of(EnumsDoEnum::X));
+    <self>: T.class_of(EnumsDoEnum::X) = cast(<self>, T.class_of(EnumsDoEnum::X));
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: NilClass
     <unconditional> -> bb1
 
@@ -354,7 +354,7 @@ bb1[firstDead=-1]():
 method ::EnumsDoEnum::<Class:Y>#<static-init> {
 
 bb0[firstDead=2]():
-    <self>: T.class_of(EnumsDoEnum::Y) = cast(<self>: NilClass, T.class_of(EnumsDoEnum::Y));
+    <self>: T.class_of(EnumsDoEnum::Y) = cast(<self>, T.class_of(EnumsDoEnum::Y));
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: NilClass
     <unconditional> -> bb1
 
@@ -368,7 +368,7 @@ bb1[firstDead=-1]():
 method ::EnumsDoEnum::<Class:Z>#<static-init> {
 
 bb0[firstDead=2]():
-    <self>: T.class_of(EnumsDoEnum::Z) = cast(<self>: NilClass, T.class_of(EnumsDoEnum::Z));
+    <self>: T.class_of(EnumsDoEnum::Z) = cast(<self>, T.class_of(EnumsDoEnum::Z));
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: NilClass
     <unconditional> -> bb1
 
@@ -389,7 +389,7 @@ bb0[firstDead=-1]():
     <C After>$47: BadConsts::After = alias <C After>
     <C StaticField3>$54: Integer = alias <C StaticField3>
     <C StaticField4>$56: Integer = alias <C StaticField4>
-    <self>: T.class_of(BadConsts) = cast(<self>: NilClass, T.class_of(BadConsts));
+    <self>: T.class_of(BadConsts) = cast(<self>, T.class_of(BadConsts));
     <cfgAlias>$5: T.class_of(T::Sig::WithoutRuntime) = alias <C WithoutRuntime>
     <block-pre-call-temp>$6: Sorbet::Private::Static::Void = <cfgAlias>$5: T.class_of(T::Sig::WithoutRuntime).sig()
     <selfRestore>$7: T.class_of(BadConsts) = <self>
@@ -460,7 +460,7 @@ bb7[firstDead=17](<block-pre-call-temp>$32: Sorbet::Private::Static::Void, <self
     keep_for_ide$57: T.class_of(Integer) = <cfgAlias>$58
     keep_for_ide$57: T.untyped = <keep-alive> keep_for_ide$57
     <castTemp>$59: Integer(1) = 1
-    <C StaticField4>$56: Integer = cast(<castTemp>$59: Integer(1), Integer);
+    <C StaticField4>$56: Integer = cast(<castTemp>$59, Integer);
     <statTemp>$60: NilClass = <self>: T.class_of(BadConsts).public()
     <returnMethodTemp>$2: Symbol(:serialize) = :serialize
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: Symbol(:serialize)
@@ -487,7 +487,7 @@ bb9[firstDead=10](<self>: T.class_of(BadConsts), <block-pre-call-temp>$32: Sorbe
 method ::BadConsts#serialize {
 
 bb0[firstDead=4]():
-    <self>: BadConsts = cast(<self>: NilClass, BadConsts);
+    <self>: BadConsts = cast(<self>, BadConsts);
     <cfgAlias>$4: T.class_of(Kernel) = alias <C Kernel>
     <statTemp>$5: String("Sorbet rewriter pass partially unimplemented") = "Sorbet rewriter pass partially unimplemented"
     <returnMethodTemp>$2: T.noreturn = <cfgAlias>$4: T.class_of(Kernel).raise(<statTemp>$5: String("Sorbet rewriter pass partially unimplemented"))
@@ -504,7 +504,7 @@ bb1[firstDead=-1]():
 method ::BadConsts::<Class:Before>#<static-init> {
 
 bb0[firstDead=2]():
-    <self>: T.class_of(BadConsts::Before) = cast(<self>: NilClass, T.class_of(BadConsts::Before));
+    <self>: T.class_of(BadConsts::Before) = cast(<self>, T.class_of(BadConsts::Before));
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: NilClass
     <unconditional> -> bb1
 
@@ -518,7 +518,7 @@ bb1[firstDead=-1]():
 method ::BadConsts::<Class:Inside>#<static-init> {
 
 bb0[firstDead=2]():
-    <self>: T.class_of(BadConsts::Inside) = cast(<self>: NilClass, T.class_of(BadConsts::Inside));
+    <self>: T.class_of(BadConsts::Inside) = cast(<self>, T.class_of(BadConsts::Inside));
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: NilClass
     <unconditional> -> bb1
 
@@ -532,7 +532,7 @@ bb1[firstDead=-1]():
 method ::BadConsts::<Class:After>#<static-init> {
 
 bb0[firstDead=2]():
-    <self>: T.class_of(BadConsts::After) = cast(<self>: NilClass, T.class_of(BadConsts::After));
+    <self>: T.class_of(BadConsts::After) = cast(<self>, T.class_of(BadConsts::After));
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: NilClass
     <unconditional> -> bb1
 

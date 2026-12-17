@@ -1788,7 +1788,7 @@ core::TypePtr Environment::processBinding(
                     noLoopChecking = true;
                 }
 
-                const core::TypeAndOrigins &ty = getAndFillTypeAndOrigin(c.value);
+                const core::TypeAndOrigins &ty = getTypeAndOrigin(c.value);
                 ENFORCE(c.cast != core::Names::uncheckedLet() && c.cast != core::Names::bind() &&
                         c.cast != core::Names::syntheticBind());
 

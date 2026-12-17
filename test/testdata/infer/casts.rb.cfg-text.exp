@@ -1,7 +1,7 @@
 method ::<Class:<root>>#<static-init> {
 
 bb0[firstDead=2]():
-    <self>: T.class_of(<root>) = cast(<self>: NilClass, T.class_of(<root>));
+    <self>: T.class_of(<root>) = cast(<self>, T.class_of(<root>));
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: NilClass
     <unconditional> -> bb1
 
@@ -15,7 +15,7 @@ bb1[firstDead=-1]():
 method ::<Class:TestCasts>#<static-init> {
 
 bb0[firstDead=3]():
-    <self>: T.class_of(TestCasts) = cast(<self>: NilClass, T.class_of(TestCasts));
+    <self>: T.class_of(TestCasts) = cast(<self>, T.class_of(TestCasts));
     <returnMethodTemp>$2: Symbol(:test_casts) = :test_casts
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: Symbol(:test_casts)
     <unconditional> -> bb1
@@ -30,7 +30,7 @@ bb1[firstDead=-1]():
 method ::TestCasts#untyped {
 
 bb0[firstDead=2]():
-    <self>: TestCasts = cast(<self>: NilClass, TestCasts);
+    <self>: TestCasts = cast(<self>, TestCasts);
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: NilClass
     <unconditional> -> bb1
 
@@ -44,33 +44,33 @@ bb1[firstDead=-1]():
 method ::TestCasts#test_casts {
 
 bb0[firstDead=63]():
-    <self>: TestCasts = cast(<self>: NilClass, TestCasts);
+    <self>: TestCasts = cast(<self>, TestCasts);
     <cfgAlias>$5: T.class_of(Integer) = alias <C Integer>
     keep_for_ide$4: T.class_of(Integer) = <cfgAlias>$5
     keep_for_ide$4: T.untyped = <keep-alive> keep_for_ide$4
     <castTemp>$6: T.untyped = <self>: TestCasts.untyped()
-    t: Integer = cast(<castTemp>$6: T.untyped, Integer);
+    t: Integer = cast(<castTemp>$6, Integer);
     <statTemp>$10: Integer(4) = 4
     <statTemp>$8: Integer = t: Integer.+(<statTemp>$10: Integer(4))
     <cfgAlias>$13: T.class_of(Integer) = alias <C Integer>
     keep_for_ide$12: T.class_of(Integer) = <cfgAlias>$13
     keep_for_ide$12: T.untyped = <keep-alive> keep_for_ide$12
     <castTemp>$14: String("hi") = "hi"
-    t1: Integer = cast(<castTemp>$14: String("hi"), Integer);
+    t1: Integer = cast(<castTemp>$14, Integer);
     <statTemp>$17: Integer(1) = 1
     <statTemp>$15: Integer = t1: Integer.+(<statTemp>$17: Integer(1))
     <cfgAlias>$20: T.class_of(String) = alias <C String>
     keep_for_ide$19: T.class_of(String) = <cfgAlias>$20
     keep_for_ide$19: T.untyped = <keep-alive> keep_for_ide$19
     <castTemp>$21: T.untyped = <self>: TestCasts.untyped()
-    s: String = cast(<castTemp>$21: T.untyped, String);
+    s: String = cast(<castTemp>$21, String);
     <statTemp>$25: String("hi") = "hi"
     <statTemp>$23: String = s: String.+(<statTemp>$25: String("hi"))
     <cfgAlias>$28: T.class_of(String) = alias <C String>
     keep_for_ide$27: T.class_of(String) = <cfgAlias>$28
     keep_for_ide$27: T.untyped = <keep-alive> keep_for_ide$27
     <castTemp>$29: Integer(6) = 6
-    s: String = cast(<castTemp>$29: Integer(6), String);
+    s: String = cast(<castTemp>$29, String);
     <statTemp>$32: String("hi") = "hi"
     <statTemp>$30: String = s: String.+(<statTemp>$32: String("hi"))
     <statTemp>$35: Integer(3) = 3
@@ -79,16 +79,16 @@ bb0[firstDead=63]():
     keep_for_ide$37: T.class_of(Integer) = <cfgAlias>$38
     keep_for_ide$37: T.untyped = <keep-alive> keep_for_ide$37
     <castTemp>$39: Integer(6) = 6
-    s: Integer = cast(<castTemp>$39: Integer(6), Integer);
+    s: Integer = cast(<castTemp>$39, Integer);
     <cfgAlias>$43: T.class_of(T) = alias <C T>
     keep_for_ide$41: Runtime object representing type: T.untyped = <cfgAlias>$43: T.class_of(T).untyped()
     keep_for_ide$41: T.untyped = <keep-alive> keep_for_ide$41
     <castTemp>$44: Integer(6) = 6
-    s: T.untyped = cast(<castTemp>$44: Integer(6), T.untyped);
+    s: T.untyped = cast(<castTemp>$44, T.untyped);
     keep_for_ide$46: Integer(7) = 7
     keep_for_ide$46: T.untyped = <keep-alive> keep_for_ide$46
     <castTemp>$47: Integer(6) = 6
-    s: Integer = cast(<castTemp>$47: Integer(6), Integer);
+    s: Integer = cast(<castTemp>$47, Integer);
     <statTemp>$50: String("hi") = "hi"
     <statTemp>$48: Integer = s: Integer.+(<statTemp>$50: String("hi"))
     <statTemp>$53: Integer(3) = 3
@@ -96,15 +96,15 @@ bb0[firstDead=63]():
     keep_for_ide$55: Float(7.000000) = 7.000000
     keep_for_ide$55: T.untyped = <keep-alive> keep_for_ide$55
     <castTemp>$56: Float(6.000000) = 6.000000
-    f: Float = cast(<castTemp>$56: Float(6.000000), Float);
+    f: Float = cast(<castTemp>$56, Float);
     keep_for_ide$58: String("y") = "y"
     keep_for_ide$58: T.untyped = <keep-alive> keep_for_ide$58
     <castTemp>$59: String("x") = "x"
-    str: String = cast(<castTemp>$59: String("x"), String);
+    str: String = cast(<castTemp>$59, String);
     keep_for_ide$60: Symbol(:y) = :y
     keep_for_ide$60: T.untyped = <keep-alive> keep_for_ide$60
     <castTemp>$61: Symbol(:x) = :x
-    sym: Symbol = cast(<castTemp>$61: Symbol(:x), Symbol);
+    sym: Symbol = cast(<castTemp>$61, Symbol);
     <returnMethodTemp>$2: Symbol = sym
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: Symbol
     <unconditional> -> bb1

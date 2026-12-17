@@ -1,7 +1,7 @@
 method ::<Class:<root>>#<static-init> {
 
 bb0[firstDead=-1]():
-    <self>: T.class_of(<root>) = cast(<self>: NilClass, T.class_of(<root>));
+    <self>: T.class_of(<root>) = cast(<self>, T.class_of(<root>));
     <block-pre-call-temp>$5: Sorbet::Private::Static::Void = <self>: T.class_of(<root>).sig()
     <selfRestore>$6: T.class_of(<root>) = <self>
     <unconditional> -> bb2
@@ -204,7 +204,7 @@ bb22[firstDead=-1]():
 method ::Object#foo {
 
 bb0[firstDead=-1]():
-    <self>: Object = cast(<self>: NilClass, Object);
+    <self>: Object = cast(<self>, Object);
     <arrayTemp>$6: Integer(1) = 1
     <arrayTemp>$7: Integer(2) = 2
     <magic>$5: T.class_of(<Magic>) = alias <C <Magic>>
@@ -258,7 +258,7 @@ bb5[firstDead=-1](<self>: Object, <selfRestore>$9: Object):
 method ::Object#bar {
 
 bb0[firstDead=3]():
-    <self>: Object = cast(<self>: NilClass, Object);
+    <self>: Object = cast(<self>, Object);
     <returnMethodTemp>$2: String("foo bar") = "foo bar"
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: String("foo bar")
     <unconditional> -> bb1
