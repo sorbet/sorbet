@@ -211,17 +211,17 @@ TEST_CASE_FIXTURE(CacheProtocolTest, "LSPUsesCache") {
         CHECK_FALSE(gs->wasNameTableModified());
 
         core::File file{string(filePath), fileContents, core::File::Type::Normal};
-        auto tree = core::serialize::Serializer::loadTree(*gs, file, contents->data());
+        auto tree = core::serialize::Serializer::loadTree(*gs, file, *contents);
         CHECK_NE(tree, nullptr);
         CHECK_NE(file.getFileHash(), nullptr);
 
         // Loading should fail if file is too small
         core::File smallFile{"", "", core::File::Type::Normal};
-        CHECK_EQ(core::serialize::Serializer::loadTree(*gs, smallFile, contents->data()), nullptr);
+        CHECK_EQ(core::serialize::Serializer::loadTree(*gs, smallFile, *contents), nullptr);
 
         // Loading should fail if we use the updated text.
         core::File updatedFile{string(filePath), updatedFileContents, core::File::Type::Normal};
-        CHECK_EQ(core::serialize::Serializer::loadTree(*gs, updatedFile, contents->data()), nullptr);
+        CHECK_EQ(core::serialize::Serializer::loadTree(*gs, updatedFile, *contents), nullptr);
     }
 
     // LSP should read from the cache when files on disk match. There should be no cache misses this time since disk
@@ -266,7 +266,7 @@ TEST_CASE_FIXTURE(CacheProtocolTest, "LSPUsesCache") {
         payload::createInitialGlobalState(*gs, *opts, kvstore);
 
         core::File file{string(filePath), updatedFileContents, core::File::Type::Normal};
-        auto cachedFile = core::serialize::Serializer::loadTree(*gs, file, updatedFileData->data());
+        auto cachedFile = core::serialize::Serializer::loadTree(*gs, file, *updatedFileData);
         CHECK_NE(cachedFile, nullptr);
         CHECK_NE(file.getFileHash(), nullptr);
     }
@@ -315,7 +315,7 @@ TEST_CASE_FIXTURE(CacheProtocolTest, "LSPUsesSessionCacheIfSharedCacheModified")
         CHECK_FALSE(gs->wasNameTableModified());
 
         core::File file{string(filePath), fileContents, core::File::Type::Normal};
-        auto tree = core::serialize::Serializer::loadTree(*gs, file, contents->data());
+        auto tree = core::serialize::Serializer::loadTree(*gs, file, *contents);
         CHECK_NE(tree, nullptr);
         CHECK_NE(file.getFileHash(), nullptr);
     }

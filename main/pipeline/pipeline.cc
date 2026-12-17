@@ -228,7 +228,7 @@ ast::ExpressionPtr fetchTreeFromCache(core::GlobalState &gs, core::FileRef fref,
         return nullptr;
     }
 
-    auto tree = core::serialize::Serializer::loadTree(gs, file, maybeCached->data());
+    auto tree = core::serialize::Serializer::loadTree(gs, file, *maybeCached);
     if (tree == nullptr) {
         prodCounterInc("types.input.files.kvstore.miss");
         return nullptr;

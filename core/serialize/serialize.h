@@ -54,7 +54,7 @@ public:
     // Sorbet could encounter memory errors pretty printing `loc`s in error messages as they will point to invalid
     // offsets in the file's text. To prevent that memory error entirely, we compare the file hash and its source
     // length. If `loadTree` encounters a file with a different sized source text, it returns `nullptr`.
-    static ast::ExpressionPtr loadTree(const GlobalState &gs, core::File &file, const uint8_t *const data);
+    static ast::ExpressionPtr loadTree(const GlobalState &gs, core::File &file, absl::Span<const uint8_t> data);
 };
 }; // namespace sorbet::core::serialize
 

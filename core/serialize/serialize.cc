@@ -119,20 +119,49 @@ vector<uint8_t> Pickler::result() {
     return compressedData;
 }
 
-UnPickler::UnPickler(const uint8_t *const compressed, spdlog::logger &tracer) : pos(0) {
-    Timer timeit(tracer, "Unpickler::UnPickler");
+UnPickler::UnPickler(size_t compressedSize, size_t uncompressedSize, const uint8_t *const compressed,
+                     spdlog::logger &tracer)
+    : pos(0) {
+    Timer timeit(tracer, "UnPickler::UnPickler");
+
+    data.resize(uncompressedSize);
+
+    int resultCode =
+        LZ4_decompress_safe((const char *)compressed, (char *)this->data.data(), compressedSize, uncompressedSize);
+
+    if (resultCode != uncompressedSize) {
+        Exception::raise("incomplete decompression");
+    }
+}
+
+namespace {
+
+std::tuple<int, int, int> readCompressedHeader(const uint8_t *const compressed) {
     int compressedSize;
     memcpy(&compressedSize, compressed, SIZE_BYTES);
     int uncompressedSize;
     memcpy(&uncompressedSize, compressed + SIZE_BYTES, SIZE_BYTES);
 
-    data.resize(uncompressedSize);
+    return {2 * SIZE_BYTES, compressedSize, uncompressedSize};
+}
 
-    int resultCode = LZ4_decompress_safe((const char *)(compressed + 2 * SIZE_BYTES), (char *)this->data.data(),
-                                         compressedSize, uncompressedSize);
-    if (resultCode != uncompressedSize) {
-        Exception::raise("incomplete decompression");
-    }
+} // namespace
+
+UnPickler UnPickler::create(const uint8_t *const compressed, spdlog::logger &tracer) {
+    auto [headerSize, compressedSize, uncompressedSize] = readCompressedHeader(compressed);
+    return UnPickler(compressedSize, uncompressedSize, compressed + headerSize, tracer);
+}
+
+pair<UnPickler, absl::Span<const uint8_t>> UnPickler::createWithRemaining(absl::Span<const uint8_t> bytes,
+                                                                          spdlog::logger &tracer) {
+    ENFORCE(bytes.size() >= 2 * SIZE_BYTES);
+
+    auto [headerSize, compressedSize, uncompressedSize] = readCompressedHeader(bytes.data());
+
+    auto chunk = bytes.subspan(headerSize, compressedSize);
+    auto rest = bytes.subspan(compressedSize + headerSize);
+
+    return {UnPickler(compressedSize, uncompressedSize, chunk.data(), tracer), rest};
 }
 
 string_view UnPickler::getStr() {
@@ -1137,7 +1166,7 @@ vector<uint8_t> Serializer::storeNameTableDiff(const GlobalState &gs) {
 }
 
 void Serializer::loadAndAppendNameTableDiff(GlobalState &gs, const uint8_t *const data) {
-    UnPickler p(data, gs.tracer());
+    auto p = UnPickler::create(data, gs.tracer());
     SerializerImpl::unpickleNameTableDiff(p, gs);
 }
 
@@ -1159,7 +1188,7 @@ uint32_t Serializer::loadNameTableDiffCountAndResizeNamesHash(GlobalState &gs, c
     names.uniqueNames.clear();
     names.namesByHash.clear();
 
-    UnPickler p(data, gs.tracer());
+    auto p = UnPickler::create(data, gs.tracer());
     auto diffCount = p.getU4();
     auto namesByHashSize = p.getU4();
     auto utf8NamesSize = p.getU4();
@@ -1189,27 +1218,27 @@ void Serializer::loadGlobalState(GlobalState &gs, const uint8_t *const symbolTab
     ENFORCE_NO_TIMER(gs.files->empty() && gs.namesUsedTotal() == 0 && gs.symbolsUsedTotal() == 0,
                      "Can't load into a non-empty state");
     {
-        UnPickler p(symbolTableData, gs.tracer());
+        auto p = UnPickler::create(symbolTableData, gs.tracer());
         SerializerImpl::unpickleSymbolTable(p, gs);
     }
     {
-        UnPickler p(nameTableData, gs.tracer());
+        auto p = UnPickler::create(nameTableData, gs.tracer());
         SerializerImpl::unpickleNameTable(p, gs);
     }
     {
-        UnPickler p(fileTableData, gs.tracer());
+        auto p = UnPickler::create(fileTableData, gs.tracer());
         SerializerImpl::unpickleFileTable(p, gs);
     }
 }
 
 void Serializer::loadSymbolTable(GlobalState &gs, const uint8_t *const symbolTableData) {
     ENFORCE_NO_TIMER(gs.symbolsUsedTotal() == 0, "Can't load into a non-empty symbol table");
-    UnPickler p(symbolTableData, gs.tracer());
+    auto p = UnPickler::create(symbolTableData, gs.tracer());
     SerializerImpl::unpickleSymbolTable(p, gs);
 }
 
 uint32_t Serializer::loadGlobalStateUUID(const GlobalState &gs, const uint8_t *const data) {
-    UnPickler p(data, gs.tracer());
+    auto p = UnPickler::create(data, gs.tracer());
     return SerializerImpl::unpickleGSUUID(p);
 }
 
@@ -1229,8 +1258,8 @@ vector<uint8_t> Serializer::storeTree(const core::File &file, const ast::ParsedF
     return p.result();
 }
 
-ast::ExpressionPtr Serializer::loadTree(const core::GlobalState &gs, core::File &file, const uint8_t *const data) {
-    UnPickler p(data, gs.tracer());
+ast::ExpressionPtr Serializer::loadTree(const core::GlobalState &gs, core::File &file, absl::Span<const uint8_t> data) {
+    auto p = UnPickler::create(data, gs.tracer());
 
     // See comment in `serialize.h` above `loadTree`.
     uint32_t fileSrcLen = p.getU4();
