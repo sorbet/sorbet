@@ -504,7 +504,7 @@ CheckSize(YieldLoadArg, 24, 8);
 INSN(Cast) : public Instruction {
 public:
     core::NameRef cast;
-    VariableUseSite value;
+    LocalRef value;
     core::LocOffsets valueLoc;
     core::TypePtr type;
 
@@ -516,7 +516,7 @@ public:
     std::string toString(const core::GlobalState &gs, const CFG &cfg) const;
     std::string showRaw(const core::GlobalState &gs, const CFG &cfg, int tabs = 0) const;
 };
-CheckSize(Cast, 40, 8);
+CheckSize(Cast, 24, 8);
 
 INSN(TAbsurd) : public Instruction {
 public:

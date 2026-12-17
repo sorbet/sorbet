@@ -1,7 +1,7 @@
 method ::<Class:<root>>#<static-init> {
 
 bb0[firstDead=3]():
-    <self>: T.class_of(<root>) = cast(<self>: NilClass, T.class_of(<root>));
+    <self>: T.class_of(<root>) = cast(<self>, T.class_of(<root>));
     <returnMethodTemp>$2: T.untyped = <self>: T.class_of(<root>).main()
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: T.untyped
     <unconditional> -> bb1
@@ -16,7 +16,7 @@ bb1[firstDead=-1]():
 method ::Object#main {
 
 bb0[firstDead=-1]():
-    <self>: Object = cast(<self>: NilClass, Object);
+    <self>: Object = cast(<self>, Object);
     try: Integer(0) = 0
     <unconditional> -> bb2
 
@@ -179,7 +179,7 @@ bb23[firstDead=1](<returnMethodTemp>$2: NilClass):
 method ::<Class:A>#<static-init> {
 
 bb0[firstDead=2]():
-    <self>: T.class_of(A) = cast(<self>: NilClass, T.class_of(A));
+    <self>: T.class_of(A) = cast(<self>, T.class_of(A));
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: NilClass
     <unconditional> -> bb1
 
@@ -193,7 +193,7 @@ bb1[firstDead=-1]():
 method ::<Class:B>#<static-init> {
 
 bb0[firstDead=2]():
-    <self>: T.class_of(B) = cast(<self>: NilClass, T.class_of(B));
+    <self>: T.class_of(B) = cast(<self>, T.class_of(B));
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: NilClass
     <unconditional> -> bb1
 

@@ -1,7 +1,7 @@
 method ::<Class:<root>>#<static-init> {
 
 bb0[firstDead=2]():
-    <self>: T.class_of(<root>) = cast(<self>: NilClass, T.class_of(<root>));
+    <self>: T.class_of(<root>) = cast(<self>, T.class_of(<root>));
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: NilClass
     <unconditional> -> bb1
 
@@ -15,7 +15,7 @@ bb1[firstDead=-1]():
 method ::<Class:Test>#<static-init> {
 
 bb0[firstDead=-1]():
-    <self>: T.class_of(Test) = cast(<self>: NilClass, T.class_of(Test));
+    <self>: T.class_of(Test) = cast(<self>, T.class_of(Test));
     <block-pre-call-temp>$5: Sorbet::Private::Static::Void = <self>: T.class_of(Test).sig()
     <selfRestore>$6: T.class_of(Test) = <self>
     <unconditional> -> bb2
@@ -198,7 +198,7 @@ bb21[firstDead=6](<self>: T.class_of(Test), <block-pre-call-temp>$86: Sorbet::Pr
 method ::Test#test1 {
 
 bb0[firstDead=-1]():
-    <self>: Test = cast(<self>: NilClass, Test);
+    <self>: Test = cast(<self>, Test);
     a: Integer = load_arg(a)
     b: Integer = load_arg(b)
     <argPresent>$3: T::Boolean = arg_present(c)
@@ -220,7 +220,7 @@ bb2[firstDead=-1](a: Integer, b: Integer):
 # - bb0
 bb3[firstDead=-1](a: Integer, b: Integer):
     <statTemp>$4: Integer(10) = 10
-    <castTemp>$5: Integer = cast(<statTemp>$4: Integer(10), Integer);
+    <castTemp>$5: Integer = cast(<statTemp>$4, Integer);
     c: Integer(10) = <statTemp>$4
     <unconditional> -> bb5
 
@@ -236,7 +236,7 @@ bb4[firstDead=-1](a: Integer, b: Integer, c: Integer):
 bb5[firstDead=-1](a: Integer, b: Integer, c: Integer):
     x: Integer(20) = 20
     <statTemp>$7: Integer(20) = x
-    <castTemp>$8: Integer = cast(<statTemp>$7: Integer(20), Integer);
+    <castTemp>$8: Integer = cast(<statTemp>$7, Integer);
     d: Integer(20) = x
     <unconditional> -> bb6
 
@@ -258,7 +258,7 @@ bb7[firstDead=-1](a: Integer, b: Integer, c: Integer, d: Integer, x: T.nilable(I
 # - bb6
 bb8[firstDead=-1](a: Integer, b: Integer, c: Integer, d: Integer, x: T.nilable(Integer), e: Integer):
     <statTemp>$10: String("foo") = "foo"
-    <castTemp>$11: String = cast(<statTemp>$10: String("foo"), String);
+    <castTemp>$11: String = cast(<statTemp>$10, String);
     f: String("foo") = <statTemp>$10
     <unconditional> -> bb9
 
@@ -292,7 +292,7 @@ bb9[firstDead=19](a: Integer, b: Integer, c: Integer, d: Integer, x: T.nilable(I
 method ::Test#test2 {
 
 bb0[firstDead=-1]():
-    <self>: Test = cast(<self>: NilClass, Test);
+    <self>: Test = cast(<self>, Test);
     <argPresent>$3: T::Boolean = arg_present(x)
     <argPresent>$3 -> (T::Boolean ? bb2 : bb3)
 
@@ -311,7 +311,7 @@ bb2[firstDead=-1]():
 # - bb0
 bb3[firstDead=-1]():
     <statTemp>$4: Integer(10) = 10
-    <castTemp>$5: Integer = cast(<statTemp>$4: Integer(10), Integer);
+    <castTemp>$5: Integer = cast(<statTemp>$4, Integer);
     x: Integer(10) = <statTemp>$4
     <unconditional> -> bb4
 
@@ -335,7 +335,7 @@ bb4[firstDead=9](x: Integer):
 method ::Test#test3 {
 
 bb0[firstDead=-1]():
-    <self>: Test = cast(<self>: NilClass, Test);
+    <self>: Test = cast(<self>, Test);
     <argPresent>$3: T::Boolean = arg_present(x)
     <argPresent>$3 -> (T::Boolean ? bb2 : bb3)
 
@@ -354,7 +354,7 @@ bb2[firstDead=-1]():
 # - bb0
 bb3[firstDead=-1]():
     <statTemp>$4: Integer(10) = 10
-    <castTemp>$5: Integer = cast(<statTemp>$4: Integer(10), Integer);
+    <castTemp>$5: Integer = cast(<statTemp>$4, Integer);
     x: Integer(10) = <statTemp>$4
     <unconditional> -> bb4
 
@@ -378,7 +378,7 @@ bb4[firstDead=9](x: Integer):
 method ::Test#returns_nilable_integer {
 
 bb0[firstDead=3]():
-    <self>: Test = cast(<self>: NilClass, Test);
+    <self>: Test = cast(<self>, Test);
     <returnMethodTemp>$2: Integer(5) = 5
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: Integer(5)
     <unconditional> -> bb1
@@ -393,7 +393,7 @@ bb1[firstDead=-1]():
 method ::Test#takes_optional_integer {
 
 bb0[firstDead=-1]():
-    <self>: Test = cast(<self>: NilClass, Test);
+    <self>: Test = cast(<self>, Test);
     <argPresent>$3: T::Boolean = arg_present(x)
     <argPresent>$3 -> (T::Boolean ? bb4 : bb3)
 
@@ -406,7 +406,7 @@ bb1[firstDead=-1]():
 # - bb0
 bb3[firstDead=-1](<self>: Test):
     <statTemp>$4: T.nilable(Integer) = <self>: Test.returns_nilable_integer()
-    <castTemp>$6: Integer = cast(<statTemp>$4: T.nilable(Integer), Integer);
+    <castTemp>$6: Integer = cast(<statTemp>$4, Integer);
     <unconditional> -> bb4
 
 # backedges

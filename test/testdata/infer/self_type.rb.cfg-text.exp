@@ -1,14 +1,14 @@
 method ::<Class:<root>>#<static-init> {
 
 bb0[firstDead=-1]():
-    <self>: T.class_of(<root>) = cast(<self>: NilClass, T.class_of(<root>));
+    <self>: T.class_of(<root>) = cast(<self>, T.class_of(<root>));
     <cfgAlias>$5: T.class_of(Normal) = alias <C Normal>
     keep_for_ide$4: T.class_of(Normal) = <cfgAlias>$5
     keep_for_ide$4: T.untyped = <keep-alive> keep_for_ide$4
     <cfgAlias>$9: T.class_of(Normal) = alias <C Normal>
     <statTemp>$7: Normal = <cfgAlias>$9: T.class_of(Normal).new()
     <castTemp>$6: Normal = <statTemp>$7: Normal.returns_self()
-    <statTemp>$3: Normal = cast(<castTemp>$6: Normal, Normal);
+    <statTemp>$3: Normal = cast(<castTemp>$6, Normal);
     <cfgAlias>$13: T.class_of(Generic) = alias <C Generic>
     <cfgAlias>$15: T.class_of(String) = alias <C String>
     keep_for_ide$11: Runtime object representing type: Generic[String] = <cfgAlias>$13: T.class_of(Generic).[](<cfgAlias>$15: T.class_of(String))
@@ -18,7 +18,7 @@ bb0[firstDead=-1]():
     <statTemp>$18: Runtime object representing type: Generic[String] = <cfgAlias>$20: T.class_of(Generic).[](<cfgAlias>$22: T.class_of(String))
     <statTemp>$17: Generic[String] = <statTemp>$18: Runtime object representing type: Generic[String].new()
     <castTemp>$16: Generic[String] = <statTemp>$17: Generic[String].returns_self()
-    <statTemp>$10: Generic[String] = cast(<castTemp>$16: Generic[String], Generic[String]);
+    <statTemp>$10: Generic[String] = cast(<castTemp>$16, Generic[String]);
     <cfgAlias>$26: T.class_of(Generic) = alias <C Generic>
     <cfgAlias>$28: T.class_of(String) = alias <C String>
     <statTemp>$24: Runtime object representing type: Generic[String] = <cfgAlias>$26: T.class_of(Generic).[](<cfgAlias>$28: T.class_of(String))
@@ -43,7 +43,7 @@ bb2[firstDead=-1](<self>: T.class_of(<root>), a: T.all(Generic[String], B)):
     keep_for_ide$34: Runtime object representing type: T.all(Generic[String], B) = <cfgAlias>$36: T.class_of(T).all(<statTemp>$37: Runtime object representing type: Generic[String], <cfgAlias>$43: T.class_of(B))
     keep_for_ide$34: T.untyped = <keep-alive> keep_for_ide$34
     <castTemp>$44: T.all(Generic[String], B) = a: T.all(Generic[String], B).returns_self()
-    <statTemp>$29: T.all(Generic[String], B) = cast(<castTemp>$44: T.all(Generic[String], B), T.all(Generic[String], B));
+    <statTemp>$29: T.all(Generic[String], B) = cast(<castTemp>$44, T.all(Generic[String], B));
     <unconditional> -> bb4
 
 # backedges
@@ -60,7 +60,7 @@ bb4[firstDead=-1](<self>: T.class_of(<root>)):
     <magic>$55: T.class_of(<Magic>) = alias <C <Magic>>
     <statTemp>$54: [Integer(1), Integer(2)] = <magic>$55: T.class_of(<Magic>).<build-array>(<arrayTemp>$56: Integer(1), <arrayTemp>$57: Integer(2))
     <castTemp>$53: [Integer(1), Integer(2)] = <statTemp>$54: [Integer(1), Integer(2)].returns_self()
-    <statTemp>$46: [Integer, Integer] = cast(<castTemp>$53: [Integer(1), Integer(2)], [Integer, Integer]);
+    <statTemp>$46: [Integer, Integer] = cast(<castTemp>$53, [Integer, Integer]);
     <cfgAlias>$60: T.class_of(A) = alias <C A>
     s: A = <cfgAlias>$60: T.class_of(A).new()
     <unconditional> -> bb5
@@ -102,7 +102,7 @@ bb9[firstDead=-1](<self>: T.class_of(<root>), s: T.all(A, B)):
 method ::Object#rnd {
 
 bb0[firstDead=2]():
-    <self>: Object = cast(<self>: NilClass, Object);
+    <self>: Object = cast(<self>, Object);
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: NilClass
     <unconditional> -> bb1
 
@@ -116,7 +116,7 @@ bb1[firstDead=-1]():
 method ::<Class:Parent>#<static-init> {
 
 bb0[firstDead=-1]():
-    <self>: T.class_of(Parent) = cast(<self>: NilClass, T.class_of(Parent));
+    <self>: T.class_of(Parent) = cast(<self>, T.class_of(Parent));
     <block-pre-call-temp>$5: Sorbet::Private::Static::Void = <self>: T.class_of(Parent).sig()
     <selfRestore>$6: T.class_of(Parent) = <self>
     <unconditional> -> bb2
@@ -160,7 +160,7 @@ bb5[firstDead=5](<self>: T.class_of(Parent), <block-pre-call-temp>$5: Sorbet::Pr
 method ::Parent#returns_self {
 
 bb0[firstDead=3]():
-    <self>: Parent = cast(<self>: NilClass, Parent);
+    <self>: Parent = cast(<self>, Parent);
     <returnMethodTemp>$2: Parent = <self>
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: Parent
     <unconditional> -> bb1
@@ -175,7 +175,7 @@ bb1[firstDead=-1]():
 method ::<Class:Normal>#<static-init> {
 
 bb0[firstDead=2]():
-    <self>: T.class_of(Normal) = cast(<self>: NilClass, T.class_of(Normal));
+    <self>: T.class_of(Normal) = cast(<self>, T.class_of(Normal));
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: NilClass
     <unconditional> -> bb1
 
@@ -190,7 +190,7 @@ method ::<Class:Generic>#<static-init> {
 
 bb0[firstDead=-1]():
     <C TM>$21: Runtime object representing type: Generic::TM = alias <C TM>
-    <self>: T.class_of(Generic) = cast(<self>: NilClass, T.class_of(Generic));
+    <self>: T.class_of(Generic) = cast(<self>, T.class_of(Generic));
     <block-pre-call-temp>$5: Sorbet::Private::Static::Void = <self>: T.class_of(Generic).sig()
     <selfRestore>$6: T.class_of(Generic) = <self>
     <unconditional> -> bb2
@@ -237,7 +237,7 @@ bb5[firstDead=7](<self>: T.class_of(Generic), <block-pre-call-temp>$5: Sorbet::P
 method ::Generic#bad {
 
 bb0[firstDead=7]():
-    <self>: Generic[Generic::TM] = cast(<self>: NilClass, Generic[Generic::TM]);
+    <self>: Generic[Generic::TM] = cast(<self>, Generic[Generic::TM]);
     <cfgAlias>$5: T.class_of(Generic) = alias <C Generic>
     <cfgAlias>$8: T.class_of(T) = alias <C T>
     <statTemp>$6: Runtime object representing type: T.untyped = <cfgAlias>$8: T.class_of(T).untyped()
@@ -256,7 +256,7 @@ bb1[firstDead=-1]():
 method ::<Class:B>#<static-init> {
 
 bb0[firstDead=2]():
-    <self>: T.class_of(B) = cast(<self>: NilClass, T.class_of(B));
+    <self>: T.class_of(B) = cast(<self>, T.class_of(B));
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: NilClass
     <unconditional> -> bb1
 
@@ -270,7 +270,7 @@ bb1[firstDead=-1]():
 method ::<Class:Array>#<static-init> {
 
 bb0[firstDead=-1]():
-    <self>: T.class_of(Array) = cast(<self>: NilClass, T.class_of(Array));
+    <self>: T.class_of(Array) = cast(<self>, T.class_of(Array));
     <block-pre-call-temp>$5: Sorbet::Private::Static::Void = <self>: T.class_of(Array).sig()
     <selfRestore>$6: T.class_of(Array) = <self>
     <unconditional> -> bb2
@@ -314,7 +314,7 @@ bb5[firstDead=5](<self>: T.class_of(Array), <block-pre-call-temp>$5: Sorbet::Pri
 method ::Array#returns_self {
 
 bb0[firstDead=3]():
-    <self>: T::Array[Array::Elem] = cast(<self>: NilClass, T::Array[Array::Elem]);
+    <self>: T::Array[Array::Elem] = cast(<self>, T::Array[Array::Elem]);
     <returnMethodTemp>$2: T::Array[Array::Elem] = <self>
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: T::Array[Array::Elem]
     <unconditional> -> bb1
@@ -329,7 +329,7 @@ bb1[firstDead=-1]():
 method ::<Class:A>#<static-init> {
 
 bb0[firstDead=2]():
-    <self>: T.class_of(A) = cast(<self>: NilClass, T.class_of(A));
+    <self>: T.class_of(A) = cast(<self>, T.class_of(A));
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: NilClass
     <unconditional> -> bb1
 
@@ -343,7 +343,7 @@ bb1[firstDead=-1]():
 method ::<Class:B>#<static-init> {
 
 bb0[firstDead=-1]():
-    <self>: T.class_of(B) = cast(<self>: NilClass, T.class_of(B));
+    <self>: T.class_of(B) = cast(<self>, T.class_of(B));
     <block-pre-call-temp>$5: Sorbet::Private::Static::Void = <self>: T.class_of(B).sig()
     <selfRestore>$6: T.class_of(B) = <self>
     <unconditional> -> bb2
@@ -544,7 +544,7 @@ bb25[firstDead=7](<self>: T.class_of(B), <block-pre-call-temp>$74: Sorbet::Priva
 method ::B#returns_self {
 
 bb0[firstDead=3]():
-    <self>: B = cast(<self>: NilClass, B);
+    <self>: B = cast(<self>, B);
     <returnMethodTemp>$2: B = <self>
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: B
     <unconditional> -> bb1
@@ -559,7 +559,7 @@ bb1[firstDead=-1]():
 method ::B#takes_self_public {
 
 bb0[firstDead=4]():
-    <self>: B = cast(<self>: NilClass, B);
+    <self>: B = cast(<self>, B);
     x: T.untyped = load_arg(x)
     <returnMethodTemp>$2: T.untyped = x
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: T.untyped
@@ -575,7 +575,7 @@ bb1[firstDead=-1]():
 method ::B#takes_self_private {
 
 bb0[firstDead=6]():
-    <self>: B = cast(<self>: NilClass, B);
+    <self>: B = cast(<self>, B);
     x: B = load_arg(x)
     <cfgAlias>$5: T.class_of(T) = alias <C T>
     <statTemp>$3: B = <cfgAlias>$5: T.class_of(T).reveal_type(x: B)
@@ -593,7 +593,7 @@ bb1[firstDead=-1]():
 method ::B#yield_self_void {
 
 bb0[firstDead=4]():
-    <self>: B = cast(<self>: NilClass, B);
+    <self>: B = cast(<self>, B);
     blk: T.proc.params(arg0: T.untyped).void = load_arg(blk)
     <returnMethodTemp>$2: Sorbet::Private::Static::Void = blk: T.proc.params(arg0: T.untyped).void.call(<self>: B)
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: Sorbet::Private::Static::Void
@@ -609,7 +609,7 @@ bb1[firstDead=-1]():
 method ::B#takes_self_or_integer {
 
 bb0[firstDead=6]():
-    <self>: B = cast(<self>: NilClass, B);
+    <self>: B = cast(<self>, B);
     x: T.any(Integer, B) = load_arg(x)
     <cfgAlias>$5: T.class_of(T) = alias <C T>
     <statTemp>$3: T.any(Integer, B) = <cfgAlias>$5: T.class_of(T).reveal_type(x: T.any(Integer, B))
@@ -627,7 +627,7 @@ bb1[firstDead=-1]():
 method ::B#== {
 
 bb0[firstDead=6]():
-    <self>: B = cast(<self>: NilClass, B);
+    <self>: B = cast(<self>, B);
     other: T.untyped = load_arg(other)
     <statTemp>$4: T.untyped = <self>: B.class()
     <statTemp>$6: T.untyped = other: T.untyped.class()

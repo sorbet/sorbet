@@ -128,7 +128,7 @@ CFG::ReadsAndWrites CFG::findAllReadsAndWrites(core::Context ctx) {
             } else if (auto v = cast_instruction<BlockReturn>(bind.value)) {
                 blockReads.add(v->what.variable.id());
             } else if (auto v = cast_instruction<Cast>(bind.value)) {
-                blockReads.add(v->value.variable.id());
+                blockReads.add(v->value.id());
             } else if (auto v = cast_instruction<LoadSelf>(bind.value)) {
                 blockReads.add(v->fallback.id());
             } else if (auto v = cast_instruction<SolveConstraint>(bind.value)) {

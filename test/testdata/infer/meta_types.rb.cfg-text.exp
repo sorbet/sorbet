@@ -1,7 +1,7 @@
 method ::<Class:<root>>#<static-init> {
 
 bb0[firstDead=2]():
-    <self>: T.class_of(<root>) = cast(<self>: NilClass, T.class_of(<root>));
+    <self>: T.class_of(<root>) = cast(<self>, T.class_of(<root>));
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: NilClass
     <unconditional> -> bb1
 
@@ -15,7 +15,7 @@ bb1[firstDead=-1]():
 method ::<Class:TestMetaType>#<static-init> {
 
 bb0[firstDead=3]():
-    <self>: T.class_of(TestMetaType) = cast(<self>: NilClass, T.class_of(TestMetaType));
+    <self>: T.class_of(TestMetaType) = cast(<self>, T.class_of(TestMetaType));
     <returnMethodTemp>$2: Symbol(:testit) = :testit
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: Symbol(:testit)
     <unconditional> -> bb1
@@ -30,7 +30,7 @@ bb1[firstDead=-1]():
 method ::TestMetaType#_ {
 
 bb0[firstDead=2]():
-    <self>: TestMetaType = cast(<self>: NilClass, TestMetaType);
+    <self>: TestMetaType = cast(<self>, TestMetaType);
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: NilClass
     <unconditional> -> bb1
 
@@ -44,7 +44,7 @@ bb1[firstDead=-1]():
 method ::TestMetaType#testit {
 
 bb0[firstDead=-1]():
-    <self>: TestMetaType = cast(<self>: NilClass, TestMetaType);
+    <self>: TestMetaType = cast(<self>, TestMetaType);
     <cfgAlias>$7: T.class_of(T::Array) = alias <C Array>
     <cfgAlias>$9: T.class_of(String) = alias <C String>
     <statTemp>$5: Runtime object representing type: T::Array[String] = <cfgAlias>$7: T.class_of(T::Array).[](<cfgAlias>$9: T.class_of(String))
