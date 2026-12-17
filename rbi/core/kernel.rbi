@@ -822,7 +822,7 @@ module Kernel
   # *   Other type:
   #
   #     *   Raises an exception if keyword argument `exception` is `true`.
-  #     *   Returns `nil` if keyword argument `exception` is `true`.
+  #     *   Returns `nil` if keyword argument `exception` is `false`.
   #
   #
   #
