@@ -244,6 +244,14 @@ const core::lsp::SendResponse *isMissingMethodResponse(const core::GlobalState &
     if (resp == nullptr) {
         return nullptr;
     }
+    // The stub would be named `<super>`, `<untypedSuper>` or after a `<Magic>` method, instead of the method being
+    // called.
+    if (resp->originalName == core::Names::callWithSplat() || resp->originalName == core::Names::callWithBlockPass() ||
+        resp->originalName == core::Names::callWithSplatAndBlockPass() ||
+        resp->originalName == core::Names::checkAndAnd() || resp->originalName == core::Names::toHashDup() ||
+        resp->originalName == core::Names::super() || resp->originalName == core::Names::untypedSuper()) {
+        return nullptr;
+    }
     auto method = resp->dispatchResult->main.method;
     if (method.exists()) {
         return nullptr;

@@ -203,7 +203,8 @@ void autocorrectReceiver(const core::GlobalState &gs, core::ErrorBuilder &e, con
                args.funLoc().source(gs) == absl::StrCat(args.name.shortName(gs), "=")) {
         e.replaceWith(fmt::format("Wrap in `{}`", wrapInFn), args.funLoc(), "= {}({}) {}", wrapInFn,
                       args.receiverLoc().source(gs).value(), args.name.shortName(gs));
-    } else {
+    } else if (!args.receiverLoc().empty()) {
+        // An implicit `self` and the receiver of `&.` have empty locs, which would get an empty wrapper.
         e.replaceWith(fmt::format("Wrap in `{}`", wrapInFn), args.receiverLoc(), "{}({})", wrapInFn,
                       args.receiverLoc().source(gs).value());
     }
@@ -325,7 +326,7 @@ unique_ptr<Error> matchArgType(const GlobalState &gs, TypeConstraint &constr, Lo
                                MethodRef method, const TypeAndOrigins &argTpe, const ParamInfo &argSym,
                                const TypePtr &selfType, const TypeAndOrigins &fullType, const TypePtr &thisType,
                                const vector<TypePtr> &targs, Loc argLoc, Loc originForUninitialized,
-                               bool mayBeSetter = false) {
+                               bool mayBeSetter = false, bool mayAutocorrect = true) {
     TypePtr expectedType = Types::resultTypeAsSeenFrom(gs, argSym.type, method.data(gs)->owner, inClass, targs);
     if (!expectedType) {
         expectedType = Types::untyped(method);
@@ -381,7 +382,9 @@ unique_ptr<Error> matchArgType(const GlobalState &gs, TypeConstraint &constr, Lo
         }
         e.addErrorSection(argTpe.explainGot(gs, originForUninitialized));
         e.addErrorSections(move(errorDetailsCollector));
-        TypeErrorDiagnostics::maybeAutocorrect(gs, e, argLoc, constr, expectedType, argTpe.type);
+        if (mayAutocorrect) {
+            TypeErrorDiagnostics::maybeAutocorrect(gs, e, argLoc, constr, expectedType, argTpe.type);
+        }
         return e.build();
     }
     return nullptr;
@@ -393,7 +396,8 @@ unique_ptr<Error> reportMissingKwargs(const GlobalState &gs, const DispatchArgs 
     if (missingKwargs.empty()) {
         return nullptr;
     }
-    auto errLoc = args.argsLoc(gs).copyEndWithZeroLength();
+    auto argsLoc = args.argsLoc(gs);
+    auto errLoc = argsLoc.copyEndWithZeroLength();
     if (auto e = gs.beginError(errLoc, errors::Infer::MethodArgumentCountMismatch)) {
         if (missingKwargs.size() == 1) {
             e.setHeader("Missing required keyword argument `{}` for method `{}`", missingKwargs[0]->name.show(gs),
@@ -413,7 +417,18 @@ unique_ptr<Error> reportMissingKwargs(const GlobalState &gs, const DispatchArgs 
             }
         }
 
-        if (errLoc.exists() && !isSymbolBlockPass(gs, args).exists()) {
+        // Inserting the labels needs real argument locs, which a call with a splat or a bare `super` does not have. A
+        // call with no arguments can still have an empty splat or a block pass where the labels would go, and the
+        // parens added for `m &blk` would end before the block pass.
+        bool canInsertLabels;
+        if (args.locs.args.empty()) {
+            auto isBlockPass =
+                args.block != nullptr && absl::StartsWith(args.blockLoc(gs).source(gs).value_or(""), "&");
+            canInsertLabels = absl::StripAsciiWhitespace(argsLoc.source(gs).value_or("")).empty() && !isBlockPass;
+        } else {
+            canInsertLabels = absl::c_none_of(args.locs.args, [](auto loc) { return !loc.exists() || loc.empty(); });
+        }
+        if (errLoc.exists() && canInsertLabels && !isSymbolBlockPass(gs, args).exists()) {
             string_view beforeKwargs;
             string_view afterKwargs;
             if (args.locs.args.empty()) {
@@ -1484,8 +1499,15 @@ DispatchResult dispatchCallSymbol(const GlobalState &gs, const DispatchArgs &arg
                     argLoc = originLoc;
                 }
                 TypeAndOrigins tpe{hash->values[offset], originLoc};
+                // A value with no loc of its own, as from a `**` splat or a positional hash, has its error on the whole
+                // call, where an autocorrect would wrap the call's result. The call that `(&:sym)` desugars to is just
+                // the symbol, which `T.unsafe` can wrap to make the block pass untyped. `T.must` there would not check
+                // the value.
+                auto mayAutocorrect = kwargLocsIt != kwargLocs.end() ||
+                                      (gs.suggestUnsafe.has_value() && isSymbolBlockPass(gs, args).exists());
                 if (auto e = matchArgType(gs, *constr, args.receiverLoc(), symbol, method, tpe, kwParam, args.selfType,
-                                          args.fullType, args.thisType, targs, argLoc, args.originForUninitialized)) {
+                                          args.fullType, args.thisType, targs, argLoc, args.originForUninitialized,
+                                          /* mayBeSetter */ false, mayAutocorrect)) {
                     result.main.errors.emplace_back(std::move(e));
                 }
 

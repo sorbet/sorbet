@@ -146,8 +146,20 @@ public:
             if (sendResp->dispatchResult->secondary != nullptr) {
                 return;
             }
+            // These sends have a `<Magic>` receiver, whose loc is not the real receiver's.
+            if (sendResp->originalName == core::Names::callWithSplat() ||
+                sendResp->originalName == core::Names::callWithBlockPass() ||
+                sendResp->originalName == core::Names::callWithSplatAndBlockPass()) {
+                return;
+            }
+            // An implicit `self`, the receiver of `&.` and the `<Magic>` receiver of `x && x.m` have empty locs, so
+            // replacing them would insert the module's name in front of the call or the `&&`.
+            auto receiverLoc = sendResp->receiverLoc();
+            if (!receiverLoc.exists() || receiverLoc.empty()) {
+                return;
+            }
 
-            edits[sendResp->receiverLoc()] = newName;
+            edits[receiverLoc] = newName;
         }
     }
 }; // MethodCallSiteRenamer
