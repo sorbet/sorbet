@@ -66,8 +66,8 @@ bb2[firstDead=-1](<self>: T.class_of(B), <block-pre-call-temp>$5: Sorbet::Privat
 bb3[firstDead=6](<block-pre-call-temp>$5: Sorbet::Private::Static::Void, <selfRestore>$6: T.class_of(B)):
     <statTemp>$3: Sorbet::Private::Static::Void = Solve<<block-pre-call-temp>$5, sig>
     <self>: T.class_of(B) = <selfRestore>$6
-    <cfgAlias>$22: T.class_of(T::Sig) = alias <C Sig>
-    <statTemp>$19: T.class_of(B) = <self>: T.class_of(B).extend(<cfgAlias>$22: T.class_of(T::Sig))
+    <statTemp>$19: T.class_of(T::Sig) = alias <C Sig>
+    <statTemp>$17: T.class_of(B) = <self>: T.class_of(B).extend(<statTemp>$19: T.class_of(T::Sig))
     <returnMethodTemp>$2: Symbol(:only_on_B) = :only_on_B
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: Symbol(:only_on_B)
     <unconditional> -> bb1
@@ -78,14 +78,14 @@ bb5[firstDead=10](<self>: T.class_of(B), <block-pre-call-temp>$5: Sorbet::Privat
     # outerLoops: 1
     <self>: T::Private::Methods::DeclBuilder = loadSelf(sig)
     <hashTemp>$10: Symbol(:blk) = :blk
-    <cfgAlias>$15: T.class_of(T) = alias <C T>
-    <statTemp>$13: T.class_of(T.proc) = <cfgAlias>$15: T.class_of(T).proc()
-    <cfgAlias>$17: T.class_of(C) = alias <C C>
-    <statTemp>$12: T.class_of(T.proc) = <statTemp>$13: T.class_of(T.proc).bind(<cfgAlias>$17: T.class_of(C))
+    <statTemp>$14: T.class_of(T) = alias <C T>
+    <statTemp>$13: T.class_of(T.proc) = <statTemp>$14: T.class_of(T).proc()
+    <statTemp>$15: T.class_of(C) = alias <C C>
+    <statTemp>$12: T.class_of(T.proc) = <statTemp>$13: T.class_of(T.proc).bind(<statTemp>$15: T.class_of(C))
     <hashTemp>$11: Runtime object representing type: T.proc.void = <statTemp>$12: T.class_of(T.proc).void()
     <statTemp>$8: T::Private::Methods::DeclBuilder = <self>: T::Private::Methods::DeclBuilder.params(<hashTemp>$10: Symbol(:blk), <hashTemp>$11: Runtime object representing type: T.proc.void)
     <blockReturnTemp>$7: T::Private::Methods::DeclBuilder = <statTemp>$8: T::Private::Methods::DeclBuilder.void()
-    <blockReturnTemp>$18: T.noreturn = blockreturn<sig> <blockReturnTemp>$7: T::Private::Methods::DeclBuilder
+    <blockReturnTemp>$16: T.noreturn = blockreturn<sig> <blockReturnTemp>$7: T::Private::Methods::DeclBuilder
     <unconditional> -> bb2
 
 }
@@ -129,8 +129,8 @@ bb2[firstDead=-1](<self>: T.class_of(A), <block-pre-call-temp>$5: Sorbet::Privat
 bb3[firstDead=6](<block-pre-call-temp>$5: Sorbet::Private::Static::Void, <selfRestore>$6: T.class_of(A)):
     <statTemp>$3: Sorbet::Private::Static::Void = Solve<<block-pre-call-temp>$5, sig>
     <self>: T.class_of(A) = <selfRestore>$6
-    <cfgAlias>$22: T.class_of(T::Sig) = alias <C Sig>
-    <statTemp>$19: T.class_of(A) = <self>: T.class_of(A).extend(<cfgAlias>$22: T.class_of(T::Sig))
+    <statTemp>$19: T.class_of(T::Sig) = alias <C Sig>
+    <statTemp>$17: T.class_of(A) = <self>: T.class_of(A).extend(<statTemp>$19: T.class_of(T::Sig))
     <returnMethodTemp>$2: Symbol(:mySig) = :mySig
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: Symbol(:mySig)
     <unconditional> -> bb1
@@ -141,14 +141,14 @@ bb5[firstDead=10](<self>: T.class_of(A), <block-pre-call-temp>$5: Sorbet::Privat
     # outerLoops: 1
     <self>: T::Private::Methods::DeclBuilder = loadSelf(sig)
     <hashTemp>$10: Symbol(:blk) = :blk
-    <cfgAlias>$15: T.class_of(T) = alias <C T>
-    <statTemp>$13: T.class_of(T.proc) = <cfgAlias>$15: T.class_of(T).proc()
-    <cfgAlias>$17: T.class_of(B) = alias <C B>
-    <statTemp>$12: T.class_of(T.proc) = <statTemp>$13: T.class_of(T.proc).bind(<cfgAlias>$17: T.class_of(B))
+    <statTemp>$14: T.class_of(T) = alias <C T>
+    <statTemp>$13: T.class_of(T.proc) = <statTemp>$14: T.class_of(T).proc()
+    <statTemp>$15: T.class_of(B) = alias <C B>
+    <statTemp>$12: T.class_of(T.proc) = <statTemp>$13: T.class_of(T.proc).bind(<statTemp>$15: T.class_of(B))
     <hashTemp>$11: Runtime object representing type: T.proc.void = <statTemp>$12: T.class_of(T.proc).void()
     <statTemp>$8: T::Private::Methods::DeclBuilder = <self>: T::Private::Methods::DeclBuilder.params(<hashTemp>$10: Symbol(:blk), <hashTemp>$11: Runtime object representing type: T.proc.void)
     <blockReturnTemp>$7: T::Private::Methods::DeclBuilder = <statTemp>$8: T::Private::Methods::DeclBuilder.void()
-    <blockReturnTemp>$18: T.noreturn = blockreturn<sig> <blockReturnTemp>$7: T::Private::Methods::DeclBuilder
+    <blockReturnTemp>$16: T.noreturn = blockreturn<sig> <blockReturnTemp>$7: T::Private::Methods::DeclBuilder
     <unconditional> -> bb2
 
 }
@@ -171,8 +171,8 @@ method ::<Class:Use>#<static-init> {
 
 bb0[firstDead=5]():
     <self>: T.class_of(Use) = cast(<self>: NilClass, T.class_of(Use));
-    <cfgAlias>$6: T.class_of(T::Sig) = alias <C Sig>
-    <statTemp>$3: T.class_of(Use) = <self>: T.class_of(Use).extend(<cfgAlias>$6: T.class_of(T::Sig))
+    <statTemp>$5: T.class_of(T::Sig) = alias <C Sig>
+    <statTemp>$3: T.class_of(Use) = <self>: T.class_of(Use).extend(<statTemp>$5: T.class_of(T::Sig))
     <returnMethodTemp>$2: Symbol(:jumpBetweenClasses) = :jumpBetweenClasses
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: Symbol(:jumpBetweenClasses)
     <unconditional> -> bb1
@@ -240,9 +240,9 @@ method ::Use#jumpBetweenClasses {
 
 bb0[firstDead=-1]():
     <self>: Use = cast(<self>: NilClass, Use);
-    <cfgAlias>$4: T.class_of(A) = alias <C A>
-    <block-pre-call-temp>$5: Sorbet::Private::Static::Void = <cfgAlias>$4: T.class_of(A).mySig()
-    <selfRestore>$6: Use = <self>
+    <statTemp>$3: T.class_of(A) = alias <C A>
+    <block-pre-call-temp>$4: Sorbet::Private::Static::Void = <statTemp>$3: T.class_of(A).mySig()
+    <selfRestore>$5: Use = <self>
     <unconditional> -> bb2
 
 # backedges
@@ -253,52 +253,52 @@ bb1[firstDead=-1]():
 # backedges
 # - bb0
 # - bb7
-bb2[firstDead=-1](<self>: Use, <block-pre-call-temp>$5: Sorbet::Private::Static::Void, <selfRestore>$6: Use):
+bb2[firstDead=-1](<self>: Use, <block-pre-call-temp>$4: Sorbet::Private::Static::Void, <selfRestore>$5: Use):
     # outerLoops: 1
     <block-call> -> (NilClass ? bb5 : bb3)
 
 # backedges
 # - bb2
-bb3[firstDead=2](<block-pre-call-temp>$5: Sorbet::Private::Static::Void, <selfRestore>$6: Use):
-    <returnMethodTemp>$2: Sorbet::Private::Static::Void = Solve<<block-pre-call-temp>$5, mySig>
+bb3[firstDead=2](<block-pre-call-temp>$4: Sorbet::Private::Static::Void, <selfRestore>$5: Use):
+    <returnMethodTemp>$2: Sorbet::Private::Static::Void = Solve<<block-pre-call-temp>$4, mySig>
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: Sorbet::Private::Static::Void
     <unconditional> -> bb1
 
 # backedges
 # - bb2
-bb5[firstDead=-1](<self>: Use, <block-pre-call-temp>$5: Sorbet::Private::Static::Void, <selfRestore>$6: Use):
+bb5[firstDead=-1](<self>: Use, <block-pre-call-temp>$4: Sorbet::Private::Static::Void, <selfRestore>$5: Use):
     # outerLoops: 1
     <self>: B = loadSelf(mySig)
-    <statTemp>$8: T.untyped = <self>: B.only_on_Use()
-    <statTemp>$10: T.untyped = <self>: B.mySig()
-    <block-pre-call-temp>$13: Sorbet::Private::Static::Void = <self>: B.only_on_B()
-    <selfRestore>$14: B = <self>
+    <statTemp>$7: T.untyped = <self>: B.only_on_Use()
+    <statTemp>$9: T.untyped = <self>: B.mySig()
+    <block-pre-call-temp>$12: Sorbet::Private::Static::Void = <self>: B.only_on_B()
+    <selfRestore>$13: B = <self>
     <unconditional> -> bb6
 
 # backedges
 # - bb5
 # - bb9
-bb6[firstDead=-1](<self>: B, <block-pre-call-temp>$5: Sorbet::Private::Static::Void, <selfRestore>$6: Use, <block-pre-call-temp>$13: Sorbet::Private::Static::Void, <selfRestore>$14: B):
+bb6[firstDead=-1](<self>: B, <block-pre-call-temp>$4: Sorbet::Private::Static::Void, <selfRestore>$5: Use, <block-pre-call-temp>$12: Sorbet::Private::Static::Void, <selfRestore>$13: B):
     # outerLoops: 2
     <block-call> -> (NilClass ? bb9 : bb7)
 
 # backedges
 # - bb6
-bb7[firstDead=3](<self>: B, <block-pre-call-temp>$5: Sorbet::Private::Static::Void, <selfRestore>$6: Use, <block-pre-call-temp>$13: Sorbet::Private::Static::Void, <selfRestore>$14: B):
+bb7[firstDead=3](<self>: B, <block-pre-call-temp>$4: Sorbet::Private::Static::Void, <selfRestore>$5: Use, <block-pre-call-temp>$12: Sorbet::Private::Static::Void, <selfRestore>$13: B):
     # outerLoops: 1
-    <blockReturnTemp>$7: Sorbet::Private::Static::Void = Solve<<block-pre-call-temp>$13, only_on_B>
-    <self>: B = <selfRestore>$14
-    <blockReturnTemp>$20: T.noreturn = blockreturn<mySig> <blockReturnTemp>$7: Sorbet::Private::Static::Void
+    <blockReturnTemp>$6: Sorbet::Private::Static::Void = Solve<<block-pre-call-temp>$12, only_on_B>
+    <self>: B = <selfRestore>$13
+    <blockReturnTemp>$19: T.noreturn = blockreturn<mySig> <blockReturnTemp>$6: Sorbet::Private::Static::Void
     <unconditional> -> bb2
 
 # backedges
 # - bb6
-bb9[firstDead=4](<self>: B, <block-pre-call-temp>$5: Sorbet::Private::Static::Void, <selfRestore>$6: Use, <block-pre-call-temp>$13: Sorbet::Private::Static::Void, <selfRestore>$14: B):
+bb9[firstDead=4](<self>: B, <block-pre-call-temp>$4: Sorbet::Private::Static::Void, <selfRestore>$5: Use, <block-pre-call-temp>$12: Sorbet::Private::Static::Void, <selfRestore>$13: B):
     # outerLoops: 2
     <self>: C = loadSelf(only_on_B)
-    <statTemp>$16: T.untyped = <self>: C.only_on_B()
-    <blockReturnTemp>$15: T.untyped = <self>: C.only_on_C()
-    <blockReturnTemp>$19: T.noreturn = blockreturn<only_on_B> <blockReturnTemp>$15: T.untyped
+    <statTemp>$15: T.untyped = <self>: C.only_on_B()
+    <blockReturnTemp>$14: T.untyped = <self>: C.only_on_C()
+    <blockReturnTemp>$18: T.noreturn = blockreturn<only_on_B> <blockReturnTemp>$14: T.untyped
     <unconditional> -> bb6
 
 }

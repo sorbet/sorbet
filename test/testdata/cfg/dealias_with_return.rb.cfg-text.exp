@@ -32,9 +32,9 @@ bb1[firstDead=-1]():
 # backedges
 # - bb0
 bb3[firstDead=-1](<exceptionValue>$4: Exception):
-    <cfgAlias>$8: T.class_of(StandardError) = alias <C StandardError>
-    <isaCheckTemp>$9: T::Boolean = <cfgAlias>$8: T.class_of(StandardError).===(<exceptionValue>$4: Exception)
-    <isaCheckTemp>$9 -> (T::Boolean ? bb7 : bb8)
+    <exceptionClassTemp>$7: T.class_of(StandardError) = alias <C StandardError>
+    <isaCheckTemp>$8: T::Boolean = <exceptionClassTemp>$7: T.class_of(StandardError).===(<exceptionValue>$4: Exception)
+    <isaCheckTemp>$8 -> (T::Boolean ? bb7 : bb8)
 
 # backedges
 # - bb0
@@ -49,20 +49,20 @@ bb7[firstDead=-1](<exceptionValue>$4: StandardError):
     <exceptionValue>$4: NilClass = nil
     <keepForCfgTemp>$6: T.untyped = <keep-alive> <exceptionValue>$4
     a: Integer(2) = 2
-    <gotoDeadTemp>$10 -> (NilClass ? bb1 : bb9)
+    <gotoDeadTemp>$9 -> (NilClass ? bb1 : bb9)
 
 # backedges
 # - bb3
 bb8[firstDead=-1]():
-    <gotoDeadTemp>$10: TrueClass = true
-    <gotoDeadTemp>$10 -> (TrueClass ? bb1 : bb9)
+    <gotoDeadTemp>$9: TrueClass = true
+    <gotoDeadTemp>$9 -> (TrueClass ? bb1 : bb9)
 
 # backedges
 # - bb7
 # - bb8
 bb9[firstDead=3](a: Integer(2)):
-    <statTemp>$13: Integer(3) = 3
-    <returnMethodTemp>$2: Integer = a: Integer(2).+(<statTemp>$13: Integer(3))
+    <statTemp>$12: Integer(3) = 3
+    <returnMethodTemp>$2: Integer = a: Integer(2).+(<statTemp>$12: Integer(3))
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: Integer
     <unconditional> -> bb1
 

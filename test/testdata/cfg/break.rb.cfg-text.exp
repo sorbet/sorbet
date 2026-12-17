@@ -23,12 +23,12 @@ bb2[firstDead=-1](<self>: T.class_of(<root>), <block-pre-call-temp>$5: Sorbet::P
 bb3[firstDead=-1](<block-pre-call-temp>$5: Sorbet::Private::Static::Void, <selfRestore>$6: T.class_of(<root>)):
     <statTemp>$3: Sorbet::Private::Static::Void = Solve<<block-pre-call-temp>$5, sig>
     <self>: T.class_of(<root>) = <selfRestore>$6
-    <cfgAlias>$27: T.class_of(T::Sig) = alias <C Sig>
-    <statTemp>$24: T.class_of(<root>) = <self>: T.class_of(<root>).extend(<cfgAlias>$27: T.class_of(T::Sig))
-    <statTemp>$31: T.untyped = <self>: T.class_of(<root>).foo()
-    <statTemp>$29: NilClass = <self>: T.class_of(<root>).puts(<statTemp>$31: T.untyped)
-    <block-pre-call-temp>$36: Sorbet::Private::Static::Void = <self>: T.class_of(<root>).bar()
-    <selfRestore>$37: T.class_of(<root>) = <self>
+    <statTemp>$22: T.class_of(T::Sig) = alias <C Sig>
+    <statTemp>$20: T.class_of(<root>) = <self>: T.class_of(<root>).extend(<statTemp>$22: T.class_of(T::Sig))
+    <statTemp>$26: T.untyped = <self>: T.class_of(<root>).foo()
+    <statTemp>$24: NilClass = <self>: T.class_of(<root>).puts(<statTemp>$26: T.untyped)
+    <block-pre-call-temp>$31: Sorbet::Private::Static::Void = <self>: T.class_of(<root>).bar()
+    <selfRestore>$32: T.class_of(<root>) = <self>
     <unconditional> -> bb6
 
 # backedges
@@ -37,121 +37,121 @@ bb5[firstDead=13](<self>: T.class_of(<root>), <block-pre-call-temp>$5: Sorbet::P
     # outerLoops: 1
     <self>: T::Private::Methods::DeclBuilder = loadSelf(sig)
     <hashTemp>$10: Symbol(:blk) = :blk
-    <cfgAlias>$15: T.class_of(T) = alias <C T>
-    <statTemp>$13: T.class_of(T.proc) = <cfgAlias>$15: T.class_of(T).proc()
-    <hashTemp>$16: Symbol(:x) = :x
-    <cfgAlias>$18: T.class_of(Integer) = alias <C Integer>
-    <statTemp>$12: Runtime object representing type: T.proc.params(arg0: Integer).returns(<todo sym>) = <statTemp>$13: T.class_of(T.proc).params(<hashTemp>$16: Symbol(:x), <cfgAlias>$18: T.class_of(Integer))
-    <cfgAlias>$20: T.class_of(String) = alias <C String>
-    <hashTemp>$11: Runtime object representing type: T.proc.params(arg0: Integer).returns(String) = <statTemp>$12: Runtime object representing type: T.proc.params(arg0: Integer).returns(<todo sym>).returns(<cfgAlias>$20: T.class_of(String))
+    <statTemp>$14: T.class_of(T) = alias <C T>
+    <statTemp>$13: T.class_of(T.proc) = <statTemp>$14: T.class_of(T).proc()
+    <hashTemp>$15: Symbol(:x) = :x
+    <hashTemp>$16: T.class_of(Integer) = alias <C Integer>
+    <statTemp>$12: Runtime object representing type: T.proc.params(arg0: Integer).returns(<todo sym>) = <statTemp>$13: T.class_of(T.proc).params(<hashTemp>$15: Symbol(:x), <hashTemp>$16: T.class_of(Integer))
+    <statTemp>$17: T.class_of(String) = alias <C String>
+    <hashTemp>$11: Runtime object representing type: T.proc.params(arg0: Integer).returns(String) = <statTemp>$12: Runtime object representing type: T.proc.params(arg0: Integer).returns(<todo sym>).returns(<statTemp>$17: T.class_of(String))
     <statTemp>$8: T::Private::Methods::DeclBuilder = <self>: T::Private::Methods::DeclBuilder.params(<hashTemp>$10: Symbol(:blk), <hashTemp>$11: Runtime object representing type: T.proc.params(arg0: Integer).returns(String))
-    <cfgAlias>$22: T.class_of(String) = alias <C String>
-    <blockReturnTemp>$7: T::Private::Methods::DeclBuilder = <statTemp>$8: T::Private::Methods::DeclBuilder.returns(<cfgAlias>$22: T.class_of(String))
-    <blockReturnTemp>$23: T.noreturn = blockreturn<sig> <blockReturnTemp>$7: T::Private::Methods::DeclBuilder
+    <statTemp>$18: T.class_of(String) = alias <C String>
+    <blockReturnTemp>$7: T::Private::Methods::DeclBuilder = <statTemp>$8: T::Private::Methods::DeclBuilder.returns(<statTemp>$18: T.class_of(String))
+    <blockReturnTemp>$19: T.noreturn = blockreturn<sig> <blockReturnTemp>$7: T::Private::Methods::DeclBuilder
     <unconditional> -> bb2
 
 # backedges
 # - bb3
 # - bb11
-bb6[firstDead=-1](<self>: T.class_of(<root>), <block-pre-call-temp>$36: Sorbet::Private::Static::Void, <selfRestore>$37: T.class_of(<root>)):
+bb6[firstDead=-1](<self>: T.class_of(<root>), <block-pre-call-temp>$31: Sorbet::Private::Static::Void, <selfRestore>$32: T.class_of(<root>)):
     # outerLoops: 1
     <block-call> -> (NilClass ? bb9 : bb7)
 
 # backedges
 # - bb6
-bb7[firstDead=-1](<block-pre-call-temp>$36: Sorbet::Private::Static::Void, <selfRestore>$37: T.class_of(<root>)):
-    a: String = Solve<<block-pre-call-temp>$36, bar>
+bb7[firstDead=-1](<block-pre-call-temp>$31: Sorbet::Private::Static::Void, <selfRestore>$32: T.class_of(<root>)):
+    a: String = Solve<<block-pre-call-temp>$31, bar>
     <unconditional> -> bb8
 
 # backedges
 # - bb7
 # - bb10
-bb8[firstDead=-1](a: T.any(String, Integer), <selfRestore>$37: T.class_of(<root>)):
-    <self>: T.class_of(<root>) = <selfRestore>$37
-    <cfgAlias>$51: T.class_of(T) = alias <C T>
-    <statTemp>$49: T.any(String, Integer) = <cfgAlias>$51: T.class_of(T).reveal_type(a: T.any(String, Integer))
-    <block-pre-call-temp>$55: Sorbet::Private::Static::Void = <self>: T.class_of(<root>).bar()
-    <selfRestore>$56: T.class_of(<root>) = <self>
+bb8[firstDead=-1](a: T.any(String, Integer), <selfRestore>$32: T.class_of(<root>)):
+    <self>: T.class_of(<root>) = <selfRestore>$32
+    <statTemp>$45: T.class_of(T) = alias <C T>
+    <statTemp>$44: T.any(String, Integer) = <statTemp>$45: T.class_of(T).reveal_type(a: T.any(String, Integer))
+    <block-pre-call-temp>$49: Sorbet::Private::Static::Void = <self>: T.class_of(<root>).bar()
+    <selfRestore>$50: T.class_of(<root>) = <self>
     <unconditional> -> bb12
 
 # backedges
 # - bb6
-bb9[firstDead=-1](<self>: T.class_of(<root>), <block-pre-call-temp>$36: Sorbet::Private::Static::Void, <selfRestore>$37: T.class_of(<root>)):
+bb9[firstDead=-1](<self>: T.class_of(<root>), <block-pre-call-temp>$31: Sorbet::Private::Static::Void, <selfRestore>$32: T.class_of(<root>)):
     # outerLoops: 1
     <self>: T.class_of(<root>) = loadSelf(bar)
-    <blk>$38: [Integer] = load_yield_params(bar)
-    x$2: Integer = yield_load_arg(0, <blk>$38: [Integer])
-    <statTemp>$43: Integer(5) = 5
-    <ifTemp>$41: T::Boolean = x$2: Integer.>(<statTemp>$43: Integer(5))
-    <ifTemp>$41 -> (T::Boolean ? bb10 : bb11)
+    <blk>$33: [Integer] = load_yield_params(bar)
+    x$2: Integer = yield_load_arg(0, <blk>$33: [Integer])
+    <statTemp>$38: Integer(5) = 5
+    <ifTemp>$36: T::Boolean = x$2: Integer.>(<statTemp>$38: Integer(5))
+    <ifTemp>$36 -> (T::Boolean ? bb10 : bb11)
 
 # backedges
 # - bb9
-bb10[firstDead=-1](<selfRestore>$37: T.class_of(<root>)):
+bb10[firstDead=-1](<selfRestore>$32: T.class_of(<root>)):
     # outerLoops: 1
-    <returnTemp>$44: Integer(10) = 10
-    <block-break-assign>$45: Integer(10) = <returnTemp>$44
-    <magic>$46: T.class_of(<Magic>) = alias <C <Magic>>
-    <block-break>$47: T.untyped = <magic>$46: T.class_of(<Magic>).<block-break>(<returnTemp>$44: Integer(10))
-    a: Integer(10) = <block-break-assign>$45
+    <returnTemp>$39: Integer(10) = 10
+    <block-break-assign>$40: Integer(10) = <returnTemp>$39
+    <magic>$41: T.class_of(<Magic>) = alias <C <Magic>>
+    <block-break>$42: T.untyped = <magic>$41: T.class_of(<Magic>).<block-break>(<returnTemp>$39: Integer(10))
+    a: Integer(10) = <block-break-assign>$40
     <unconditional> -> bb8
 
 # backedges
 # - bb9
-bb11[firstDead=2](<self>: T.class_of(<root>), <block-pre-call-temp>$36: Sorbet::Private::Static::Void, <selfRestore>$37: T.class_of(<root>)):
+bb11[firstDead=2](<self>: T.class_of(<root>), <block-pre-call-temp>$31: Sorbet::Private::Static::Void, <selfRestore>$32: T.class_of(<root>)):
     # outerLoops: 1
-    <blockReturnTemp>$39: String("test") = "test"
-    <blockReturnTemp>$48: T.noreturn = blockreturn<bar> <blockReturnTemp>$39: String("test")
+    <blockReturnTemp>$34: String("test") = "test"
+    <blockReturnTemp>$43: T.noreturn = blockreturn<bar> <blockReturnTemp>$34: String("test")
     <unconditional> -> bb6
 
 # backedges
 # - bb8
 # - bb17
-bb12[firstDead=-1](<self>: T.class_of(<root>), <block-pre-call-temp>$55: Sorbet::Private::Static::Void, <selfRestore>$56: T.class_of(<root>)):
+bb12[firstDead=-1](<self>: T.class_of(<root>), <block-pre-call-temp>$49: Sorbet::Private::Static::Void, <selfRestore>$50: T.class_of(<root>)):
     # outerLoops: 1
     <block-call> -> (NilClass ? bb15 : bb13)
 
 # backedges
 # - bb12
-bb13[firstDead=-1](<block-pre-call-temp>$55: Sorbet::Private::Static::Void, <selfRestore>$56: T.class_of(<root>)):
-    b: String = Solve<<block-pre-call-temp>$55, bar>
+bb13[firstDead=-1](<block-pre-call-temp>$49: Sorbet::Private::Static::Void, <selfRestore>$50: T.class_of(<root>)):
+    b: String = Solve<<block-pre-call-temp>$49, bar>
     <unconditional> -> bb14
 
 # backedges
 # - bb13
 # - bb16
-bb14[firstDead=-1](b: T.nilable(String), <selfRestore>$56: T.class_of(<root>)):
-    <cfgAlias>$70: T.class_of(T) = alias <C T>
-    <statTemp>$68: T.nilable(String) = <cfgAlias>$70: T.class_of(T).reveal_type(b: T.nilable(String))
+bb14[firstDead=-1](b: T.nilable(String), <selfRestore>$50: T.class_of(<root>)):
+    <statTemp>$63: T.class_of(T) = alias <C T>
+    <statTemp>$62: T.nilable(String) = <statTemp>$63: T.class_of(T).reveal_type(b: T.nilable(String))
     <unconditional> -> bb18
 
 # backedges
 # - bb12
-bb15[firstDead=-1](<self>: T.class_of(<root>), <block-pre-call-temp>$55: Sorbet::Private::Static::Void, <selfRestore>$56: T.class_of(<root>)):
+bb15[firstDead=-1](<self>: T.class_of(<root>), <block-pre-call-temp>$49: Sorbet::Private::Static::Void, <selfRestore>$50: T.class_of(<root>)):
     # outerLoops: 1
     <self>: T.class_of(<root>) = loadSelf(bar)
-    <blk>$57: [Integer] = load_yield_params(bar)
-    x$3: Integer = yield_load_arg(0, <blk>$57: [Integer])
-    <statTemp>$62: Integer(5) = 5
-    <ifTemp>$60: T::Boolean = x$3: Integer.>(<statTemp>$62: Integer(5))
-    <ifTemp>$60 -> (T::Boolean ? bb16 : bb17)
+    <blk>$51: [Integer] = load_yield_params(bar)
+    x$3: Integer = yield_load_arg(0, <blk>$51: [Integer])
+    <statTemp>$56: Integer(5) = 5
+    <ifTemp>$54: T::Boolean = x$3: Integer.>(<statTemp>$56: Integer(5))
+    <ifTemp>$54 -> (T::Boolean ? bb16 : bb17)
 
 # backedges
 # - bb15
-bb16[firstDead=-1](<selfRestore>$56: T.class_of(<root>)):
+bb16[firstDead=-1](<selfRestore>$50: T.class_of(<root>)):
     # outerLoops: 1
-    <block-break-assign>$64: NilClass = <returnTemp>$63
-    <magic>$65: T.class_of(<Magic>) = alias <C <Magic>>
-    <block-break>$66: T.untyped = <magic>$65: T.class_of(<Magic>).<block-break>(<returnTemp>$63: NilClass)
-    b: NilClass = <block-break-assign>$64
+    <block-break-assign>$58: NilClass = <returnTemp>$57
+    <magic>$59: T.class_of(<Magic>) = alias <C <Magic>>
+    <block-break>$60: T.untyped = <magic>$59: T.class_of(<Magic>).<block-break>(<returnTemp>$57: NilClass)
+    b: NilClass = <block-break-assign>$58
     <unconditional> -> bb14
 
 # backedges
 # - bb15
-bb17[firstDead=2](<self>: T.class_of(<root>), <block-pre-call-temp>$55: Sorbet::Private::Static::Void, <selfRestore>$56: T.class_of(<root>)):
+bb17[firstDead=2](<self>: T.class_of(<root>), <block-pre-call-temp>$49: Sorbet::Private::Static::Void, <selfRestore>$50: T.class_of(<root>)):
     # outerLoops: 1
-    <blockReturnTemp>$58: String("test") = "test"
-    <blockReturnTemp>$67: T.noreturn = blockreturn<bar> <blockReturnTemp>$58: String("test")
+    <blockReturnTemp>$52: String("test") = "test"
+    <blockReturnTemp>$61: T.noreturn = blockreturn<bar> <blockReturnTemp>$52: String("test")
     <unconditional> -> bb12
 
 # backedges
@@ -159,11 +159,11 @@ bb17[firstDead=2](<self>: T.class_of(<root>), <block-pre-call-temp>$55: Sorbet::
 # - bb21
 bb18[firstDead=-1]():
     # outerLoops: 1
-    <statTemp>$75: Integer(1) = 1
-    <statTemp>$74: String = <statTemp>$75: Integer(1).to_s()
-    <statTemp>$76: String("") = ""
-    <whileTemp>$73: T::Boolean = <statTemp>$74: String.==(<statTemp>$76: String(""))
-    <whileTemp>$73 -> (T::Boolean ? bb21 : bb19)
+    <statTemp>$68: Integer(1) = 1
+    <statTemp>$67: String = <statTemp>$68: Integer(1).to_s()
+    <statTemp>$69: String("") = ""
+    <whileTemp>$66: T::Boolean = <statTemp>$67: String.==(<statTemp>$69: String(""))
+    <whileTemp>$66 -> (T::Boolean ? bb21 : bb19)
 
 # backedges
 # - bb18
@@ -175,8 +175,8 @@ bb19[firstDead=-1]():
 # - bb19
 # - bb22
 bb20[firstDead=3](c: T.nilable(Symbol)):
-    <cfgAlias>$85: T.class_of(T) = alias <C T>
-    <returnMethodTemp>$2: T.nilable(Symbol) = <cfgAlias>$85: T.class_of(T).reveal_type(c: T.nilable(Symbol))
+    <statTemp>$77: T.class_of(T) = alias <C T>
+    <returnMethodTemp>$2: T.nilable(Symbol) = <statTemp>$77: T.class_of(T).reveal_type(c: T.nilable(Symbol))
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: T.nilable(Symbol)
     <unconditional> -> bb1
 
@@ -184,19 +184,19 @@ bb20[firstDead=3](c: T.nilable(Symbol)):
 # - bb18
 bb21[firstDead=-1]():
     # outerLoops: 1
-    <statTemp>$80: Integer(1) = 1
-    <statTemp>$79: String = <statTemp>$80: Integer(1).to_s()
-    <statTemp>$81: String("") = ""
-    <ifTemp>$78: T::Boolean = <statTemp>$79: String.==(<statTemp>$81: String(""))
-    <ifTemp>$78 -> (T::Boolean ? bb22 : bb18)
+    <statTemp>$73: Integer(1) = 1
+    <statTemp>$72: String = <statTemp>$73: Integer(1).to_s()
+    <statTemp>$74: String("") = ""
+    <ifTemp>$71: T::Boolean = <statTemp>$72: String.==(<statTemp>$74: String(""))
+    <ifTemp>$71 -> (T::Boolean ? bb22 : bb18)
 
 # backedges
 # - bb21
 bb22[firstDead=-1]():
     # outerLoops: 1
-    <returnTemp>$82: Symbol(:abc) = :abc
-    <block-break-assign>$83: Symbol(:abc) = <returnTemp>$82
-    c: Symbol(:abc) = <block-break-assign>$83
+    <returnTemp>$75: Symbol(:abc) = :abc
+    <block-break-assign>$76: Symbol(:abc) = <returnTemp>$75
+    c: Symbol(:abc) = <block-break-assign>$76
     <unconditional> -> bb20
 
 }
@@ -234,8 +234,8 @@ bb3[firstDead=-1](<block-pre-call-temp>$8: Sorbet::Private::Static::Void, <selfR
 # - bb3
 # - bb5
 bb4[firstDead=3](target: T.any(T::Array[T.noreturn], Integer), <selfRestore>$9: Object):
-    <cfgAlias>$19: T.class_of(T) = alias <C T>
-    <returnMethodTemp>$2: T.any(T::Array[T.noreturn], Integer) = <cfgAlias>$19: T.class_of(T).reveal_type(target: T.any(T::Array[T.noreturn], Integer))
+    <statTemp>$18: T.class_of(T) = alias <C T>
+    <returnMethodTemp>$2: T.any(T::Array[T.noreturn], Integer) = <statTemp>$18: T.class_of(T).reveal_type(target: T.any(T::Array[T.noreturn], Integer))
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: T.any(T::Array[T.noreturn], Integer)
     <unconditional> -> bb1
 

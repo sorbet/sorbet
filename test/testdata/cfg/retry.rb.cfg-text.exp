@@ -38,9 +38,9 @@ bb2[firstDead=-1](<self>: Object, <returnMethodTemp>$2: NilClass, try: Integer(0
 # - bb2
 # - bb7
 bb3[firstDead=-1](<self>: Object, <returnMethodTemp>$2: NilClass, try: Integer(0), <exceptionValue>$4: Exception):
-    <cfgAlias>$15: T.class_of(StandardError) = alias <C StandardError>
-    <isaCheckTemp>$16: T::Boolean = <cfgAlias>$15: T.class_of(StandardError).===(<exceptionValue>$4: Exception)
-    <isaCheckTemp>$16 -> (T::Boolean ? bb10 : bb11)
+    <exceptionClassTemp>$14: T.class_of(StandardError) = alias <C StandardError>
+    <isaCheckTemp>$15: T::Boolean = <exceptionClassTemp>$14: T.class_of(StandardError).===(<exceptionValue>$4: Exception)
+    <isaCheckTemp>$15 -> (T::Boolean ? bb10 : bb11)
 
 # backedges
 # - bb2
@@ -74,25 +74,25 @@ bb7[firstDead=-1](<self>: Object, <returnMethodTemp>$2: NilClass, try: Integer(0
 
 # backedges
 # - bb7
-bb9[firstDead=-1](<returnMethodTemp>$2: NilClass, <gotoDeadTemp>$23: NilClass):
-    <gotoDeadTemp>$23 -> (NilClass ? bb1 : bb12)
+bb9[firstDead=-1](<returnMethodTemp>$2: NilClass, <gotoDeadTemp>$22: NilClass):
+    <gotoDeadTemp>$22 -> (NilClass ? bb1 : bb12)
 
 # backedges
 # - bb3
 bb10[firstDead=-1](<self>: Object, <returnMethodTemp>$2: NilClass, try: Integer(0), <exceptionValue>$4: StandardError):
     <exceptionValue>$4: NilClass = nil
     <keepForCfgTemp>$13: T.untyped = <keep-alive> <exceptionValue>$4
-    <statTemp>$19: String("rescue") = "rescue"
-    <statTemp>$17: NilClass = <self>: Object.puts(<statTemp>$19: String("rescue"))
-    <magic>$21: T.class_of(<Magic>) = alias <C <Magic>>
-    <retryTemp>$22: Sorbet::Private::Static::Void = <magic>$21: T.class_of(<Magic>).<retry>()
+    <statTemp>$18: String("rescue") = "rescue"
+    <statTemp>$16: NilClass = <self>: Object.puts(<statTemp>$18: String("rescue"))
+    <magic>$20: T.class_of(<Magic>) = alias <C <Magic>>
+    <retryTemp>$21: Sorbet::Private::Static::Void = <magic>$20: T.class_of(<Magic>).<retry>()
     <unconditional> -> bb2
 
 # backedges
 # - bb3
 bb11[firstDead=-1](<returnMethodTemp>$2: NilClass):
-    <gotoDeadTemp>$23: TrueClass = true
-    <gotoDeadTemp>$23 -> (TrueClass ? bb1 : bb12)
+    <gotoDeadTemp>$22: TrueClass = true
+    <gotoDeadTemp>$22 -> (TrueClass ? bb1 : bb12)
 
 # backedges
 # - bb9

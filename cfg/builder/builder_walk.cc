@@ -672,16 +672,13 @@ BasicBlock *CFGBuilder::walk(CFGContext cctx, const ast::ExpressionPtr &what, Ba
                     }
                 }
 
-                auto aliasName = cctx.newTemporary(core::Names::cfgAlias());
                 auto loc = a.loc();
 
                 if (auto sym = a.symbol(); sym == core::Symbols::StubModule()) {
-                    current->exprs.emplace_back(aliasName, loc, make_insn<Alias>(core::Symbols::untyped()));
+                    current->exprs.emplace_back(cctx.target, loc, make_insn<Alias>(core::Symbols::untyped()));
                 } else {
-                    current->exprs.emplace_back(aliasName, loc, make_insn<Alias>(sym));
+                    current->exprs.emplace_back(cctx.target, loc, make_insn<Alias>(sym));
                 }
-
-                synthesizeExpr(current, cctx.target, loc, make_insn<Ident>(aliasName));
 
                 ret = current;
             },

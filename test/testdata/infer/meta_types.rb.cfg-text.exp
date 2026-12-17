@@ -45,12 +45,12 @@ method ::TestMetaType#testit {
 
 bb0[firstDead=-1]():
     <self>: TestMetaType = cast(<self>: NilClass, TestMetaType);
-    <cfgAlias>$7: T.class_of(T::Array) = alias <C Array>
-    <cfgAlias>$9: T.class_of(String) = alias <C String>
-    <statTemp>$5: Runtime object representing type: T::Array[String] = <cfgAlias>$7: T.class_of(T::Array).[](<cfgAlias>$9: T.class_of(String))
+    <statTemp>$6: T.class_of(T::Array) = alias <C Array>
+    <statTemp>$7: T.class_of(String) = alias <C String>
+    <statTemp>$5: Runtime object representing type: T::Array[String] = <statTemp>$6: T.class_of(T::Array).[](<statTemp>$7: T.class_of(String))
     <statTemp>$3: NilClass = <self>: TestMetaType.puts(<statTemp>$5: Runtime object representing type: T::Array[String])
-    <ifTemp>$13: T.untyped = <self>: TestMetaType._()
-    <ifTemp>$13 -> (T.untyped ? bb2 : bb3)
+    <ifTemp>$11: T.untyped = <self>: TestMetaType._()
+    <ifTemp>$11 -> (T.untyped ? bb2 : bb3)
 
 # backedges
 # - bb7
@@ -60,46 +60,46 @@ bb1[firstDead=-1]():
 # backedges
 # - bb0
 bb2[firstDead=-1](<self>: TestMetaType):
-    <cfgAlias>$16: T.class_of(T::Array) = alias <C Array>
-    <cfgAlias>$18: T.class_of(String) = alias <C String>
-    <statTemp>$12: Runtime object representing type: T::Array[String] = <cfgAlias>$16: T.class_of(T::Array).[](<cfgAlias>$18: T.class_of(String))
+    <statTemp>$13: T.class_of(T::Array) = alias <C Array>
+    <statTemp>$14: T.class_of(String) = alias <C String>
+    <statTemp>$10: Runtime object representing type: T::Array[String] = <statTemp>$13: T.class_of(T::Array).[](<statTemp>$14: T.class_of(String))
     <unconditional> -> bb4
 
 # backedges
 # - bb0
 bb3[firstDead=-1](<self>: TestMetaType):
-    <statTemp>$12: FalseClass = false
+    <statTemp>$10: FalseClass = false
     <unconditional> -> bb4
 
 # backedges
 # - bb2
 # - bb3
-bb4[firstDead=-1](<self>: TestMetaType, <statTemp>$12: Object):
-    <statTemp>$10: NilClass = <self>: TestMetaType.puts(<statTemp>$12: Object)
-    <ifTemp>$21: T.untyped = <self>: TestMetaType._()
-    <ifTemp>$21 -> (T.untyped ? bb5 : bb6)
+bb4[firstDead=-1](<self>: TestMetaType, <statTemp>$10: Object):
+    <statTemp>$8: NilClass = <self>: TestMetaType.puts(<statTemp>$10: Object)
+    <ifTemp>$17: T.untyped = <self>: TestMetaType._()
+    <ifTemp>$17 -> (T.untyped ? bb5 : bb6)
 
 # backedges
 # - bb4
 bb5[firstDead=-1](<self>: TestMetaType):
-    <cfgAlias>$24: T.class_of(T::Array) = alias <C Array>
-    <cfgAlias>$26: T.class_of(String) = alias <C String>
-    <statTemp>$20: Runtime object representing type: T::Array[String] = <cfgAlias>$24: T.class_of(T::Array).[](<cfgAlias>$26: T.class_of(String))
+    <statTemp>$19: T.class_of(T::Array) = alias <C Array>
+    <statTemp>$20: T.class_of(String) = alias <C String>
+    <statTemp>$16: Runtime object representing type: T::Array[String] = <statTemp>$19: T.class_of(T::Array).[](<statTemp>$20: T.class_of(String))
     <unconditional> -> bb7
 
 # backedges
 # - bb4
 bb6[firstDead=-1](<self>: TestMetaType):
-    <cfgAlias>$28: T.class_of(T::Array) = alias <C Array>
-    <cfgAlias>$30: T.class_of(Float) = alias <C Float>
-    <statTemp>$20: Runtime object representing type: T::Array[Float] = <cfgAlias>$28: T.class_of(T::Array).[](<cfgAlias>$30: T.class_of(Float))
+    <statTemp>$21: T.class_of(T::Array) = alias <C Array>
+    <statTemp>$22: T.class_of(Float) = alias <C Float>
+    <statTemp>$16: Runtime object representing type: T::Array[Float] = <statTemp>$21: T.class_of(T::Array).[](<statTemp>$22: T.class_of(Float))
     <unconditional> -> bb7
 
 # backedges
 # - bb5
 # - bb6
-bb7[firstDead=2](<self>: TestMetaType, <statTemp>$20: Object):
-    <returnMethodTemp>$2: NilClass = <self>: TestMetaType.puts(<statTemp>$20: Object)
+bb7[firstDead=2](<self>: TestMetaType, <statTemp>$16: Object):
+    <returnMethodTemp>$2: NilClass = <self>: TestMetaType.puts(<statTemp>$16: Object)
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: NilClass
     <unconditional> -> bb1
 

@@ -37,8 +37,8 @@ bb2[firstDead=-1](<self>: T.class_of(A), <block-pre-call-temp>$5: Sorbet::Privat
 bb3[firstDead=6](<block-pre-call-temp>$5: Sorbet::Private::Static::Void, <selfRestore>$6: T.class_of(A)):
     <statTemp>$3: Sorbet::Private::Static::Void = Solve<<block-pre-call-temp>$5, sig>
     <self>: T.class_of(A) = <selfRestore>$6
-    <cfgAlias>$15: T.class_of(T::Sig) = alias <C Sig>
-    <statTemp>$12: T.class_of(A) = <self>: T.class_of(A).extend(<cfgAlias>$15: T.class_of(T::Sig))
+    <statTemp>$13: T.class_of(T::Sig) = alias <C Sig>
+    <statTemp>$11: T.class_of(A) = <self>: T.class_of(A).extend(<statTemp>$13: T.class_of(T::Sig))
     <returnMethodTemp>$2: Symbol(:foo) = :foo
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: Symbol(:foo)
     <unconditional> -> bb1
@@ -48,9 +48,9 @@ bb3[firstDead=6](<block-pre-call-temp>$5: Sorbet::Private::Static::Void, <selfRe
 bb5[firstDead=4](<self>: T.class_of(A), <block-pre-call-temp>$5: Sorbet::Private::Static::Void, <selfRestore>$6: T.class_of(A)):
     # outerLoops: 1
     <self>: T::Private::Methods::DeclBuilder = loadSelf(sig)
-    <cfgAlias>$10: T.class_of(Integer) = alias <C Integer>
-    <blockReturnTemp>$7: T::Private::Methods::DeclBuilder = <self>: T::Private::Methods::DeclBuilder.returns(<cfgAlias>$10: T.class_of(Integer))
-    <blockReturnTemp>$11: T.noreturn = blockreturn<sig> <blockReturnTemp>$7: T::Private::Methods::DeclBuilder
+    <statTemp>$9: T.class_of(Integer) = alias <C Integer>
+    <blockReturnTemp>$7: T::Private::Methods::DeclBuilder = <self>: T::Private::Methods::DeclBuilder.returns(<statTemp>$9: T.class_of(Integer))
+    <blockReturnTemp>$10: T.noreturn = blockreturn<sig> <blockReturnTemp>$7: T::Private::Methods::DeclBuilder
     <unconditional> -> bb2
 
 }
@@ -94,8 +94,8 @@ bb2[firstDead=-1](<self>: T.class_of(Bar), <block-pre-call-temp>$5: Sorbet::Priv
 bb3[firstDead=6](<block-pre-call-temp>$5: Sorbet::Private::Static::Void, <selfRestore>$6: T.class_of(Bar)):
     <statTemp>$3: Sorbet::Private::Static::Void = Solve<<block-pre-call-temp>$5, sig>
     <self>: T.class_of(Bar) = <selfRestore>$6
-    <cfgAlias>$19: T.class_of(T::Sig) = alias <C Sig>
-    <statTemp>$16: T.class_of(Bar) = <self>: T.class_of(Bar).extend(<cfgAlias>$19: T.class_of(T::Sig))
+    <statTemp>$16: T.class_of(T::Sig) = alias <C Sig>
+    <statTemp>$14: T.class_of(Bar) = <self>: T.class_of(Bar).extend(<statTemp>$16: T.class_of(T::Sig))
     <returnMethodTemp>$2: Symbol(:baz) = :baz
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: Symbol(:baz)
     <unconditional> -> bb1
@@ -106,11 +106,11 @@ bb5[firstDead=7](<self>: T.class_of(Bar), <block-pre-call-temp>$5: Sorbet::Priva
     # outerLoops: 1
     <self>: T::Private::Methods::DeclBuilder = loadSelf(sig)
     <hashTemp>$10: Symbol(:arg) = :arg
-    <cfgAlias>$12: T.class_of(Integer) = alias <C Integer>
-    <statTemp>$8: T::Private::Methods::DeclBuilder = <self>: T::Private::Methods::DeclBuilder.params(<hashTemp>$10: Symbol(:arg), <cfgAlias>$12: T.class_of(Integer))
-    <cfgAlias>$14: T.class_of(Integer) = alias <C Integer>
-    <blockReturnTemp>$7: T::Private::Methods::DeclBuilder = <statTemp>$8: T::Private::Methods::DeclBuilder.returns(<cfgAlias>$14: T.class_of(Integer))
-    <blockReturnTemp>$15: T.noreturn = blockreturn<sig> <blockReturnTemp>$7: T::Private::Methods::DeclBuilder
+    <hashTemp>$11: T.class_of(Integer) = alias <C Integer>
+    <statTemp>$8: T::Private::Methods::DeclBuilder = <self>: T::Private::Methods::DeclBuilder.params(<hashTemp>$10: Symbol(:arg), <hashTemp>$11: T.class_of(Integer))
+    <statTemp>$12: T.class_of(Integer) = alias <C Integer>
+    <blockReturnTemp>$7: T::Private::Methods::DeclBuilder = <statTemp>$8: T::Private::Methods::DeclBuilder.returns(<statTemp>$12: T.class_of(Integer))
+    <blockReturnTemp>$13: T.noreturn = blockreturn<sig> <blockReturnTemp>$7: T::Private::Methods::DeclBuilder
     <unconditional> -> bb2
 
 }
