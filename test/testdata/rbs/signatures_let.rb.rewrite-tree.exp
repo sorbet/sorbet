@@ -1,0 +1,278 @@
+class <emptyTree><<C <root>>> < (::<todo sym>)
+  module <emptyTree>::<C RSpec><<C <todo sym>>> < ()
+    module <emptyTree>::<C Core><<C <todo sym>>> < ()
+      class <emptyTree>::<C ExampleGroup><<C <todo sym>>> < (::<todo sym>)
+      end
+    end
+  end
+
+  class <emptyTree>::<C Widget><<C <todo sym>>> < (::<todo sym>)
+  end
+
+  begin
+    <emptyTree>::<C Widget>
+    class <emptyTree>::<C <describe 'Widget'>><<C <todo sym>>> < (<emptyTree>::<C RSpec>::<C Core>::<C ExampleGroup>)
+      ::T::Sig::WithoutRuntime.sig() do ||
+        <self>.returns(<emptyTree>::<C Integer>)
+      end
+
+      def answer<<todo method>>(&<blk>)
+        42
+      end
+
+      ::T::Sig::WithoutRuntime.sig() do ||
+        <self>.returns(<emptyTree>::<C String>)
+      end
+
+      def eager<<todo method>>(&<blk>)
+        "eager"
+      end
+
+      ::T::Sig::WithoutRuntime.sig() do ||
+        <self>.returns(<emptyTree>::<C Widget>)
+      end
+
+      def subject<<todo method>>(&<blk>)
+        <emptyTree>::<C Widget>.new()
+      end
+
+      ::T::Sig::WithoutRuntime.sig() do ||
+        <self>.returns(<emptyTree>::<C Widget>)
+      end
+
+      def named_subject<<todo method>>(&<blk>)
+        <emptyTree>::<C Widget>.new()
+      end
+
+      ::T::Sig::WithoutRuntime.sig() do ||
+        <self>.returns(<emptyTree>::<C Symbol>)
+      end
+
+      def string_name<<todo method>>(&<blk>)
+        :name
+      end
+
+      ::T::Sig::WithoutRuntime.sig() do ||
+        <self>.overridable().returns(<emptyTree>::<C Integer>)
+      end
+
+      def with_annotation<<todo method>>(&<blk>)
+        1
+      end
+
+      ::T::Sig::WithoutRuntime.sig() do ||
+        <self>.returns(<emptyTree>::<C Integer>)
+      end
+
+      def with_keyword_splat<<todo method>>(&<blk>)
+        1
+      end
+
+      ::T::Sig::WithoutRuntime.sig() do ||
+        <self>.returns(<emptyTree>::<C Integer>)
+      end
+
+      def with_assertion<<todo method>>(&<blk>)
+        begin
+          value = <cast:cast>(<emptyTree>::<C T>.unsafe(1), <todo sym>, <emptyTree>::<C Integer>)
+          <emptyTree>::<C T>.reveal_type(value)
+          value
+        end
+      end
+
+      ::T::Sig::WithoutRuntime.sig() do ||
+        <self>.returns(<emptyTree>::<C Integer>)
+      end
+
+      def mismatch<<todo method>>(&<blk>)
+        "not an integer"
+      end
+
+      def with_param<<todo method>>(&<blk>)
+        1
+      end
+
+      ::T::Sig::WithoutRuntime.sig() do ||
+        <self>.void()
+      end
+
+      def <it 'uses the signatures'><<todo method>>(&<blk>)
+        begin
+          <emptyTree>::<C T>.reveal_type(<self>.answer())
+          <emptyTree>::<C T>.reveal_type(<self>.eager())
+          <emptyTree>::<C T>.reveal_type(<self>.subject())
+          <emptyTree>::<C T>.reveal_type(<self>.named_subject())
+          <emptyTree>::<C T>.reveal_type(<self>.string_name())
+        end
+      end
+
+      ::T::Sig::WithoutRuntime.sig() do ||
+        <self>.returns(::T.class_of(<emptyTree>::<C Widget>))
+      end
+
+      def described_class<<todo method>>(&<blk>)
+        <emptyTree>::<C Widget>
+      end
+
+      <runtime method definition of answer>
+
+      <runtime method definition of eager>
+
+      <runtime method definition of subject>
+
+      <runtime method definition of named_subject>
+
+      <runtime method definition of string_name>
+
+      <runtime method definition of with_annotation>
+
+      <runtime method definition of with_keyword_splat>
+
+      <runtime method definition of with_assertion>
+
+      <runtime method definition of mismatch>
+
+      <runtime method definition of with_param>
+
+      begin
+        "nested"
+        class <emptyTree>::<C <context 'nested'>><<C <todo sym>>> < (<self>)
+          ::T::Sig::WithoutRuntime.sig() do ||
+            <self>.returns(<emptyTree>::<C Integer>)
+          end
+
+          def nested<<todo method>>(&<blk>)
+            <self>.answer().+(1)
+          end
+
+          ::T::Sig::WithoutRuntime.sig() do ||
+            <self>.void()
+          end
+
+          def <it 'sees both'><<todo method>>(&<blk>)
+            <emptyTree>::<C T>.reveal_type(<self>.nested())
+          end
+
+          <runtime method definition of nested>
+        end
+      end
+
+      begin
+        "with a positional hash"
+        class <emptyTree>::<C <context 'with a positional hash'>><<C <todo sym>>> < (<self>)
+          ::T::Sig::WithoutRuntime.sig() do ||
+            <self>.returns(<emptyTree>::<C Integer>)
+          end
+
+          def after_positional_hash<<todo method>>(&<blk>)
+            1
+          end
+
+          <runtime method definition of after_positional_hash>
+        end
+      end
+
+      begin
+        "with a keyword splat"
+        class <emptyTree>::<C <context 'with a keyword splat'>><<C <todo sym>>> < (<self>)
+          ::T::Sig::WithoutRuntime.sig() do ||
+            <self>.returns(<emptyTree>::<C Integer>)
+          end
+
+          def after_keyword_splat<<todo method>>(&<blk>)
+            1
+          end
+
+          <runtime method definition of after_keyword_splat>
+        end
+      end
+
+      module <emptyTree>::<C <shared_examples 'shared'>><<C <todo sym>>> < ()
+        ::T::Sig::WithoutRuntime.sig() do ||
+          <self>.returns(<emptyTree>::<C String>)
+        end
+
+        def from_shared_examples<<todo method>>(&<blk>)
+          "shared"
+        end
+
+        <runtime method definition of from_shared_examples>
+      end
+
+      module <emptyTree>::<C <shared_examples 'with empty block parameters'>><<C <todo sym>>> < ()
+        ::T::Sig::WithoutRuntime.sig() do ||
+          <self>.returns(<emptyTree>::<C String>)
+        end
+
+        def from_empty_block_parameters<<todo method>>(&<blk>)
+          "shared"
+        end
+
+        <runtime method definition of from_empty_block_parameters>
+      end
+    end
+  end
+
+  module ::<root>::<C <shared_examples 'top-level shared context'>><<C <todo sym>>> < ()
+    ::T::Sig::WithoutRuntime.sig() do ||
+      <self>.returns(<emptyTree>::<C Float>)
+    end
+
+    def from_shared_context<<todo method>>(&<blk>)
+      1.000000
+    end
+
+    ::T::Sig::WithoutRuntime.sig() do ||
+      <self>.void()
+    end
+
+    def <it 'works'><<todo method>>(&<blk>)
+      <emptyTree>::<C T>.reveal_type(<self>.from_shared_context())
+    end
+
+    <runtime method definition of from_shared_context>
+  end
+
+  begin
+    "with a root-scoped receiver"
+    class <emptyTree>::<C <describe 'with a root-scoped receiver'>><<C <todo sym>>> < (<emptyTree>::<C RSpec>::<C Core>::<C ExampleGroup>)
+      ::T::Sig::WithoutRuntime.sig() do ||
+        <self>.returns(<emptyTree>::<C Integer>)
+      end
+
+      def root_scoped<<todo method>>(&<blk>)
+        1
+      end
+
+      ::T::Sig::WithoutRuntime.sig() do ||
+        <self>.void()
+      end
+
+      def <it 'works'><<todo method>>(&<blk>)
+        <emptyTree>::<C T>.reveal_type(<self>.root_scoped())
+      end
+
+      <runtime method definition of root_scoped>
+    end
+  end
+
+  module ::<root>::<C <shared_examples 'inside local context'>><<C <todo sym>>> < ()
+    ::T::Sig::WithoutRuntime.sig() do ||
+      <self>.returns(<emptyTree>::<C Integer>)
+    end
+
+    def from_local_context<<todo method>>(&<blk>)
+      1
+    end
+
+    ::T::Sig::WithoutRuntime.sig() do ||
+      <self>.void()
+    end
+
+    def <it 'works'><<todo method>>(&<blk>)
+      <emptyTree>::<C T>.reveal_type(<self>.from_local_context())
+    end
+
+    <runtime method definition of from_local_context>
+  end
+end

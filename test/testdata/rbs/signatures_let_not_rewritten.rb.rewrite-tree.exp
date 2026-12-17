@@ -1,0 +1,161 @@
+class <emptyTree><<C <root>>> < (::<todo sym>)
+  module <emptyTree>::<C RSpec><<C <todo sym>>> < ()
+    def self.local_context<<todo method>>(&blk)
+      <emptyTree>
+    end
+
+    def self.shared_context<<todo method>>(name, &blk)
+      <emptyTree>
+    end
+
+    <runtime method definition of self.local_context>
+
+    <runtime method definition of self.shared_context>
+
+    module <emptyTree>::<C Core><<C <todo sym>>> < ()
+      class <emptyTree>::<C ExampleGroup><<C <todo sym>>> < (::<todo sym>)
+        def self.let<<todo method>>(name, &blk)
+          <emptyTree>
+        end
+
+        def self.subject!<<todo method>>(name = nil, &blk)
+          <emptyTree>
+        end
+
+        def self.context<<todo method>>(name, &blk)
+          <emptyTree>
+        end
+
+        def self.describe<<todo method>>(*args, &blk)
+          <emptyTree>
+        end
+
+        <runtime method definition of self.let>
+
+        <runtime method definition of self.subject!>
+
+        <runtime method definition of self.context>
+
+        <runtime method definition of self.describe>
+      end
+    end
+  end
+
+  class <emptyTree>::<C Base><<C <todo sym>>> < (::<todo sym>)
+    def self.let<<todo method>>(name, &blk)
+      <emptyTree>
+    end
+
+    def self.context<<todo method>>(name, &blk)
+      <emptyTree>
+    end
+
+    def self.helpers<<todo method>>(&blk)
+      <emptyTree>
+    end
+
+    <runtime method definition of self.let>
+
+    <runtime method definition of self.context>
+
+    <runtime method definition of self.helpers>
+  end
+
+  class <emptyTree>::<C OutsideDescribe><<C <todo sym>>> < (<emptyTree>::<C Base>)
+    def helper<<todo method>>(&<blk>)
+      "not an integer"
+    end
+
+    <self>.let(:at_class_level) do ||
+      1
+    end
+
+    <runtime method definition of helper>
+
+    <self>.helpers() do ||
+      <self>.let(:in_other_block) do ||
+        1
+      end
+    end
+
+    <self>.context("without an enclosing describe") do ||
+      <self>.let(:in_context) do ||
+        1
+      end
+    end
+
+    <emptyTree>::<C RSpec>.local_context() do ||
+      begin
+        <self>.let(:in_local_context) do ||
+          1
+        end
+        <emptyTree>::<C RSpec>.local_context() do ||
+          <emptyTree>::<C RSpec>.shared_context("inside a nested local context") do ||
+            <self>.let(:in_nested_local_context) do ||
+              1
+            end
+          end
+        end
+      end
+    end
+  end
+
+  begin
+    "statements that are not rewritten"
+    class <emptyTree>::<C <describe 'statements that are not rewritten'>><<C <todo sym>>> < (<emptyTree>::<C RSpec>::<C Core>::<C ExampleGroup>)
+      if <emptyTree>::<C T>.unsafe(true)
+        <self>.let(:in_if) do ||
+          1
+        end
+      else
+        <emptyTree>
+      end
+
+      [1, 2].each() do |n|
+        <self>.context(::<Magic>.<string-interpolate>("context ", n)) do ||
+          <self>.let(:in_loop) do ||
+            n
+          end
+        end
+      end
+
+      name = :dynamic
+
+      <self>.let(name) do ||
+        1
+      end
+
+      blk = <self>.proc() do ||
+        1
+      end
+
+      ::<Magic>.<call-with-block-pass>(<self>, :let, blk, :block_pass)
+
+      <self>.subject!() do ||
+        1
+      end
+
+      <self>.describe() do ||
+        <self>.let(:in_describe_without_description) do ||
+          1
+        end
+      end
+
+      descriptions = ["splat"]
+
+      ::<Magic>.<call-with-splat>(<self>, :describe, ::<Magic>.<splat>(descriptions), nil) do ||
+        <self>.let(:in_splatted_describe) do ||
+          1
+        end
+      end
+
+      module <emptyTree>::<C <shared_examples 'with block parameters'>><<C <todo sym>>> < ()
+        def from_param<<todo method>>(&<blk>)
+          arg
+        end
+
+        <runtime method definition of from_param>
+      end
+    end
+  end
+end

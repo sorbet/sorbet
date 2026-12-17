@@ -1,0 +1,50 @@
+class <emptyTree><<C <root>>> < (::<todo sym>)
+  module <emptyTree>::<C Minitest><<C <todo sym>>> < ()
+  end
+
+  class <emptyTree>::<C Minitest>::<C Test><<C <todo sym>>> < (::<todo sym>)
+  end
+
+  class <emptyTree>::<C Minitest>::<C Spec><<C <todo sym>>> < (<emptyTree>::<C Minitest>::<C Test>)
+    def self.let<<todo method>>(name, &blk)
+      <emptyTree>
+    end
+
+    <runtime method definition of self.let>
+  end
+
+  module <emptyTree>::<C RSpec><<C <todo sym>>> < ()
+    def self.describe<<todo method>>(*args, &blk)
+      <emptyTree>
+    end
+
+    <runtime method definition of self.describe>
+  end
+
+  class <emptyTree>::<C WidgetTest><<C <todo sym>>> < (<emptyTree>::<C Minitest>::<C Spec>)
+    begin
+      "widget"
+      class <emptyTree>::<C <describe 'widget'>><<C <todo sym>>> < (<self>)
+        ::T::Sig::WithoutRuntime.sig() do ||
+          <self>.returns(<emptyTree>::<C Integer>)
+        end
+
+        def answer<<todo method>>(&<blk>)
+          42
+        end
+
+        def <it 'uses the signature'><<todo method>>(&<blk>)
+          <emptyTree>::<C T>.reveal_type(<self>.answer())
+        end
+
+        <runtime method definition of answer>
+      end
+    end
+  end
+
+  <emptyTree>::<C RSpec>.describe("without the RSpec flag") do ||
+    <self>.let(:answer) do ||
+      42
+    end
+  end
+end
