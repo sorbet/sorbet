@@ -325,8 +325,7 @@ string Cast::toString(const core::GlobalState &gs, const CFG &cfg) const {
 
 string Cast::showRaw(const core::GlobalState &gs, const CFG &cfg, int tabs) const {
     return fmt::format("Cast {{\n{0}&nbsp;cast = T.{1},\n{0}&nbsp;value = {2},\n{0}&nbsp;type = {3},\n{0}}}",
-                       spacesForTabLevel(tabs), this->cast.show(gs), this->value.showRaw(gs, cfg),
-                       this->type.show(gs));
+                       spacesForTabLevel(tabs), this->cast.show(gs), this->value.showRaw(gs, cfg), this->type.show(gs));
 }
 
 string TAbsurd::toString(const core::GlobalState &gs, const CFG &cfg) const {
