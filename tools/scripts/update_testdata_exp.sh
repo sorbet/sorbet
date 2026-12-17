@@ -124,12 +124,11 @@ else
   done
 fi
 
+# Skip source paths named directly in test/BUILD; they are probably in an exclude list.
 rb_src=()
 while IFS='' read -r line; do
   rb_src+=("$line")
 done < <(find "${paths[@]}" \( -name '*.rb' -o -name '*.rbi' -o -name '*.rbupdate' -o -name '*.rbiupdate' \) |
-  # A path named directly in test/BUILD is probably in an exclude list, so
-  # let's skip updating it.
   LC_ALL=C awk 'FILENAME != "-" { build = build $0 "\n"; next }
                 { path = $0; sub(/^test\//, "", path); if (!index(build, path)) print }' test/BUILD - |
   LC_COLLATE=C sort)
