@@ -147,11 +147,6 @@ std::tuple<int, int, int> readCompressedHeader(const uint8_t *const compressed) 
 
 } // namespace
 
-UnPickler UnPickler::create(const uint8_t *const compressed, spdlog::logger &tracer) {
-    auto [headerSize, compressedSize, uncompressedSize] = readCompressedHeader(compressed);
-    return UnPickler(compressedSize, uncompressedSize, compressed + headerSize, tracer);
-}
-
 pair<UnPickler, absl::Span<const uint8_t>> UnPickler::createWithRemaining(absl::Span<const uint8_t> bytes,
                                                                           spdlog::logger &tracer) {
     ENFORCE(bytes.size() >= 2 * SIZE_BYTES);
@@ -1165,7 +1160,7 @@ vector<uint8_t> Serializer::storeNameTableDiff(const GlobalState &gs) {
     return p.result();
 }
 
-void Serializer::loadAndAppendNameTableDiff(GlobalState &gs, const uint8_t *const data) {
+void Serializer::loadAndAppendNameTableDiff(GlobalState &gs, absl::Span<const uint8_t> data) {
     auto p = UnPickler::create(data, gs.tracer());
     SerializerImpl::unpickleNameTableDiff(p, gs);
 }
@@ -1181,7 +1176,7 @@ vector<uint8_t> Serializer::storeNameTableDiffCountAndHashSize(uint32_t count, c
     return p.result();
 }
 
-uint32_t Serializer::loadNameTableDiffCountAndResizeNamesHash(GlobalState &gs, const uint8_t *const data) {
+uint32_t Serializer::loadNameTableDiffCountAndResizeNamesHash(GlobalState &gs, absl::Span<const uint8_t> data) {
     auto &names = *gs.nameTable;
     names.utf8Names.clear();
     names.constantNames.clear();
@@ -1213,8 +1208,8 @@ Serializer::SerializedGlobalState Serializer::store(const GlobalState &gs) {
     return result;
 }
 
-void Serializer::loadGlobalState(GlobalState &gs, const uint8_t *const symbolTableData,
-                                 const uint8_t *const nameTableData, const uint8_t *const fileTableData) {
+void Serializer::loadGlobalState(GlobalState &gs, absl::Span<const uint8_t> symbolTableData,
+                                 absl::Span<const uint8_t> nameTableData, absl::Span<const uint8_t> fileTableData) {
     ENFORCE_NO_TIMER(gs.files->empty() && gs.namesUsedTotal() == 0 && gs.symbolsUsedTotal() == 0,
                      "Can't load into a non-empty state");
     {
@@ -1231,13 +1226,13 @@ void Serializer::loadGlobalState(GlobalState &gs, const uint8_t *const symbolTab
     }
 }
 
-void Serializer::loadSymbolTable(GlobalState &gs, const uint8_t *const symbolTableData) {
+void Serializer::loadSymbolTable(GlobalState &gs, absl::Span<const uint8_t> symbolTableData) {
     ENFORCE_NO_TIMER(gs.symbolsUsedTotal() == 0, "Can't load into a non-empty symbol table");
     auto p = UnPickler::create(symbolTableData, gs.tracer());
     SerializerImpl::unpickleSymbolTable(p, gs);
 }
 
-uint32_t Serializer::loadGlobalStateUUID(const GlobalState &gs, const uint8_t *const data) {
+uint32_t Serializer::loadGlobalStateUUID(const GlobalState &gs, absl::Span<const uint8_t> data) {
     auto p = UnPickler::create(data, gs.tracer());
     return SerializerImpl::unpickleGSUUID(p);
 }

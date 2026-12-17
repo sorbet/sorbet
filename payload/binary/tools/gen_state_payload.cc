@@ -26,7 +26,8 @@ vector<uint8_t> readBinary(char *path) {
     return data;
 }
 
-void writeConstant(ofstream &out, string_view name, const vector<uint8_t> data) {
+void writeConstant(ofstream &out, string_view publicName, string_view name, const vector<uint8_t> data) {
+    out << "namespace {" << endl;
     out << "const uint8_t " << name << "[] = {";
     bool first = true;
     int i = -1;
@@ -44,6 +45,10 @@ void writeConstant(ofstream &out, string_view name, const vector<uint8_t> data) 
         out << (int)c;
     }
     out << endl << "};" << endl;
+    out << "}" << endl;
+
+    out << "extern const absl::Span<const uint8_t> " << publicName << " = absl::MakeSpan(" << name << ", "
+        << data.size() << ");" << endl;
 }
 
 int main(int argc, char **argv) {
@@ -53,19 +58,13 @@ int main(int argc, char **argv) {
 
     ofstream classfile(argv[4], ios::trunc);
 
+    classfile << "#include \"absl/types/span.h\"" << endl;
     classfile << "#include \"common/common.h\"" << endl;
-    classfile << "namespace {" << endl;
 
-    writeConstant(classfile, "symbolTablePayload", std::move(symtabData));
-    writeConstant(classfile, "nameTablePayload", std::move(nametabData));
-    writeConstant(classfile, "fileTablePayload", std::move(filetabData));
+    writeConstant(classfile, "PAYLOAD_SYMBOL_TABLE", "symbolTablePayload", std::move(symtabData));
+    writeConstant(classfile, "PAYLOAD_NAME_TABLE", "nameTablePayload", std::move(nametabData));
+    writeConstant(classfile, "PAYLOAD_FILE_TABLE", "fileTablePayload", std::move(filetabData));
 
-    classfile << "}" << endl;
-
-    classfile << "extern const uint8_t * const PAYLOAD_SYMBOL_TABLE = (const uint8_t * const)&symbolTablePayload;"
-              << endl;
-    classfile << "extern const uint8_t * const PAYLOAD_NAME_TABLE = (const uint8_t * const)&nameTablePayload;" << endl;
-    classfile << "extern const uint8_t * const PAYLOAD_FILE_TABLE = (const uint8_t * const)&fileTablePayload;" << endl;
     classfile << "extern const bool PAYLOAD_EMPTY = false;" << endl;
 
     classfile.close();
