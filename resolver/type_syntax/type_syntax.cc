@@ -367,10 +367,16 @@ optional<ParsedSig> parseSigWithSelfTypeParams(core::Context ctx, const ast::Sen
                     validBind = true;
                 } else if (auto appType = core::cast_type<core::AppliedType>(bind)) {
                     // When `T.proc.bind` is used with `T.class_of`, pass it
-                    // through as long as it only has the AttachedClass type
-                    // member.
-                    if (appType->klass.data(ctx)->isSingletonClass(ctx) &&
-                        appType->klass.data(ctx)->typeMembers().size() == 1) {
+                    // through as long as every type member other than
+                    // AttachedClass is fixed, as the block's `self` will be
+                    // the singleton class's external type.
+                    auto klassData = appType->klass.data(ctx);
+                    if (klassData->isSingletonClass(ctx) &&
+                        absl::c_all_of(klassData->typeMembers(), [&](auto typeMember) {
+                            auto typeMemberData = typeMember.data(ctx);
+                            return typeMemberData->flags.isFixed ||
+                                   typeMemberData->name == core::Names::Constants::AttachedClass();
+                        })) {
                         sig.bind = appType->klass;
                         validBind = true;
                     }

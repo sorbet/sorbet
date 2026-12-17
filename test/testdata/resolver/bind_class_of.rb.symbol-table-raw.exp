@@ -1,7 +1,16 @@
 class <C <U <root>>> < <C <U Object>> ()
   class <S <C <U <root>>> $1>[<C <U <AttachedClass>>>] < <S <C <U Object>> $1> ()
-    method <S <C <U <root>>> $1>#<N <U <static-init>> $CENSORED> (<blk>) @ Loc {file=test/testdata/resolver/bind_class_of.rb start=3:1 end=13:4}
+    method <S <C <U <root>>> $1>#<N <U <static-init>> $CENSORED> (<blk>) @ Loc {file=test/testdata/resolver/bind_class_of.rb start=3:1 end=39:4}
       argument <blk><block> @ Loc {file=test/testdata/resolver/bind_class_of.rb start=??? end=???}
+  class <C <U FixedTemplate>> < <C <U Object>> () @ Loc {file=test/testdata/resolver/bind_class_of.rb start=15:1 end=15:20}
+    static-field <C <U FixedTemplate>>::<C <U Elem>> -> AliasType { symbol = <S <C <U FixedTemplate>> $1>::<C <U Elem>> } @ Loc {file=test/testdata/resolver/bind_class_of.rb start=19:3 end=19:44}
+  class <S <C <U FixedTemplate>> $1>[<C <U <AttachedClass>>>] < <S <C <U Object>> $1> (<C <U Generic>>, <C <U Helpers>>, <C <U Sig>>) @ Loc {file=test/testdata/resolver/bind_class_of.rb start=15:1 end=15:20}
+    type-member(+) <S <C <U FixedTemplate>> $1>::<C <U <AttachedClass>>> -> LambdaParam(<S <C <U FixedTemplate>> $1>::<C <U <AttachedClass>>>, lower=T.noreturn, upper=FixedTemplate) @ Loc {file=test/testdata/resolver/bind_class_of.rb start=15:1 end=15:20}
+    method <S <C <U FixedTemplate>> $1>#<U <static-init>> (<blk>) @ Loc {file=test/testdata/resolver/bind_class_of.rb start=15:1 end=24:4}
+      argument <blk><block> @ Loc {file=test/testdata/resolver/bind_class_of.rb start=??? end=???}
+    type-member(=) <S <C <U FixedTemplate>> $1>::<C <U Elem>> -> LambdaParam(<S <C <U FixedTemplate>> $1>::<C <U Elem>>, fixed=Integer) @ Loc {file=test/testdata/resolver/bind_class_of.rb start=19:3 end=19:44}
+    method <S <C <U FixedTemplate>> $1>#<U test> (blk) -> Sorbet::Private::Static::Void @ Loc {file=test/testdata/resolver/bind_class_of.rb start=22:3 end=22:22}
+      argument blk<block> -> T.proc.void @ Loc {file=test/testdata/resolver/bind_class_of.rb start=21:15 end=21:18} rebindTo ::<Class:FixedTemplate>
   class <C <U Test>> < <C <U Object>> () @ Loc {file=test/testdata/resolver/bind_class_of.rb start=3:1 end=3:11}
   class <S <C <U Test>> $1>[<C <U <AttachedClass>>>] < <S <C <U Object>> $1> (<C <U Sig>>) @ Loc {file=test/testdata/resolver/bind_class_of.rb start=3:1 end=3:11}
     type-member(+) <S <C <U Test>> $1>::<C <U <AttachedClass>>> -> LambdaParam(<S <C <U Test>> $1>::<C <U <AttachedClass>>>, lower=T.noreturn, upper=Test) @ Loc {file=test/testdata/resolver/bind_class_of.rb start=3:1 end=3:11}
@@ -9,4 +18,13 @@ class <C <U <root>>> < <C <U Object>> ()
       argument <blk><block> @ Loc {file=test/testdata/resolver/bind_class_of.rb start=??? end=???}
     method <S <C <U Test>> $1>#<U test> (blk) -> Sorbet::Private::Static::Void @ Loc {file=test/testdata/resolver/bind_class_of.rb start=7:3 end=7:22}
       argument blk<block> -> T.proc.void @ Loc {file=test/testdata/resolver/bind_class_of.rb start=6:15 end=6:18} rebindTo ::<Class:Test>
+  class <C <U UnfixedTemplate>> < <C <U Object>> () @ Loc {file=test/testdata/resolver/bind_class_of.rb start=30:1 end=30:22}
+    static-field <C <U UnfixedTemplate>>::<C <U Elem>> -> AliasType { symbol = <S <C <U UnfixedTemplate>> $1>::<C <U Elem>> } @ Loc {file=test/testdata/resolver/bind_class_of.rb start=34:3 end=34:23}
+  class <S <C <U UnfixedTemplate>> $1>[<C <U <AttachedClass>>>, <C <U Elem>>] < <S <C <U Object>> $1> (<C <U Generic>>, <C <U Helpers>>, <C <U Sig>>) @ Loc {file=test/testdata/resolver/bind_class_of.rb start=30:1 end=30:22}
+    type-member(+) <S <C <U UnfixedTemplate>> $1>::<C <U <AttachedClass>>> -> LambdaParam(<S <C <U UnfixedTemplate>> $1>::<C <U <AttachedClass>>>, lower=T.noreturn, upper=UnfixedTemplate) @ Loc {file=test/testdata/resolver/bind_class_of.rb start=30:1 end=30:22}
+    method <S <C <U UnfixedTemplate>> $1>#<U <static-init>> (<blk>) @ Loc {file=test/testdata/resolver/bind_class_of.rb start=30:1 end=39:4}
+      argument <blk><block> @ Loc {file=test/testdata/resolver/bind_class_of.rb start=??? end=???}
+    type-member(=) <S <C <U UnfixedTemplate>> $1>::<C <U Elem>> -> LambdaParam(<S <C <U UnfixedTemplate>> $1>::<C <U Elem>>, lower=T.noreturn, upper=T.anything) @ Loc {file=test/testdata/resolver/bind_class_of.rb start=34:3 end=34:23}
+    method <S <C <U UnfixedTemplate>> $1>#<U test> (blk) -> Sorbet::Private::Static::Void @ Loc {file=test/testdata/resolver/bind_class_of.rb start=37:3 end=37:22}
+      argument blk<block> -> T.proc.void @ Loc {file=test/testdata/resolver/bind_class_of.rb start=36:15 end=36:18}
 
