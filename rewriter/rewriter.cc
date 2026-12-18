@@ -38,9 +38,47 @@ class Rewriterer {
     friend class Rewriter;
 
 public:
-    // Runs before the walk descends so that the synthesized `ClassMethods` module is itself visited.
+    // Rewriters that synthesize a class from a block run before the walk descends, so the new class is visited too.
     void preTransformClassDef(core::MutableContext ctx, ast::ExpressionPtr &tree) {
-        Concern::run(ctx, ast::cast_tree<ast::ClassDef>(tree));
+        auto classDef = ast::cast_tree<ast::ClassDef>(tree);
+
+        Concern::run(ctx, classDef);
+
+        UnorderedMap<void *, vector<ast::ExpressionPtr>> replaceNodes;
+        for (auto &stat : classDef->rhs) {
+            auto assign = ast::cast_tree<ast::Assign>(stat);
+            if (assign == nullptr) {
+                continue;
+            }
+
+            auto nodes = Struct::run(ctx, assign);
+            if (nodes.empty()) {
+                nodes = Data::run(ctx, assign);
+            }
+            if (nodes.empty()) {
+                nodes = ClassNew::run(ctx, assign);
+            }
+            if (!nodes.empty()) {
+                replaceNodes[stat.get()] = std::move(nodes);
+            }
+        }
+        if (replaceNodes.empty()) {
+            return;
+        }
+
+        auto oldRHS = std::move(classDef->rhs);
+        classDef->rhs.clear();
+        classDef->rhs.reserve(oldRHS.size());
+        for (auto &stat : oldRHS) {
+            auto replacement = replaceNodes.find(stat.get());
+            if (replacement == replaceNodes.end()) {
+                classDef->rhs.emplace_back(std::move(stat));
+            } else {
+                for (auto &newNode : replacement->second) {
+                    classDef->rhs.emplace_back(std::move(newNode));
+                }
+            }
+        }
     }
 
     void postTransformClassDef(core::MutableContext ctx, ast::ExpressionPtr &tree) {
@@ -69,27 +107,7 @@ public:
             typecase(
                 stat,
                 [&](ast::Assign &assign) {
-                    vector<ast::ExpressionPtr> nodes;
-
-                    nodes = Struct::run(ctx, &assign);
-                    if (!nodes.empty()) {
-                        replaceNodes[stat.get()] = std::move(nodes);
-                        return;
-                    }
-
-                    nodes = Data::run(ctx, &assign);
-                    if (!nodes.empty()) {
-                        replaceNodes[stat.get()] = std::move(nodes);
-                        return;
-                    }
-
-                    nodes = ClassNew::run(ctx, &assign);
-                    if (!nodes.empty()) {
-                        replaceNodes[stat.get()] = std::move(nodes);
-                        return;
-                    }
-
-                    // This has to come after the `Class.new` rewriter, because they would otherwise overlap.
+                    // `Class.new` assignments were already rewritten in `preTransformClassDef`, so they can't overlap.
                     ConstantAssumeType::run(ctx, &assign, classDef->symbol == core::Symbols::root());
                 },
 
