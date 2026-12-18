@@ -720,7 +720,7 @@ Method SerializerImpl::unpickleMethod(UnPickler &p, const GlobalState *gs) {
     result.intrinsicOffset = p.getU4();
     auto locCount = p.getU4();
     for (int i = 0; i < locCount; i++) {
-        result.locs_.emplace_back(unpickleLoc(p));
+        result.locs_.addLocDirectly(unpickleLoc(p));
     }
     return result;
 }
@@ -802,7 +802,7 @@ ClassOrModule SerializerImpl::unpickleClassOrModule(UnPickler &p, const GlobalSt
     result.resultType = unpickleType(p, gs);
     auto locCount = p.getU4();
     for (int i = 0; i < locCount; i++) {
-        result.locs_.emplace_back(unpickleLoc(p));
+        result.locs_.addLocDirectly(unpickleLoc(p));
     }
     return result;
 }
@@ -827,7 +827,7 @@ Field SerializerImpl::unpickleField(UnPickler &p, const GlobalState *gs) {
     result.resultType = unpickleType(p, gs);
     auto locCount = p.getU4();
     for (int i = 0; i < locCount; i++) {
-        result.locs_.emplace_back(unpickleLoc(p));
+        result.locs_.addLocDirectly(unpickleLoc(p));
     }
     return result;
 }
@@ -853,7 +853,7 @@ TypeParameter SerializerImpl::unpickleTypeParameter(UnPickler &p, const GlobalSt
     result.resultType = unpickleType(p, gs);
     auto locCount = p.getU4();
     for (int i = 0; i < locCount; i++) {
-        result.locs_.emplace_back(unpickleLoc(p));
+        result.locs_.addLocDirectly(unpickleLoc(p));
     }
     return result;
 }

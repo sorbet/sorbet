@@ -2235,14 +2235,13 @@ unique_ptr<GlobalState> GlobalState::copyForSlowPath(const vector<string> &extra
 namespace {
 // Reset the locs on a symbol's list of locs to what it would have looked like just before
 // restarting at this point in the package graph.
-void removeLocsFromRestartedFiles(const GlobalState &gs, SymbolRef::LOC_store &locs,
+void removeLocsFromRestartedFiles(const GlobalState &gs, SymbolLocs &locs,
                                   const UnorderedSet<packages::MangledName> &restartedPackages) {
-    auto it = remove_if(locs.begin(), locs.end(), [&](Loc loc) {
+    locs.removeLocsIf([&](Loc loc) {
         auto file = loc.file();
         // perf optimization: pre-filter by `restarted.contains`
         return restartedPackages.contains(gs.packageDB().getPackageNameForFile(file)) && !file.data(gs).isPackage(gs);
     });
-    locs.erase(it, locs.end());
 }
 } // namespace
 
