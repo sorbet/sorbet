@@ -209,7 +209,7 @@ private:
     SymbolLocs locs_;
     std::unique_ptr<InlinedVector<TypeParameterRef, 4>> typeParams;
 };
-CheckSize(Method, 136, 8);
+CheckSize(Method, 120, 8);
 
 // Contains a field or a static field
 class Field final {
@@ -284,7 +284,7 @@ private:
 public:
     Flags flags;
 };
-CheckSize(Field, 56, 8);
+CheckSize(Field, 40, 8);
 
 class TypeParameter final {
     friend class GlobalState;
@@ -379,7 +379,7 @@ public:
 private:
     SymbolLocs locs_;
 };
-CheckSize(TypeParameter, 56, 8);
+CheckSize(TypeParameter, 40, 8);
 
 class ClassOrModule final {
 public:
@@ -753,7 +753,7 @@ private:
 
     void addMixinAt(ClassOrModuleRef sym, std::optional<uint16_t> index);
 };
-CheckSize(ClassOrModule, 128, 8);
+CheckSize(ClassOrModule, 112, 8);
 
 } // namespace sorbet::core
 #endif // SORBET_SYMBOLS_H
