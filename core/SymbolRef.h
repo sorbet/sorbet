@@ -540,7 +540,6 @@ public:
     core::SymbolRef owner(const GlobalState &gs) const;
     core::Loc loc(const GlobalState &gs) const;
     bool isPrintable(const GlobalState &gs) const;
-    using LOC_store = InlinedVector<Loc, 2>;
     absl::Span<const Loc> locs(const GlobalState &gs) const;
     void removeLocsForFile(GlobalState &gs, core::FileRef file) const;
     const TypePtr &resultType(const GlobalState &gs) const;

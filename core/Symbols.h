@@ -6,6 +6,7 @@
 #include "core/Loc.h"
 #include "core/Names.h"
 #include "core/Polarity.h"
+#include "core/SymbolLocs.h"
 #include "core/SymbolRef.h"
 #include "core/Types.h"
 #include "core/packages/MangledName.h"
@@ -205,7 +206,7 @@ public:
     }
 
 private:
-    SymbolRef::LOC_store locs_;
+    SymbolLocs locs_;
     std::unique_ptr<InlinedVector<TypeParameterRef, 4>> typeParams;
 };
 CheckSize(Method, 136, 8);
@@ -278,7 +279,7 @@ public:
     TypePtr resultType;
 
 private:
-    SymbolRef::LOC_store locs_;
+    SymbolLocs locs_;
 
 public:
     Flags flags;
@@ -376,7 +377,7 @@ public:
     TypePtr resultType;
 
 private:
-    SymbolRef::LOC_store locs_;
+    SymbolLocs locs_;
 };
 CheckSize(TypeParameter, 56, 8);
 
@@ -736,7 +737,7 @@ private:
     /** For Class or module - ordered type members of the class,
      */
     std::unique_ptr<InlinedVector<TypeMemberRef, 4>> typeParams;
-    SymbolRef::LOC_store locs_;
+    SymbolLocs locs_;
 
     // Record a required ancestor for this class of module in a magic property
     void recordRequiredAncestorInternal(GlobalState &gs, RequiredAncestor &ancestor, NameRef prop);

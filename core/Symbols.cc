@@ -1953,7 +1953,7 @@ void ClassOrModule::recordRequiredAncestorInternal(GlobalState &gs, ClassOrModul
     (cast_type<TupleType>(ancestors.data(gs)->parameters[0].type))->elems.emplace_back(tOrigin);
 
     // Store the RequiredAncestor.loc
-    ancestors.data(gs)->locs_.emplace_back(ancestor.loc);
+    ancestors.data(gs)->locs_.addLocDirectly(ancestor.loc);
 }
 
 // Locally required ancestors by this class or module
@@ -2510,128 +2510,59 @@ bool Method::ignoreInHashing(const GlobalState &gs) const {
 }
 
 Loc Method::loc() const {
-    if (!locs_.empty()) {
-        return locs_.back();
-    }
-    return Loc::none();
+    return locs_.loc();
 }
 
 Loc ClassOrModule::loc() const {
-    if (!locs_.empty()) {
-        return locs_.back();
-    }
-    return Loc::none();
+    return locs_.loc();
 }
 
 Loc Field::loc() const {
-    if (!locs_.empty()) {
-        return locs_.back();
-    }
-    return Loc::none();
+    return locs_.loc();
 }
 
 Loc TypeParameter::loc() const {
-    if (!locs_.empty()) {
-        return locs_.back();
-    }
-    return Loc::none();
+    return locs_.loc();
 }
 
 absl::Span<const Loc> Method::locs() const {
-    return locs_;
+    return locs_.locs();
 }
 
 absl::Span<const Loc> ClassOrModule::locs() const {
-    return locs_;
+    return locs_.locs();
 }
 
 absl::Span<const Loc> Field::locs() const {
-    return locs_;
+    return locs_.locs();
 }
 
 absl::Span<const Loc> TypeParameter::locs() const {
-    return locs_;
+    return locs_.locs();
 }
-
-namespace {
-// `newLocDefinesBehavior` is whether `loc` defines behavior, and `canonicalLocDefinesBehavior` is whether the
-// symbol's existing canonical loc does.
-void addLocInternal(const core::GlobalState &gs, core::Loc loc, core::Loc mainLoc, InlinedVector<Loc, 2> &locs,
-                    bool newLocDefinesBehavior = false, bool canonicalLocDefinesBehavior = false) {
-    for (auto it = locs.begin(); it != locs.end(); ++it) {
-        if (it->file() == loc.file()) {
-            *it = loc;
-            if (newLocDefinesBehavior) {
-                // This loc must be canonical since it defines behavior, so move it to the end (keeping the order of
-                // the other locs).
-                std::rotate(it, it + 1, locs.end());
-            }
-            return;
-        }
-    }
-
-    if (locs.empty()) {
-        locs.emplace_back(loc);
-    } else if ((loc.file().data(gs).sourceType == core::File::Type::Normal && !loc.file().data(gs).isRBI()) ||
-               newLocDefinesBehavior) {
-        const auto newLocIsStricter =
-            mainLoc.exists() && loc.file().data(gs).strictLevel >= mainLoc.file().data(gs).strictLevel;
-        // A loc that defines behavior always becomes canonical. Otherwise, a stricter loc does, unless the canonical
-        // loc defines behavior.
-        const auto replaceCanonical = newLocDefinesBehavior || (!canonicalLocDefinesBehavior && newLocIsStricter);
-        if (replaceCanonical) {
-            locs.emplace_back(loc);
-        } else {
-            locs.insert(locs.begin(), loc);
-        }
-    } else {
-        // This is an RBI file; continue to use existing loc as the canonical loc.
-        // Insert just before end.
-        locs.insert(locs.end() - 1, loc);
-    }
-}
-
-void removeLocsForFileImpl(SymbolRef::LOC_store &locs, core::FileRef file) {
-    auto it = remove_if(locs.begin(), locs.end(), [&](const auto loc) { return loc.file() == file; });
-    locs.erase(it, locs.end());
-}
-
-} // namespace
 
 void Method::addLoc(const core::GlobalState &gs, core::Loc loc) {
-    if (!loc.file().exists()) {
-        return;
-    }
-
-    addLocInternal(gs, loc, this->loc(), locs_);
+    locs_.addLoc(gs, loc);
 }
 
 void Method::removeLocsForFile(core::FileRef file) {
-    removeLocsForFileImpl(this->locs_, file);
+    locs_.removeLocsForFile(file);
 }
 
 void Field::addLoc(const core::GlobalState &gs, core::Loc loc) {
-    if (!loc.file().exists()) {
-        return;
-    }
-
-    addLocInternal(gs, loc, this->loc(), locs_);
+    locs_.addLoc(gs, loc);
 }
 
 void Field::removeLocsForFile(core::FileRef file) {
-    removeLocsForFileImpl(this->locs_, file);
+    locs_.removeLocsForFile(file);
 }
 
 void TypeParameter::addLoc(const core::GlobalState &gs, core::Loc loc) {
-    if (!loc.file().exists()) {
-        return;
-    }
-
-    addLocInternal(gs, loc, this->loc(), locs_);
+    locs_.addLoc(gs, loc);
 }
 
 void TypeParameter::removeLocsForFile(core::FileRef file) {
-    removeLocsForFileImpl(this->locs_, file);
+    locs_.removeLocsForFile(file);
 }
 
 void ClassOrModule::addLoc(const core::GlobalState &gs, core::Loc loc, bool locDefinesBehavior) {
@@ -2651,11 +2582,11 @@ void ClassOrModule::addLoc(const core::GlobalState &gs, core::Loc loc, bool locD
     const auto attachedClass = this->attachedClass(gs);
     const auto canonicalLocDefinesBehavior =
         this->flags.isBehaviorDefining || (attachedClass.exists() && attachedClass.data(gs)->flags.isBehaviorDefining);
-    addLocInternal(gs, loc, this->loc(), locs_, locDefinesBehavior, canonicalLocDefinesBehavior);
+    locs_.addLoc(gs, loc, locDefinesBehavior, canonicalLocDefinesBehavior);
 }
 
 void ClassOrModule::removeLocsForFile(core::FileRef file) {
-    removeLocsForFileImpl(this->locs_, file);
+    locs_.removeLocsForFile(file);
 }
 
 vector<pair<NameRef, SymbolRef>> ClassOrModule::membersStableOrderSlow(const GlobalState &gs) const {
