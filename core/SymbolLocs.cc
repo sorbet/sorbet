@@ -6,8 +6,7 @@ using namespace std;
 namespace sorbet::core {
 
 SymbolLocs::SymbolLocs(const SymbolLocs &other)
-    : storage(other.storage.kind() == Kind::Many ? Storage(new vector<Loc>(*other.storage.many.vec))
-                                                 : other.storage) {}
+    : storage(other.storage.kind() == Kind::Many ? Storage(new vector<Loc>(*other.storage.many.vec)) : other.storage) {}
 
 SymbolLocs &SymbolLocs::operator=(const SymbolLocs &other) {
     if (this == &other) {
