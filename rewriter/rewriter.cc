@@ -38,6 +38,11 @@ class Rewriterer {
     friend class Rewriter;
 
 public:
+    // Runs before the walk descends so that the synthesized `ClassMethods` module is itself visited.
+    void preTransformClassDef(core::MutableContext ctx, ast::ExpressionPtr &tree) {
+        Concern::run(ctx, ast::cast_tree<ast::ClassDef>(tree));
+    }
+
     void postTransformClassDef(core::MutableContext ctx, ast::ExpressionPtr &tree) {
         auto classDef = ast::cast_tree<ast::ClassDef>(tree);
 
@@ -49,7 +54,6 @@ public:
         Flatfiles::run(ctx, classDef);
         Prop::run(ctx, classDef);
         TypeMembers::run(ctx, classDef);
-        Concern::run(ctx, classDef);
         TestCase::run(ctx, classDef);
 
         PackageSpec::run(ctx, classDef);

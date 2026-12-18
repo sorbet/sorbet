@@ -157,3 +157,28 @@ end
 
 G.a_class_method
 G.another_class_method
+
+# Test that other rewriters run inside class_methods
+module Garply
+  extend ActiveSupport::Concern
+  class_methods do
+    extend T::Sig
+    extend T::Generic
+
+    has_attached_class!(:out)
+
+    attr_accessor :an_attribute
+
+    sig { returns(T.attached_class) }
+    def make
+      T.unsafe(self).new
+    end
+  end
+end
+
+class H
+  include Garply
+end
+
+T.reveal_type(H.make) # error: Revealed type: `H`
+H.an_attribute
