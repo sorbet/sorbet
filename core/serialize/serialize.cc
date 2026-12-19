@@ -9,6 +9,7 @@
 #include "core/FileHash.h"
 #include "core/GlobalState.h"
 #include "core/Symbols.h"
+#include "core/Unfreeze.h"
 #include "core/serialize/pickler.h"
 #include "lib/lz4.h"
 #include <bit>
@@ -19,6 +20,123 @@ using namespace std;
 
 namespace sorbet::core::serialize {
 
+class TreePickler {
+    const GlobalState &gs;
+
+    // Map raw NameRef IDs to indices in the dictionary to deduplicate names. We explicitly reserve the index `0` for
+    // `noName` ahead of time.
+    UnorderedMap<uint32_t, uint32_t> ids{{NameRef::noName().rawId(), 0}};
+
+    // NameRefs referenced by the tree, in order of appearance. Names that are wrapped by other names always appear
+    // first in the list.
+    vector<NameRef> dictionary;
+
+public:
+    Pickler pickler;
+
+    explicit TreePickler(const GlobalState &gs) : gs(gs) {}
+
+    void putU1(uint8_t value) {
+        this->pickler.putU1(value);
+    }
+
+    void putU4(uint32_t value) {
+        this->pickler.putU4(value);
+    }
+
+    void putS8(int64_t value) {
+        this->pickler.putS8(value);
+    }
+
+    // Canonicalize a NameRef for this serialized tree. Zero represents noName. Other IDs index the dictionary vector,
+    // starting at one.
+    uint32_t getOrAddDictionaryId(NameRef name) {
+        auto it = ids.find(name.rawId());
+        if (it != ids.end()) {
+            return it->second;
+        }
+
+        // Emit dependencies before the names that wrap them.
+        switch (name.kind()) {
+            case NameKind::UTF8:
+                break;
+            case NameKind::CONSTANT:
+                getOrAddDictionaryId(name.dataCnst(gs)->original);
+                break;
+            case NameKind::UNIQUE:
+                getOrAddDictionaryId(name.dataUnique(gs)->original);
+                break;
+        }
+
+        dictionary.emplace_back(name);
+
+        // We compute `id` after extending `dictionary`, so that the `0` id that we reserve for noName doesn't take up
+        // any space in the serialized form. This does mean that looking names up when deserializing requires adding
+        // an entry at the front of the vector for the implied `noName` record.
+        auto id = dictionary.size();
+
+        ids.emplace(name.rawId(), id);
+        return id;
+    }
+
+    // Emit two pickler records, concatenated together:
+    // 1. The file's size, source hash, and name dictionary
+    // 2. The content of the AST pickler: the file hashes and ast.
+    vector<uint8_t> finalize(const File &file) && {
+        Pickler out;
+
+        out.putU4(file.sourceSize());
+        out.putBytes(file.sourceHash());
+
+        out.putU4(dictionary.size());
+        for (auto name : dictionary) {
+            out.putU1(static_cast<uint8_t>(name.kind()));
+            switch (name.kind()) {
+                case NameKind::UTF8:
+                    out.putStr(name.dataUtf8(gs)->utf8);
+                    break;
+                case NameKind::CONSTANT:
+                    out.putU4(ids.at(name.dataCnst(gs)->original.rawId()));
+                    break;
+                case NameKind::UNIQUE: {
+                    auto unique = name.dataUnique(gs);
+                    out.putU1(static_cast<uint8_t>(unique->uniqueNameKind));
+                    out.putU4(unique->num);
+                    out.putU4(ids.at(unique->original.rawId()));
+                    break;
+                }
+            }
+        }
+
+        auto result = out.result();
+
+        auto astBytes = this->pickler.result();
+        result.insert(result.end(), astBytes.begin(), astBytes.end());
+
+        return result;
+    }
+};
+
+struct TreeUnPickler {
+    UnPickler unpickler;
+    absl::Span<const NameRef> dictionaryNames;
+
+    TreeUnPickler(UnPickler unpickler, absl::Span<const NameRef> dictionaryNames)
+        : unpickler(move(unpickler)), dictionaryNames(dictionaryNames) {}
+
+    uint8_t getU1() {
+        return this->unpickler.getU1();
+    }
+
+    uint32_t getU4() {
+        return this->unpickler.getU4();
+    }
+
+    int64_t getS8() {
+        return this->unpickler.getS8();
+    }
+};
+
 // These helper methods are declared in a class inside of an anonymous namespace
 // or inline so that `GlobalState` can forward-declare and `friend` the entire
 // class.
@@ -26,33 +144,44 @@ class SerializerImpl {
 public:
     static Pickler pickleNameTable(const GlobalState &gs);
     static void pickleNameTable(Pickler &p, const GlobalState &gs);
-    static void pickleNameTableDiff(Pickler &p, const GlobalState &gs);
-    static void unpickleNameTableDiff(UnPickler &p, GlobalState &result);
     static Pickler pickleSymbolTable(const GlobalState &gs);
     static void pickleSymbolTable(Pickler &p, const GlobalState &gs);
     static Pickler pickleFileTable(const GlobalState &gs, bool payloadOnly);
     static void pickleFileTable(Pickler &p, const GlobalState &gs, bool payloadOnly);
     static void pickle(Pickler &p, const File &what);
+
+    static void pickleNameRef(Pickler &p, NameRef name);
+    static void pickleNameRef(TreePickler &p, NameRef name);
+
     static void pickle(Pickler &p, const UTF8Name &what);
     static void pickle(Pickler &p, const ConstantName &what);
     static void pickle(Pickler &p, const UniqueName &what);
-    static void pickle(Pickler &p, const TypePtr &what);
+
+    // Pickling type pointers is templated to allow writes of NameRefs to differ depending on the serialization path.
+    template <typename Writer> static void pickle(Writer &p, const TypePtr &what);
+
     static void pickle(Pickler &p, const ParamInfo &what);
     static void pickle(Pickler &p, const ClassOrModule &what);
     static void pickle(Pickler &p, const Method &what);
     static void pickle(Pickler &p, const Field &what);
     static void pickle(Pickler &p, const TypeParameter &what);
-    static void pickle(Pickler &p, const File &f, const ast::ExpressionPtr &what);
+    static void pickle(TreePickler &p, const File &f, const ast::ExpressionPtr &what);
     static void pickle(Pickler &p, core::LocOffsets loc);
+    static void pickle(TreePickler &p, core::LocOffsets loc) {
+        pickle(p.pickler, loc);
+    }
     static void pickle(Pickler &p, core::Loc loc);
     static void pickle(Pickler &p, shared_ptr<const FileHash> fh);
-    static void pickle(Pickler &p, const File &f, const ast::UnresolvedConstantLit &lit);
+    static void pickle(TreePickler &p, shared_ptr<const FileHash> fh) {
+        pickle(p.pickler, move(fh));
+    }
+    static void pickle(TreePickler &p, const File &f, const ast::UnresolvedConstantLit &lit);
 
     static shared_ptr<File> unpickleFile(UnPickler &p);
     static UTF8Name unpickleUTF8Name(UnPickler &p, GlobalState &gs);
     static ConstantName unpickleConstantName(UnPickler &p, GlobalState &gs);
     static UniqueName unpickleUniqueName(UnPickler &p, GlobalState &gs);
-    static TypePtr unpickleType(UnPickler &p, const GlobalState *gs);
+    template <typename Reader> static TypePtr unpickleType(Reader &p, const GlobalState *gs);
     static ParamInfo unpickleArgInfo(UnPickler &p, const GlobalState *gs);
     static ClassOrModule unpickleClassOrModule(UnPickler &p, const GlobalState *gs);
     static Method unpickleMethod(UnPickler &p, const GlobalState *gs);
@@ -61,13 +190,17 @@ public:
     static void unpickleSymbolTable(UnPickler &g, GlobalState &result);
     static void unpickleNameTable(UnPickler &g, GlobalState &result);
     static void unpickleFileTable(UnPickler &g, GlobalState &result);
-    static uint32_t unpickleGSUUID(UnPickler &p);
     static LocOffsets unpickleLocOffsets(UnPickler &p);
+    static LocOffsets unpickleLocOffsets(TreeUnPickler &p) {
+        return unpickleLocOffsets(p.unpickler);
+    }
     static Loc unpickleLoc(UnPickler &p);
-    static ast::ExpressionPtr unpickleExpr(UnPickler &p, const GlobalState &);
+    static ast::ExpressionPtr unpickleExpr(TreeUnPickler &p, const GlobalState &);
     static NameRef unpickleNameRef(UnPickler &p);
+    static NameRef unpickleNameRef(TreeUnPickler &p);
     static unique_ptr<const FileHash> unpickleFileHash(UnPickler &p);
-    static unique_ptr<ast::UnresolvedConstantLit> unpickleUnresolvedConstantLit(UnPickler &p, const GlobalState &gs);
+    static unique_ptr<ast::UnresolvedConstantLit> unpickleUnresolvedConstantLit(TreeUnPickler &p,
+                                                                                const GlobalState &gs);
 
     SerializerImpl() = delete;
 };
@@ -435,16 +568,24 @@ shared_ptr<File> SerializerImpl::unpickleFile(UnPickler &p) {
     return ret;
 }
 
+void SerializerImpl::pickleNameRef(Pickler &p, NameRef name) {
+    p.putU4(name.rawId());
+}
+
+void SerializerImpl::pickleNameRef(TreePickler &p, NameRef name) {
+    p.putU4(p.getOrAddDictionaryId(name));
+}
+
 void SerializerImpl::pickle(Pickler &p, const UTF8Name &what) {
     p.putStr(what.utf8);
 }
 
 void SerializerImpl::pickle(Pickler &p, const ConstantName &what) {
-    p.putU4(what.original.rawId());
+    pickleNameRef(p, what.original);
 }
 
 void SerializerImpl::pickle(Pickler &p, const UniqueName &what) {
-    p.putU4(what.original.rawId());
+    pickleNameRef(p, what.original);
     p.putU4(what.num);
     p.putU1(static_cast<uint8_t>(what.uniqueNameKind));
 }
@@ -465,7 +606,7 @@ UniqueName SerializerImpl::unpickleUniqueName(UnPickler &p, GlobalState &gs) {
     };
 }
 
-void SerializerImpl::pickle(Pickler &p, const TypePtr &what) {
+template <typename Writer> void SerializerImpl::pickle(Writer &p, const TypePtr &what) {
     if (what == nullptr) {
         p.putU4(0);
         return;
@@ -492,7 +633,7 @@ void SerializerImpl::pickle(Pickler &p, const TypePtr &what) {
         case TypePtr::Tag::NamedLiteralType: {
             auto c = cast_type_nonnull<NamedLiteralType>(what);
             p.putU1((uint8_t)c.kind);
-            p.putU4(c.name.rawId());
+            pickleNameRef(p, c.name);
             break;
         }
         case TypePtr::Tag::IntegerLiteralType: {
@@ -567,7 +708,7 @@ void SerializerImpl::pickle(Pickler &p, const TypePtr &what) {
     }
 }
 
-TypePtr SerializerImpl::unpickleType(UnPickler &p, const GlobalState *gs) {
+template <typename Reader> TypePtr SerializerImpl::unpickleType(Reader &p, const GlobalState *gs) {
     auto tag = p.getU4(); // though we formally need only uint8_t here, benchmarks suggest that
                           // size difference after compression is small and uint32_t is 10% faster
     if (tag == 0) {
@@ -587,7 +728,7 @@ TypePtr SerializerImpl::unpickleType(UnPickler &p, const GlobalState *gs) {
             return OrType::make_shared(unpickleType(p, gs), unpickleType(p, gs));
         case TypePtr::Tag::NamedLiteralType: {
             auto kind = (core::NamedLiteralType::Kind)p.getU1();
-            auto name = NameRef::fromRawUnchecked(p.getU4());
+            auto name = unpickleNameRef(p);
             switch (kind) {
                 case NamedLiteralType::Kind::String:
                     return make_type<NamedLiteralType>(Symbols::String(), name);
@@ -654,7 +795,7 @@ TypePtr SerializerImpl::unpickleType(UnPickler &p, const GlobalState *gs) {
 }
 
 void SerializerImpl::pickle(Pickler &p, const ParamInfo &what) {
-    p.putU4(what.name.rawId());
+    pickleNameRef(p, what.name);
     p.putU4(what.rebind.id());
     pickle(p, what.loc);
     p.putU1(what.flags.toU1());
@@ -676,7 +817,7 @@ ParamInfo SerializerImpl::unpickleArgInfo(UnPickler &p, const GlobalState *gs) {
 
 void SerializerImpl::pickle(Pickler &p, const Method &what) {
     p.putU4(what.owner.id());
-    p.putU4(what.name.rawId());
+    pickleNameRef(p, what.name);
     p.putU4(what.rebind.id());
     p.putU4(what.flags.serialize());
     p.putU4(what.typeParameters().size());
@@ -729,7 +870,7 @@ void SerializerImpl::pickle(Pickler &p, const ClassOrModule &what) {
     p.putU4(what.packageRegistryOwner.id());
     p.putU4(what.package.owner.id());
     p.putU4(what.owner.id());
-    p.putU4(what.name.rawId());
+    pickleNameRef(p, what.name);
     p.putU4(what.superClass_.id());
     p.putU4(what.flags.serialize());
     p.putU4(what.mixins_.size());
@@ -743,16 +884,16 @@ void SerializerImpl::pickle(Pickler &p, const ClassOrModule &what) {
     }
 
     p.putU4(what.members().size());
-    vector<pair<uint32_t, uint32_t>> membersSorted;
+    vector<pair<NameRef, SymbolRef>> membersSorted;
 
     for (const auto &member : what.members()) {
-        membersSorted.emplace_back(member.first.rawId(), member.second.rawId());
+        membersSorted.emplace_back(member.first, member.second);
     }
     fast_sort(membersSorted, [](auto const &lhs, auto const &rhs) -> bool { return lhs.first < rhs.first; });
 
     for (const auto &member : membersSorted) {
-        p.putU4(member.first);
-        p.putU4(member.second);
+        pickleNameRef(p, member.first);
+        p.putU4(member.second.rawId());
     }
 
     pickle(p, what.resultType);
@@ -809,7 +950,7 @@ ClassOrModule SerializerImpl::unpickleClassOrModule(UnPickler &p, const GlobalSt
 
 void SerializerImpl::pickle(Pickler &p, const Field &what) {
     p.putU4(what.owner.id());
-    p.putU4(what.name.rawId());
+    pickleNameRef(p, what.name);
     p.putU1(what.flags.serialize());
     pickle(p, what.resultType);
     p.putU4(what.locs().size());
@@ -834,7 +975,7 @@ Field SerializerImpl::unpickleField(UnPickler &p, const GlobalState *gs) {
 
 void SerializerImpl::pickle(Pickler &p, const TypeParameter &what) {
     p.putU4(what.owner.rawId());
-    p.putU4(what.name.rawId());
+    pickleNameRef(p, what.name);
     p.putU1(what.flags.serialize());
     pickle(p, what.resultType);
     p.putU4(what.locs().size());
@@ -856,10 +997,6 @@ TypeParameter SerializerImpl::unpickleTypeParameter(UnPickler &p, const GlobalSt
         result.locs_.addLocDirectly(unpickleLoc(p));
     }
     return result;
-}
-
-uint32_t SerializerImpl::unpickleGSUUID(UnPickler &p) {
-    return p.getU4();
 }
 
 Pickler SerializerImpl::pickleFileTable(const GlobalState &gs, bool payloadOnly) {
@@ -1052,79 +1189,6 @@ void SerializerImpl::unpickleNameTable(UnPickler &p, GlobalState &result) {
         }
     }
 }
-void SerializerImpl::pickleNameTableDiff(Pickler &p, const GlobalState &gs) {
-    const auto &names = *gs.nameTable;
-    auto startUtf8 = names.utf8NamesWritten_;
-    auto numNewUtf8 = names.utf8Names.size() - startUtf8;
-    p.putU4(startUtf8);
-    p.putU4(numNewUtf8);
-
-    for (unsigned int i = startUtf8; i < names.utf8Names.size(); i++) {
-        p.putU4(core::NameHash::hashMixUTF8(names.utf8Names[i].utf8));
-        pickle(p, names.utf8Names[i]);
-    }
-
-    auto startConstant = names.constantNamesWritten_;
-    auto numNewConstant = names.constantNames.size() - startConstant;
-    p.putU4(startConstant);
-    p.putU4(numNewConstant);
-
-    for (unsigned int i = startConstant; i < names.constantNames.size(); i++) {
-        p.putU4(core::NameHash::hashMixConstant(names.constantNames[i].original.rawId()));
-        pickle(p, names.constantNames[i]);
-    }
-
-    auto startUnique = names.uniqueNamesWritten_;
-    auto numNewUnique = names.uniqueNames.size() - startUnique;
-    p.putU4(startUnique);
-    p.putU4(numNewUnique);
-
-    for (unsigned int i = startUnique; i < names.uniqueNames.size(); i++) {
-        auto &n = names.uniqueNames[i];
-        p.putU4(core::NameHash::hashMixUnique(n.uniqueNameKind, n.num, n.original.rawId()));
-        pickle(p, n);
-    }
-}
-
-void SerializerImpl::unpickleNameTableDiff(UnPickler &p, GlobalState &result) {
-    auto &names = *result.nameTable;
-    auto startUtf8 = p.getU4();
-    auto numNewUtf8 = p.getU4();
-    ENFORCE(names.utf8Names.size() == startUtf8);
-
-    for (uint32_t i = startUtf8; i < startUtf8 + numNewUtf8; i++) {
-        auto hash = p.getU4();
-        names.utf8Names.emplace_back(unpickleUTF8Name(p, result));
-        auto &bucket = names.namesByHash.lookupBucket(hash, NameHash::Bucket::isEmpty());
-        bucket.hash = hash;
-        bucket.rawId = core::NameRef(result, core::NameKind::UTF8, i).rawId();
-    }
-
-    auto startConstant = p.getU4();
-    auto numNewConstant = p.getU4();
-    ENFORCE(names.constantNames.size() == startConstant);
-
-    for (uint32_t i = startConstant; i < startConstant + numNewConstant; i++) {
-        auto hash = p.getU4();
-        names.constantNames.emplace_back(unpickleConstantName(p, result));
-        auto &bucket = names.namesByHash.lookupBucket(hash, NameHash::Bucket::isEmpty());
-        bucket.hash = hash;
-        bucket.rawId = core::NameRef(result, core::NameKind::CONSTANT, i).rawId();
-    }
-
-    auto startUnique = p.getU4();
-    auto numNewUnique = p.getU4();
-    ENFORCE(names.uniqueNames.size() == startUnique);
-
-    for (uint32_t i = startUnique; i < startUnique + numNewUnique; i++) {
-        auto hash = p.getU4();
-        names.uniqueNames.emplace_back(unpickleUniqueName(p, result));
-        auto &bucket = names.namesByHash.lookupBucket(hash, NameHash::Bucket::isEmpty());
-        bucket.hash = hash;
-        bucket.rawId = core::NameRef(result, core::NameKind::UNIQUE, i).rawId();
-    }
-}
-
 void SerializerImpl::pickle(Pickler &p, LocOffsets loc) {
     p.putU4(loc.beginLoc);
     // The length of the loc likely encodes as a smaller varint.
@@ -1146,58 +1210,6 @@ LocOffsets SerializerImpl::unpickleLocOffsets(UnPickler &p) {
     uint32_t start = p.getU4();
     uint32_t length = p.getU4();
     return LocOffsets{start, start + length};
-}
-
-vector<uint8_t> Serializer::storeUUID(const GlobalState &gs) {
-    Pickler p;
-    p.putU4(gs.kvstoreUuid);
-    return p.result();
-}
-
-vector<uint8_t> Serializer::storeNameTableDiff(const GlobalState &gs) {
-    Pickler p;
-    SerializerImpl::pickleNameTableDiff(p, gs);
-    return p.result();
-}
-
-void Serializer::loadAndAppendNameTableDiff(GlobalState &gs, absl::Span<const uint8_t> data) {
-    auto p = UnPickler::create(data, gs.tracer());
-    SerializerImpl::unpickleNameTableDiff(p, gs);
-}
-
-vector<uint8_t> Serializer::storeNameTableDiffCountAndHashSize(uint32_t count, const GlobalState &gs) {
-    const auto &names = *gs.nameTable;
-    Pickler p;
-    p.putU4(count);
-    p.putU4(names.namesByHash.size());
-    p.putU4(names.utf8Names.size());
-    p.putU4(names.constantNames.size());
-    p.putU4(names.uniqueNames.size());
-    return p.result();
-}
-
-uint32_t Serializer::loadNameTableDiffCountAndResizeNamesHash(GlobalState &gs, absl::Span<const uint8_t> data) {
-    auto &names = *gs.nameTable;
-    names.utf8Names.clear();
-    names.constantNames.clear();
-    names.uniqueNames.clear();
-    names.namesByHash.clear();
-
-    auto p = UnPickler::create(data, gs.tracer());
-    auto diffCount = p.getU4();
-    auto namesByHashSize = p.getU4();
-    auto utf8NamesSize = p.getU4();
-    auto constantNamesSize = p.getU4();
-    auto uniqueNamesSize = p.getU4();
-    names.namesByHash.resize(namesByHashSize);
-    names.utf8Names.reserve(nextPowerOfTwo(utf8NamesSize));
-    names.constantNames.reserve(nextPowerOfTwo(constantNamesSize));
-    names.uniqueNames.reserve(nextPowerOfTwo(uniqueNamesSize));
-    return diffCount;
-}
-
-string Serializer::nameTableDiffKey(uint32_t index) {
-    return fmt::format("NameTableDiff:{}", index);
 }
 
 Serializer::SerializedGlobalState Serializer::store(const GlobalState &gs) {
@@ -1232,54 +1244,87 @@ void Serializer::loadSymbolTable(GlobalState &gs, absl::Span<const uint8_t> symb
     SerializerImpl::unpickleSymbolTable(p, gs);
 }
 
-uint32_t Serializer::loadGlobalStateUUID(const GlobalState &gs, absl::Span<const uint8_t> data) {
-    auto p = UnPickler::create(data, gs.tracer());
-    return SerializerImpl::unpickleGSUUID(p);
-}
-
 string Serializer::fileKey(const core::File &file) {
     return string(file.path());
 }
 
-vector<uint8_t> Serializer::storeTree(const core::File &file, const ast::ParsedFile &tree) {
-    Pickler p;
+vector<uint8_t> Serializer::storeTree(const GlobalState &gs, const core::File &file, const ast::ParsedFile &tree) {
+    TreePickler p(gs);
 
     // See comment in `serialize.h` above `loadTree`.
-    p.putU4(file.sourceSize());
-    p.putBytes(file.sourceHash());
-
     SerializerImpl::pickle(p, file.getFileHash());
     SerializerImpl::pickle(p, file, tree.tree);
-    return p.result();
+
+    return move(p).finalize(file);
 }
 
-ast::ExpressionPtr Serializer::loadTree(const core::GlobalState &gs, core::File &file, absl::Span<const uint8_t> data) {
-    auto p = UnPickler::create(data, gs.tracer());
-
-    // See comment in `serialize.h` above `loadTree`.
-    uint32_t fileSrcLen = p.getU4();
-    if (file.sourceSize() != fileSrcLen) {
-        // File does not have expected size; bail.
-        return nullptr;
+Serializer::TreeNameDictionary Serializer::loadTreeNameDictionary(GlobalState &gs, const core::File &file,
+                                                                  absl::Span<const uint8_t> data) {
+    auto [p, treeBytes] = UnPickler::createWithRemaining(data, gs.tracer());
+    if (file.sourceSize() != p.getU4() || file.sourceHash() != p.getBytes()) {
+        return {};
     }
 
-    auto expectedHash = file.sourceHash();
-    auto hashBytes = p.getBytes();
-    if (hashBytes != expectedHash) {
-        return nullptr;
+    const auto count = p.getU4();
+    vector<NameRef> names;
+    names.reserve(count + 1);
+    names.emplace_back(NameRef::noName());
+    const auto readOriginal = [&]() {
+        const auto id = p.getU4();
+        ENFORCE_NO_TIMER(id > 0 && id < names.size(), "Invalid dictionary name dependency");
+        return names[id];
+    };
+
+    UnfreezeNameTable unfreeze(gs);
+    for (uint32_t i = 0; i < count; ++i) {
+        switch (static_cast<NameKind>(p.getU1())) {
+            case NameKind::UTF8:
+                names.emplace_back(gs.enterNameUTF8(p.getStr()));
+                break;
+            case NameKind::CONSTANT:
+                names.emplace_back(gs.enterNameConstant(readOriginal()));
+                break;
+            case NameKind::UNIQUE: {
+                const auto kind = static_cast<UniqueNameKind>(p.getU1());
+                const auto num = p.getU4();
+                names.emplace_back(gs.freshNameUnique(kind, readOriginal(), num));
+                break;
+            }
+            default:
+                Exception::raise("Invalid dictionary name kind");
+        }
     }
 
-    file.setFileHash(SerializerImpl::unpickleFileHash(p));
+    return {std::move(names), treeBytes};
+}
+
+ast::ExpressionPtr Serializer::loadTreeWithNameDictionary(const GlobalState &gs, core::File &file,
+                                                          const TreeNameDictionary &dictionary) {
+    ENFORCE_NO_TIMER(!dictionary.ast.empty() && !dictionary.names.empty());
+    TreeUnPickler p(UnPickler::create(dictionary.ast, gs.tracer()), dictionary.names);
+    file.setFileHash(SerializerImpl::unpickleFileHash(p.unpickler));
     return SerializerImpl::unpickleExpr(p, gs);
 }
 
-void SerializerImpl::pickle(Pickler &p, const File &f, const ast::UnresolvedConstantLit &lit) {
+ast::ExpressionPtr Serializer::loadTree(GlobalState &gs, core::File &file, absl::Span<const uint8_t> data) {
+    auto dictionary = loadTreeNameDictionary(gs, file, data);
+
+    // An empty ast Span indicates that there was a cache miss: the files length or hash did not match the name
+    // dictionary.
+    if (dictionary.ast.empty()) {
+        return nullptr;
+    }
+
+    return loadTreeWithNameDictionary(gs, file, dictionary);
+}
+
+void SerializerImpl::pickle(TreePickler &p, const File &f, const ast::UnresolvedConstantLit &lit) {
     pickle(p, lit.loc);
-    p.putU4(lit.cnst.rawId());
+    pickleNameRef(p, lit.cnst);
     pickle(p, f, lit.scope);
 }
 
-void SerializerImpl::pickle(Pickler &p, const File &f, const ast::ExpressionPtr &what) {
+void SerializerImpl::pickle(TreePickler &p, const File &f, const ast::ExpressionPtr &what) {
     if (what == nullptr) {
         p.putU4(0);
         return;
@@ -1292,7 +1337,7 @@ void SerializerImpl::pickle(Pickler &p, const File &f, const ast::ExpressionPtr 
         case ast::Tag::Send: {
             auto &s = ast::cast_tree_nonnull<ast::Send>(what);
             pickle(p, s.loc);
-            p.putU4(s.fun.rawId());
+            pickleNameRef(p, s.fun);
             pickle(p, s.funLoc);
             p.putU1(std::bit_cast<uint8_t>(s.flags));
             p.putU4(s.numPosArgs());
@@ -1364,7 +1409,7 @@ void SerializerImpl::pickle(Pickler &p, const File &f, const ast::ExpressionPtr 
         case ast::Tag::Local: {
             auto &a = ast::cast_tree_nonnull<ast::Local>(what);
             pickle(p, a.loc);
-            p.putU4(a.localVariable._name.rawId());
+            pickleNameRef(p, a.localVariable._name);
             p.putU4(a.localVariable.unique);
             break;
         }
@@ -1435,7 +1480,7 @@ void SerializerImpl::pickle(Pickler &p, const File &f, const ast::ExpressionPtr 
         case ast::Tag::Cast: {
             auto &c = ast::cast_tree_nonnull<ast::Cast>(what);
             pickle(p, c.loc);
-            p.putU4(c.cast.rawId());
+            pickleNameRef(p, c.cast);
             pickle(p, c.type);
             pickle(p, f, c.arg);
             pickle(p, f, c.typeExpr);
@@ -1473,7 +1518,7 @@ void SerializerImpl::pickle(Pickler &p, const File &f, const ast::ExpressionPtr 
             pickle(p, c.loc);
             pickle(p, c.declLoc);
             p.putU1(std::bit_cast<uint8_t>(c.flags));
-            p.putU4(c.name.rawId());
+            pickleNameRef(p, c.name);
             p.putU4(c.symbol.id());
             p.putU4(c.params.size());
             pickle(p, f, c.rhs);
@@ -1553,7 +1598,7 @@ void SerializerImpl::pickle(Pickler &p, const File &f, const ast::ExpressionPtr 
             auto &a = ast::cast_tree_nonnull<ast::UnresolvedIdent>(what);
             pickle(p, a.loc);
             p.putU1(static_cast<uint8_t>(a.kind));
-            p.putU4(a.name.rawId());
+            pickleNameRef(p, a.name);
             break;
         }
 
@@ -1583,7 +1628,7 @@ void SerializerImpl::pickle(Pickler &p, const File &f, const ast::ExpressionPtr 
         case ast::Tag::RuntimeMethodDefinition: {
             auto &a = ast::cast_tree_nonnull<ast::RuntimeMethodDefinition>(what);
             pickle(p, a.loc);
-            p.putU4(a.name.rawId());
+            pickleNameRef(p, a.name);
             p.putU1(a.isSelfMethod);
             break;
         }
@@ -1600,7 +1645,7 @@ void SerializerImpl::pickle(Pickler &p, const File &f, const ast::ExpressionPtr 
     }
 }
 
-unique_ptr<ast::UnresolvedConstantLit> SerializerImpl::unpickleUnresolvedConstantLit(UnPickler &p,
+unique_ptr<ast::UnresolvedConstantLit> SerializerImpl::unpickleUnresolvedConstantLit(TreeUnPickler &p,
                                                                                      const GlobalState &gs) {
     auto loc = unpickleLocOffsets(p);
     NameRef cnst = unpickleNameRef(p);
@@ -1608,7 +1653,7 @@ unique_ptr<ast::UnresolvedConstantLit> SerializerImpl::unpickleUnresolvedConstan
     return make_unique<ast::UnresolvedConstantLit>(loc, std::move(scope), cnst);
 }
 
-ast::ExpressionPtr SerializerImpl::unpickleExpr(serialize::UnPickler &p, const GlobalState &gs) {
+ast::ExpressionPtr SerializerImpl::unpickleExpr(TreeUnPickler &p, const GlobalState &gs) {
     auto kind = p.getU4();
     if (kind == 0) {
         return nullptr;
@@ -1728,7 +1773,7 @@ ast::ExpressionPtr SerializerImpl::unpickleExpr(serialize::UnPickler &p, const G
         }
         case ast::Tag::Cast: {
             auto loc = unpickleLocOffsets(p);
-            NameRef kind = NameRef::fromRaw(gs, p.getU4());
+            NameRef kind = unpickleNameRef(p);
             auto type = unpickleType(p, &gs);
             auto arg = unpickleExpr(p, gs);
             auto typeExpr = unpickleExpr(p, gs);
@@ -1891,8 +1936,13 @@ NameRef SerializerImpl::unpickleNameRef(UnPickler &p) {
     // which came out of the cache (e.g., it assumes those trees are getting merged into a
     // GlobalState which was already fetched from the cache and thus already had the name table
     // loaded via Serializer::loadGlobalState).
-
     return name;
+}
+
+NameRef SerializerImpl::unpickleNameRef(TreeUnPickler &p) {
+    auto id = p.getU4();
+    ENFORCE_NO_TIMER(id < p.dictionaryNames.size(), "Invalid dictionary name index");
+    return p.dictionaryNames[id];
 }
 
 } // namespace sorbet::core::serialize

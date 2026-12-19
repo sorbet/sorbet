@@ -40,7 +40,7 @@ TEST_CASE("CanceledWithFewFiles") {
     auto kvstore = nullptr;
     realmain::options::Options opts;
     sorbet::core::GlobalState gs(errorQueue);
-    payload::createInitialGlobalState(gs, opts, kvstore);
+    payload::createInitialGlobalState(gs, opts);
 
     vector<core::FileRef> files;
     {
@@ -84,7 +84,7 @@ TEST_CASE("CanceledWithMoreFiles") {
     auto kvstore = nullptr;
     realmain::options::Options opts;
     sorbet::core::GlobalState gs(errorQueue);
-    payload::createInitialGlobalState(gs, opts, kvstore);
+    payload::createInitialGlobalState(gs, opts);
 
     vector<core::FileRef> files;
     {

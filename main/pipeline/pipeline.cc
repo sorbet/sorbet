@@ -210,34 +210,6 @@ core::StrictLevel decideStrictLevel(const core::GlobalState &gs, const core::Fil
 
 namespace {
 
-ast::ExpressionPtr fetchTreeFromCache(core::GlobalState &gs, core::FileRef fref, core::File &file,
-                                      const unique_ptr<const OwnedKeyValueStore> &kvstore) {
-    if (kvstore == nullptr) {
-        return nullptr;
-    }
-
-    if (fref.id() >= gs.filesUsed()) {
-        prodCounterInc("types.input.files.kvstore.unindexed");
-        return nullptr;
-    }
-
-    string fileHashKey = core::serialize::Serializer::fileKey(file);
-    auto maybeCached = kvstore->read(fileHashKey);
-    if (!maybeCached.has_value()) {
-        prodCounterInc("types.input.files.kvstore.miss");
-        return nullptr;
-    }
-
-    auto tree = core::serialize::Serializer::loadTree(gs, file, *maybeCached);
-    if (tree == nullptr) {
-        prodCounterInc("types.input.files.kvstore.miss");
-        return nullptr;
-    }
-
-    prodCounterInc("types.input.files.kvstore.hit");
-    return tree;
-}
-
 parser::ParseResult runParser(core::GlobalState &gs, core::FileRef file, const options::Printers &print,
                               bool traceLexer, bool traceParser) {
     parser::ParseResult result;
@@ -515,10 +487,7 @@ void incrementStrictLevelCounter(core::StrictLevel level) {
     }
 }
 
-// Returns a non-null ast::Expression if kvstore contains the AST.
-ast::ExpressionPtr readFileWithStrictnessOverrides(core::GlobalState &gs, core::FileRef file,
-                                                   const options::Options &opts,
-                                                   const unique_ptr<const OwnedKeyValueStore> &kvstore) {
+bool readFileSource(core::GlobalState &gs, core::FileRef file, const options::Options &opts) {
     switch (file.dataAllowingUnsafe(gs).sourceType) {
         case core::File::Type::NotYetRead: {
             string fileName{file.dataAllowingUnsafe(gs).path()};
@@ -563,14 +532,13 @@ ast::ExpressionPtr readFileWithStrictnessOverrides(core::GlobalState &gs, core::
         }
         case core::File::Type::PayloadGeneration:
         case core::File::Type::Payload:
-            return nullptr;
+            return false;
     }
+    return true;
+}
 
+void setFileStrictness(core::GlobalState &gs, core::FileRef file, const options::Options &opts) {
     auto &fileData = file.data(gs);
-
-    // Returns nullptr if tree is not in cache.
-    auto ast = fetchTreeFromCache(gs, file, fileData, kvstore);
-
     if (!opts.storeState.empty()) {
         fileData.sourceType = core::File::Type::PayloadGeneration;
     }
@@ -578,6 +546,51 @@ ast::ExpressionPtr readFileWithStrictnessOverrides(core::GlobalState &gs, core::
     auto level = decideStrictLevel(gs, file, opts);
     fileData.strictLevel = level;
     incrementStrictLevelCounter(level);
+}
+
+using TreeNameDictionary = core::serialize::Serializer::TreeNameDictionary;
+
+TreeNameDictionary fetchTreeNameDictionary(core::GlobalState &gs, const core::File &file,
+                                           const OwnedKeyValueStore &kvstore) {
+    const auto value = kvstore.read(core::serialize::Serializer::fileKey(file));
+    if (!value) {
+        prodCounterInc("types.input.files.kvstore.miss");
+        return {};
+    }
+    auto result = core::serialize::Serializer::loadTreeNameDictionary(gs, file, *value);
+    if (result.ast.empty()) {
+        prodCounterInc("types.input.files.kvstore.miss");
+    }
+    return result;
+}
+
+ast::ExpressionPtr decodeCachedTree(const core::GlobalState &gs, core::File &file,
+                                    const TreeNameDictionary &dictionary) {
+    auto tree = core::serialize::Serializer::loadTreeWithNameDictionary(gs, file, dictionary);
+    if (tree == nullptr) {
+        prodCounterInc("types.input.files.kvstore.miss");
+    } else {
+        prodCounterInc("types.input.files.kvstore.hit");
+    }
+    return tree;
+}
+
+// Returns a non-null ast::Expression if kvstore contains the AST.
+ast::ExpressionPtr readFileWithStrictnessOverrides(core::GlobalState &gs, core::FileRef file,
+                                                   const options::Options &opts,
+                                                   const unique_ptr<const OwnedKeyValueStore> &kvstore) {
+    if (!readFileSource(gs, file, opts)) {
+        return nullptr;
+    }
+    auto &fileData = file.data(gs);
+    ast::ExpressionPtr ast;
+    if (kvstore != nullptr) {
+        auto dictionary = fetchTreeNameDictionary(gs, fileData, *kvstore);
+        if (!dictionary.ast.empty()) {
+            ast = decodeCachedTree(gs, fileData, dictionary);
+        }
+    }
+    setFileStrictness(gs, file, opts);
     return ast;
 }
 
@@ -613,7 +626,7 @@ struct IndexSubstitutionJob {
 
     IndexSubstitutionJob(core::GlobalState &to, IndexResult res)
         : threadGs{std::move(res.gs)}, subst{}, trees{std::move(res.trees)}, numTreesProcessed{res.numTreesProcessed} {
-        if (absl::c_any_of(this->trees, [](auto &parsed) { return !parsed.cached(); })) {
+        if (absl::c_any_of(trees, [](const auto &parsed) { return !parsed.cached(); })) {
             this->subst.emplace(*this->threadGs, to);
         }
     }
@@ -624,8 +637,7 @@ struct IndexSubstitutionJob {
 
 ast::ParsedFilesOrCancelled mergeIndexResults(core::GlobalState &cgs, const options::Options &opts,
                                               shared_ptr<BlockingBoundedQueue<IndexThreadResultPack>> input,
-                                              WorkerPool &workers, const unique_ptr<const OwnedKeyValueStore> &kvstore,
-                                              bool cancelable) {
+                                              WorkerPool &workers, bool cancelable) {
     ProgressIndicator progress(opts.showProgress, "Indexing", input->bound);
 
     auto batchq = make_shared<ConcurrentBoundedQueue<IndexSubstitutionJob>>(input->bound);
@@ -669,6 +681,7 @@ ast::ParsedFilesOrCancelled mergeIndexResults(core::GlobalState &cgs, const opti
 
                         if (job.subst.has_value()) {
                             for (auto &tree : job.trees) {
+                                // Cached trees were decoded with IDs from cgs.
                                 if (!tree.cached()) {
                                     core::Context ctx(cgs, core::Symbols::root(), tree.file);
                                     tree = ast::Substitute::run(ctx, *job.subst, move(tree));
@@ -704,35 +717,123 @@ ast::ParsedFilesOrCancelled mergeIndexResults(core::GlobalState &cgs, const opti
     return ret;
 }
 
+unique_ptr<core::GlobalState> copyForIndexThread(const core::GlobalState &baseGs, const options::Options &opts) {
+    return baseGs.copyForIndexThread(
+        opts.cacheSensitiveOptions.sorbetPackages, opts.extraPackageFilesDirectorySlashPrefixes,
+        opts.allowRelaxedPackagerChecksFor, opts.updateVisibilityFor, opts.packagerLayers, opts.sorbetPackagesHint,
+        opts.genPackagesMode, opts.allowRelaxingTestVisibility, opts.packageAttributedErrors);
+}
+
+struct PreparedTreeBatch {
+    // AST spans point into the cache transaction, which outlives dictionary preparation and AST decoding.
+    vector<TreeNameDictionary> dictionaries;
+    vector<const core::NameSubstitution *> substitutions;
+    vector<unique_ptr<core::NameSubstitution>> workerSubstitutions;
+};
+
+struct PrepareTreeBatchWorkerResult {
+    unique_ptr<core::GlobalState> names;
+    optional<core::PendingSubstitution> substitution;
+    vector<size_t> hits;
+    CounterState counters;
+    int processed = 0;
+};
+
+void prepareTreeBatch(core::GlobalState &baseGs, const core::GlobalState &emptyGs,
+                      absl::Span<const core::FileRef> files, const options::Options &opts, WorkerPool &workers,
+                      const OwnedKeyValueStore &kvstore, bool cancelable, PreparedTreeBatch &batch) {
+    Timer timeit(baseGs.tracer(), "prepareTreeNameBatch");
+    batch.dictionaries.resize(files.size());
+    batch.substitutions.resize(files.size());
+    ConcurrentBoundedQueue<size_t> fileq(files.size());
+    BlockingBoundedQueue<PrepareTreeBatchWorkerResult> resultq(files.size());
+    for (size_t i = 0; i < files.size(); ++i) {
+        fileq.push(i, 1);
+    }
+    const bool parallelLookup = workers.size() > 1;
+    workers.multiplexJobWait("readTreeDictionaries", [&]() {
+        Timer timeit(emptyGs.tracer(), "readTreeDictionariesWorker");
+        PrepareTreeBatchWorkerResult result;
+        result.names = copyForIndexThread(emptyGs, opts);
+        size_t index;
+        for (auto item = fileq.try_pop(index); !item.done(); item = fileq.try_pop(index)) {
+            if (!item.gotItem()) {
+                continue;
+            }
+            ++result.processed;
+            if (cancelable && emptyGs.epochManager->wasTypecheckingCanceled()) {
+                continue;
+            }
+            const auto file = files[index];
+            if (readFileSource(*result.names, file, opts)) {
+                batch.dictionaries[index] = fetchTreeNameDictionary(*result.names, file.data(*result.names), kvstore);
+                setFileStrictness(*result.names, file, opts);
+                if (!batch.dictionaries[index].ast.empty()) {
+                    result.hits.emplace_back(index);
+                }
+            }
+        }
+        if (parallelLookup && !result.hits.empty() &&
+            !(cancelable && emptyGs.epochManager->wasTypecheckingCanceled())) {
+            // baseGs stays read-only until all dictionary readers have finished their lookups.
+            result.substitution.emplace(core::NameSubstitution::lookupExisting(*result.names, baseGs));
+        }
+        if (result.processed != 0) {
+            result.counters = getAndClearThreadCounters();
+            const auto processed = result.processed;
+            resultq.push(std::move(result), processed);
+        }
+    });
+
+    // Complete the mappings by inserting misses before any AST reads.
+    PrepareTreeBatchWorkerResult result;
+    for (auto item = resultq.wait_pop_timed(result, WorkerPool::BLOCK_INTERVAL(), baseGs.tracer()); !item.done();
+         item = resultq.wait_pop_timed(result, WorkerPool::BLOCK_INTERVAL(), baseGs.tracer())) {
+        if (!item.gotItem()) {
+            continue;
+        }
+        counterConsume(std::move(result.counters));
+        if (!result.hits.empty() && !(cancelable && baseGs.epochManager->wasTypecheckingCanceled())) {
+            auto &subst = batch.workerSubstitutions.emplace_back(
+                result.substitution.has_value()
+                    ? make_unique<core::NameSubstitution>(std::move(*result.substitution).finish(baseGs))
+                    : make_unique<core::NameSubstitution>(*result.names, baseGs));
+            for (auto index : result.hits) {
+                batch.substitutions[index] = subst.get();
+            }
+        }
+    }
+}
+
 ast::ParsedFilesOrCancelled indexSuppliedFiles(core::GlobalState &baseGs, absl::Span<const core::FileRef> files,
                                                const options::Options &opts, WorkerPool &workers,
                                                const unique_ptr<const OwnedKeyValueStore> &kvstore, bool cancelable) {
     auto resultq = make_shared<BlockingBoundedQueue<IndexThreadResultPack>>(files.size());
-    auto fileq = make_shared<ConcurrentBoundedQueue<core::FileRef>>(files.size());
-    for (auto file : files) {
-        fileq->push(move(file), 1);
+    auto fileq = make_shared<ConcurrentBoundedQueue<size_t>>(files.size());
+    for (size_t i = 0; i < files.size(); ++i) {
+        fileq->push(i, 1);
+    }
+    shared_ptr<const core::GlobalState> emptyGs = copyForIndexThread(baseGs, opts);
+    const bool batched = kvstore != nullptr;
+    PreparedTreeBatch batch;
+    if (batched) {
+        prepareTreeBatch(baseGs, *emptyGs, files, opts, workers, *kvstore, cancelable, batch);
+        if (cancelable && baseGs.epochManager->wasTypecheckingCanceled()) {
+            return ast::ParsedFilesOrCancelled::cancel({}, workers);
+        }
     }
 
-    shared_ptr<const core::GlobalState> emptyGs = baseGs.copyForIndexThread(
-        opts.cacheSensitiveOptions.sorbetPackages, opts.extraPackageFilesDirectorySlashPrefixes,
-        opts.allowRelaxedPackagerChecksFor, opts.updateVisibilityFor, opts.packagerLayers, opts.sorbetPackagesHint,
-        opts.genPackagesMode, opts.allowRelaxingTestVisibility, opts.packageAttributedErrors);
-
-    workers.multiplexJob("indexSuppliedFiles", [emptyGs, &opts, fileq, resultq, &kvstore, cancelable]() {
+    auto indexJob = [emptyGs, &opts, fileq, resultq, cancelable, files, batched, &batch, &baseGs]() {
         Timer timeit(emptyGs->tracer(), "indexSuppliedFilesWorker");
 
-        // clone the empty global state to avoid manually re-entering everything, and copy the base filetable so that
-        // file sources are available.
-        auto localGs = emptyGs->copyForIndexThread(
-            opts.cacheSensitiveOptions.sorbetPackages, opts.extraPackageFilesDirectorySlashPrefixes,
-            opts.allowRelaxedPackagerChecksFor, opts.updateVisibilityFor, opts.packagerLayers, opts.sorbetPackagesHint,
-            opts.genPackagesMode, opts.allowRelaxingTestVisibility, opts.packageAttributedErrors);
+        // Share the file table and give each worker a separate name table for parsing misses.
+        auto localGs = copyForIndexThread(*emptyGs, opts);
         auto &epochManager = *localGs->epochManager;
 
         IndexThreadResultPack threadResult;
 
         {
-            core::FileRef job;
+            size_t job;
             for (auto result = fileq->try_pop(job); !result.done(); result = fileq->try_pop(job)) {
                 if (result.gotItem()) {
                     // Increment the count even if we're cancelled to ensure that we indicate downstream that all inputs
@@ -743,10 +844,33 @@ ast::ParsedFilesOrCancelled indexSuppliedFiles(core::GlobalState &baseGs, absl::
                     if (cancelable && epochManager.wasTypecheckingCanceled()) {
                         continue;
                     }
-                    core::FileRef file = job;
-                    auto cachedTree = readFileWithStrictnessOverrides(*localGs, file, opts, kvstore);
-                    auto parsedFile = indexOne(opts, *localGs, file, move(cachedTree));
-                    threadResult.res.trees.emplace_back(move(parsedFile));
+                    const auto file = files[job];
+                    if (!batched) {
+                        if (readFileSource(*localGs, file, opts)) {
+                            setFileStrictness(*localGs, file, opts);
+                        }
+                        threadResult.res.trees.emplace_back(indexOne(opts, *localGs, file, nullptr));
+                        continue;
+                    }
+
+                    auto dictionary = std::move(batch.dictionaries[job]);
+                    if (dictionary.ast.empty()) {
+                        threadResult.res.trees.emplace_back(indexOne(opts, *localGs, file, nullptr));
+                        continue;
+                    }
+
+                    const auto &subst = *batch.substitutions[job];
+                    for (auto &name : dictionary.names) {
+                        if (name.exists()) {
+                            name = subst.substitute(name);
+                        }
+                    }
+                    auto tree = decodeCachedTree(baseGs, file.data(baseGs), dictionary);
+                    if (tree == nullptr) {
+                        threadResult.res.trees.emplace_back(indexOne(opts, *localGs, file, nullptr));
+                    } else {
+                        threadResult.res.trees.emplace_back(indexOne(opts, baseGs, file, std::move(tree)));
+                    }
                 }
             }
         }
@@ -756,9 +880,15 @@ ast::ParsedFilesOrCancelled indexSuppliedFiles(core::GlobalState &baseGs, absl::
             threadResult.res.gs = move(localGs);
             resultq->push(move(threadResult), threadResult.res.numTreesProcessed);
         }
-    });
+    };
+    if (batched) {
+        // The workers decode cached trees against baseGs. Wait before merging workers that parsed misses.
+        workers.multiplexJobWait("indexSuppliedFiles", std::move(indexJob));
+    } else {
+        workers.multiplexJob("indexSuppliedFiles", std::move(indexJob));
+    }
 
-    return mergeIndexResults(baseGs, opts, resultq, workers, kvstore, cancelable);
+    return mergeIndexResults(baseGs, opts, resultq, workers, cancelable);
 }
 
 } // namespace
@@ -1395,7 +1525,7 @@ class CFGCollectorAndTyper {
     const options::Options &opts;
 
 public:
-    CFGCollectorAndTyper(const options::Options &opts) : opts(opts) {};
+    CFGCollectorAndTyper(const options::Options &opts) : opts(opts){};
 
     void preTransformMethodDef(core::Context ctx, const ast::MethodDef &m) {
         if (!infer::Inference::willRun(ctx, m.declLoc, m.symbol)) {
