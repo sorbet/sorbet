@@ -273,15 +273,83 @@ Assign::Assign(core::LocOffsets loc, ExpressionPtr lhs, ExpressionPtr rhs)
 }
 
 Send::Send(core::LocOffsets loc, ExpressionPtr recv, core::NameRef fun, core::LocOffsets funLoc, uint16_t numPosArgs,
-           Send::ARGS_store args, Flags flags)
-    : loc(loc), fun(fun), funLoc(funLoc), flags(flags), numPosArgs_(numPosArgs), recv(std::move(recv)),
-      args_(std::move(args)) {
+           Flags flags, InitArgs)
+    : loc(loc), fun(fun), funLoc(funLoc), flags(flags), numPosArgs_(numPosArgs), recv(move(recv)) {}
+
+Send::Send(core::LocOffsets loc, ExpressionPtr recv, core::NameRef fun, core::LocOffsets funLoc, uint16_t numPosArgs,
+           Send::ARGS_store input, Flags flags)
+    : Send(loc, move(recv), fun, funLoc, numPosArgs, input.size(), flags,
+           [&](absl::Span<ExpressionPtr> slots) { move(input.begin(), input.end(), slots.begin()); }) {}
+
+void Send::finishConstruction() {
     categoryCounterInc("trees", "send");
     if (hasBlock()) {
         counterInc("trees.send.with_block");
     }
-    histogramInc("trees.send.args", this->args_.size());
+    histogramInc("trees.send.args", args().size());
     _sanityCheck();
+}
+
+// NB: We could use global operator new and delete below, but we'd have to spell out
+// the `* sizeof(ExpressionPtr)` everywhere.  Using `allocator<ExpressionPtr>` handles
+// all of that for us and also makes our code somewhat more like an implementation of
+// `std::vector` or similar.
+void Send::destroyArgs() noexcept {
+    if (argsKind == HEAP_ARGS) {
+        destroy_n(data.heap.data, data.heap.size);
+        allocator<ExpressionPtr>{}.deallocate(data.heap.data, data.heap.capacity);
+    } else {
+        destroy_at(&data.small);
+    }
+}
+
+Send::~Send() {
+    destroyArgs();
+}
+
+void Send::resizeArgs(size_t size) {
+    auto slots = args();
+    const auto oldSize = slots.size();
+    if (size == oldSize) {
+        return;
+    }
+    if (size <= EXPECTED_ARGS_COUNT) {
+        if (argsKind == HEAP_ARGS) {
+            const HeapArgs old = data.heap;
+            construct_at(&data.small);
+            move(old.data, old.data + size, data.small.slots);
+            destroy_n(old.data, old.size);
+            allocator<ExpressionPtr>{}.deallocate(old.data, old.capacity);
+        } else {
+            for (size_t i = size; i < oldSize; ++i) {
+                data.small.slots[i].reset();
+            }
+        }
+        argsKind = size;
+        return;
+    }
+
+    if (argsKind == HEAP_ARGS && size <= data.heap.capacity) {
+        if (size > oldSize) {
+            uninitialized_value_construct_n(data.heap.data + oldSize, size - oldSize);
+        } else {
+            destroy_n(data.heap.data + size, oldSize - size);
+        }
+        data.heap.size = size;
+        return;
+    }
+
+    if (size > UINT32_MAX) [[unlikely]] {
+        Exception::raise("Too many arguments to Send: {}", size);
+    }
+    // Exact fit when the final size is already known (unpickling/copying); geometric growth on later edits.
+    const auto capacity = static_cast<uint32_t>(max<uint64_t>(size, min<uint64_t>(UINT32_MAX, 2ull * oldSize)));
+    auto *fresh = allocator<ExpressionPtr>{}.allocate(capacity);
+    uninitialized_move_n(slots.begin(), oldSize, fresh);
+    uninitialized_value_construct_n(fresh + oldSize, size - oldSize);
+    destroyArgs();
+    construct_at(&data.heap, HeapArgs{fresh, static_cast<uint32_t>(size), capacity});
+    argsKind = HEAP_ARGS;
 }
 
 Cast::Cast(core::LocOffsets loc, core::TypePtr ty, ExpressionPtr arg, core::NameRef cast, ExpressionPtr typeExpr)
@@ -1152,43 +1220,53 @@ ExpressionPtr *Send::kwSplat() {
 }
 
 void Send::clearArgs() {
-    this->args_.clear();
-    this->flags.blockType = BlockType::None;
-    this->numPosArgs_ = 0;
+    resizeArgs(0);
+    flags.blockType = BlockType::None;
+    numPosArgs_ = 0;
 }
 
 void Send::addPosArg(ExpressionPtr ptr) {
-    this->args_.emplace(this->args_.begin() + numPosArgs_, move(ptr));
-    this->numPosArgs_++;
+    insertPosArg(numPosArgs_, move(ptr));
 }
 
 void Send::insertPosArg(uint16_t index, ExpressionPtr arg) {
     ENFORCE(index <= numPosArgs_);
-    this->args_.emplace(this->args_.begin() + index, std::move(arg));
-    this->numPosArgs_++;
+    resizeArgs(args().size() + 1);
+    auto slots = args();
+    move_backward(slots.begin() + index, slots.end() - 1, slots.end());
+    slots[index] = move(arg);
+    ++numPosArgs_;
 }
 
 void Send::setBlock(ExpressionPtr block, BlockType type) {
-    if (hasBlock()) {
-        this->args_.pop_back();
-        flags.blockType = BlockType::None;
-    }
-
     if (block != nullptr) {
-        this->args_.emplace_back(move(block));
+        if (!hasBlock()) {
+            resizeArgs(args().size() + 1);
+        }
+        args().back() = move(block);
         flags.blockType = type;
         ENFORCE(this->block() != nullptr);
+    } else if (hasBlock()) {
+        resizeArgs(args().size() - 1);
+        flags.blockType = BlockType::None;
     }
 }
 
 ExpressionPtr Send::withNewBody(core::LocOffsets loc, ExpressionPtr recv, core::NameRef fun) {
-    auto rv = make_expression<Send>(loc, move(recv), fun, funLoc, numPosArgs_, std::move(args_), flags);
-
-    // Reset important metadata on this function.
-    this->numPosArgs_ = 0;
-    this->flags.blockType = BlockType::None;
-
-    return rv;
+    auto replacement = unique_ptr<Send>(new Send(loc, move(recv), fun, funLoc, numPosArgs_, flags, InitArgs{}));
+    if (argsKind == HEAP_ARGS) {
+        destroy_at(&replacement->data.small);
+        construct_at(&replacement->data.heap, data.heap);
+        construct_at(&data.small);
+    } else {
+        auto slots = args();
+        move(slots.begin(), slots.end(), replacement->data.small.slots);
+    }
+    replacement->argsKind = exchange(argsKind, 0);
+    numPosArgs_ = 0;
+    flags.blockType = BlockType::None;
+    replacement->finishConstruction();
+    return ExpressionPtr::fromUnique(move(replacement));
 }
 
 string Cast::toStringWithTabs(const core::GlobalState &gs, int tabs) const {
