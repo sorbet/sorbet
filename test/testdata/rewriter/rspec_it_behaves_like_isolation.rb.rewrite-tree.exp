@@ -130,12 +130,13 @@ class <emptyTree><<C <root>>> < (::<todo sym>)
 
         module <emptyTree>::<C <shared_examples 'parameterized behavior'>><<C <todo sym>>> < ()
           def <it 'receives parameter'><<todo method>>(&<blk>)
-            [::T.unsafe(nil)].each() do |expected_value|
+            begin
+              expected_value = ::T.unsafe(nil)
               <self>.expect(expected_value).to(<self>.eq("param_value"))
             end
           end
 
-          <runtime method definition of <it 'receives parameter'>>
+          expected_value = ::T.unsafe(nil)
 
           ::<Magic>.requires_ancestor() do ||
             <emptyTree>::<C RSpec>::<C Core>::<C ExampleGroup>
@@ -148,12 +149,19 @@ class <emptyTree><<C <root>>> < (::<todo sym>)
 
         module <emptyTree>::<C <shared_examples 'math behavior'>><<C <todo sym>>> < ()
           def <it 'performs calculation'><<todo method>>(&<blk>)
-            [::T.unsafe(nil)].each() do |a, b, result|
+            begin
+              a = ::T.unsafe(nil)
+              b = ::T.unsafe(nil)
+              result = ::T.unsafe(nil)
               <self>.expect(a.+(b)).to(<self>.eq(result))
             end
           end
 
-          <runtime method definition of <it 'performs calculation'>>
+          a = ::T.unsafe(nil)
+
+          b = ::T.unsafe(nil)
+
+          result = ::T.unsafe(nil)
 
           ::<Magic>.requires_ancestor() do ||
             <emptyTree>::<C RSpec>::<C Core>::<C ExampleGroup>
