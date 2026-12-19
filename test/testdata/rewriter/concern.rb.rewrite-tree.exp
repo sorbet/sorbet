@@ -227,4 +227,50 @@ class <emptyTree><<C <root>>> < (::<todo sym>)
   <emptyTree>::<C G>.a_class_method()
 
   <emptyTree>::<C G>.another_class_method()
+
+  module <emptyTree>::<C Garply><<C <todo sym>>> < ()
+    module <emptyTree>::<C ClassMethods><<C <todo sym>>> < ()
+      def an_attribute<<todo method>>(&<blk>)
+        @an_attribute
+      end
+
+      def an_attribute=<<todo method>>(an_attribute, &<blk>)
+        @an_attribute = an_attribute
+      end
+
+      <self>.sig() do ||
+        <self>.returns(<emptyTree>::<C T>.attached_class())
+      end
+
+      def make<<todo method>>(&<blk>)
+        <emptyTree>::<C T>.unsafe(<self>).new()
+      end
+
+      <self>.extend(<emptyTree>::<C T>::<C Sig>)
+
+      <self>.extend(<emptyTree>::<C T>::<C Generic>)
+
+      <emptyTree>::<C <AttachedClass>> = <self>.type_member(:out)
+
+      <self>.has_attached_class!(:out)
+
+      <runtime method definition of an_attribute>
+
+      <runtime method definition of an_attribute=>
+
+      <runtime method definition of make>
+    end
+
+    <self>.extend(<emptyTree>::<C ActiveSupport>::<C Concern>)
+
+    ::<Magic>.mixes_in_class_methods(<self>, <emptyTree>::<C ClassMethods>)
+  end
+
+  class <emptyTree>::<C H><<C <todo sym>>> < (::<todo sym>)
+    <self>.include(<emptyTree>::<C Garply>)
+  end
+
+  <emptyTree>::<C T>.reveal_type(<emptyTree>::<C H>.make())
+
+  <emptyTree>::<C H>.an_attribute()
 end
