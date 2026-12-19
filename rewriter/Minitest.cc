@@ -1,4 +1,5 @@
 #include "rewriter/Minitest.h"
+#include "absl/strings/match.h"
 #include "ast/Helpers.h"
 #include "ast/ast.h"
 #include "ast/treemap/treemap.h"
@@ -470,6 +471,67 @@ ast::ExpressionPtr prepareParameterizedBody(core::MutableContext ctx, core::Name
                                             absl::Span<const ast::ExpressionPtr> destructuringStmts,
                                             ast::ExpressionPtr &iteratee, bool insideDescribe);
 
+// Makes each group nested in a shared examples module inherit from `describeName`, the group that
+// defines the module, instead of `RSpec::Core::ExampleGroup`. At runtime RSpec creates them under
+// the including group, which is either that group or one nested in it.
+class SharedExamplesGroupReparenter {
+    core::NameRef sharedExamplesName;
+    core::NameRef describeName;
+
+public:
+    SharedExamplesGroupReparenter(core::NameRef sharedExamplesName, core::NameRef describeName)
+        : sharedExamplesName(sharedExamplesName), describeName(describeName) {}
+
+    void postTransformClassDef(core::MutableContext ctx, ast::ExpressionPtr &tree) {
+        auto &klass = ast::cast_tree_nonnull<ast::ClassDef>(tree);
+        if (klass.flags.kind != ast::ClassDef::Kind::Class || klass.ancestors.empty() ||
+            absl::c_none_of(klass.ancestors, [&](auto &ancestor) {
+                auto cnst = ast::cast_tree<ast::UnresolvedConstantLit>(ancestor);
+                return cnst != nullptr && cnst->cnst == sharedExamplesName;
+            })) {
+            return;
+        }
+        auto &superclass = klass.ancestors.front();
+        superclass = ast::MK::UnresolvedConstantParts(superclass.loc(), {describeName});
+    }
+};
+
+// Adds `requires_ancestor { <describe> }` to each bare `shared_examples` module directly in
+// `describeBody`. RSpec only lets the group that defines a bare `shared_examples`, or one nested in
+// it, include it, so its examples can use that group's `let`s and helpers. `RSpec.shared_examples`
+// are global (with a root-scoped name), so they only require `RSpec::Core::ExampleGroup`.
+void requireDescribeInSharedExamples(core::MutableContext ctx, ast::ClassDef::RHS_store &describeBody,
+                                     const ast::ExpressionPtr &describeName) {
+    auto describeCnst = ast::cast_tree_nonnull<ast::UnresolvedConstantLit>(describeName).cnst;
+    for (auto &stat : describeBody) {
+        auto module = ast::cast_tree<ast::ClassDef>(stat);
+        if (module == nullptr || module->flags.kind != ast::ClassDef::Kind::Module) {
+            continue;
+        }
+        auto moduleName = ast::cast_tree<ast::UnresolvedConstantLit>(module->name);
+        if (moduleName == nullptr || !ast::isa_tree<ast::EmptyTree>(moduleName->scope) ||
+            !absl::StartsWith(moduleName->cnst.show(ctx), "<shared_examples '")) {
+            continue;
+        }
+
+        SharedExamplesGroupReparenter reparenter(moduleName->cnst, describeCnst);
+        ast::ExpressionPtr requireDescribe;
+        for (auto &moduleStat : module->rhs) {
+            ast::TreeWalk::apply(ctx, reparenter, moduleStat);
+
+            auto send = ast::cast_tree<ast::Send>(moduleStat);
+            if (send != nullptr && send->fun == core::Names::requiresAncestor() && send->hasBlock()) {
+                requireDescribe = moduleStat.deepCopy();
+                auto &required = ast::cast_tree_nonnull<ast::Send>(requireDescribe).block()->body;
+                required = ast::MK::UnresolvedConstantParts(required.loc(), {describeCnst});
+            }
+        }
+        if (requireDescribe != nullptr) {
+            module->rhs.emplace_back(move(requireDescribe));
+        }
+    }
+}
+
 ast::ExpressionPtr runSingle(core::MutableContext ctx, bool isClass, const ast::ExpressionPtr &maybeSharedExamplesName,
                              ast::Send *send, bool insideDescribe);
 
@@ -876,6 +938,9 @@ ast::ExpressionPtr runSingle(core::MutableContext ctx, bool isClass, const ast::
             auto name = ast::MK::UnresolvedConstantParts(nameLoc, {ctx.state.enterNameConstant(testName)});
             auto declLoc = declLocForSendWithBlock(*send);
             auto classBody = flattenDescribeBody(move(rhs));
+            if (rspecMode) {
+                requireDescribeInSharedExamples(ctx, classBody, name);
+            }
 
             // For an RSpec `describe`/`context` with a constant arg, synthesize an instance method
             // `described_class` typed `T.class_of(arg)`. Without this, callers see the `T.untyped`

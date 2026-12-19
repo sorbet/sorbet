@@ -118,6 +118,10 @@ class <emptyTree><<C <root>>> < (::<todo sym>)
               ::<Magic>.requires_ancestor() do ||
                 <emptyTree>::<C RSpec>::<C Core>::<C ExampleGroup>
               end
+
+              ::<Magic>.requires_ancestor() do ||
+                <emptyTree>::<C <describe 'method isolation'>>
+              end
             end
 
             <runtime method definition of helper_method>

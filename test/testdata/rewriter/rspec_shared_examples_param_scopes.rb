@@ -41,3 +41,23 @@ class MyTest < RSpec::Core::ExampleGroup
     end
   end
 end
+
+# A bare `shared_examples` and the groups nested in it can use the enclosing group's `let`s.
+
+RSpec.describe "outer group" do
+  let(:outer_value) { 1 }
+
+  shared_examples "uses the outer group" do
+    let(:doubled) { outer_value * 2 }
+
+    context "when nested" do
+      it "sees the outer group" do
+        T.reveal_type(outer_value) # error: `T.untyped`
+      end
+    end
+  end
+
+  describe "includer" do
+    include_examples "uses the outer group"
+  end
+end
