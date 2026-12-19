@@ -872,8 +872,6 @@ ExpressionPtr node2TreeImplBody(DesugarContext dctx, parser::Node *what) {
                     return;
                 }
 
-                auto methodName = MK::Symbol(locZeroLen, send->method);
-
                 // Pop the BlockPass off the end of the arguments, if there is one. (e.g. the `&:b` in `foo(&:b)`)
                 // Note: this does *not* handle regular block arguments (e.g. `foo { }`),
                 //       which are handled separately in the`parser::Block *` case.
@@ -1000,7 +998,7 @@ ExpressionPtr node2TreeImplBody(DesugarContext dctx, parser::Node *what) {
 
                     Send::ARGS_store sendargs;
                     sendargs.emplace_back(move(rec));
-                    sendargs.emplace_back(move(methodName));
+                    sendargs.emplace_back(MK::Symbol(locZeroLen, send->method));
                     sendargs.emplace_back(move(args));
                     sendargs.emplace_back(move(kwargs));
                     ExpressionPtr res;
@@ -1074,7 +1072,7 @@ ExpressionPtr node2TreeImplBody(DesugarContext dctx, parser::Node *what) {
                             Send::ARGS_store sendargs;
                             sendargs.reserve(3 + args.size());
                             sendargs.emplace_back(move(rec));
-                            sendargs.emplace_back(move(methodName));
+                            sendargs.emplace_back(MK::Symbol(locZeroLen, send->method));
                             sendargs.emplace_back(move(blockPassArg));
 
                             numPosArgs += 3;
