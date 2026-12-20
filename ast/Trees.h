@@ -263,10 +263,9 @@ public:
         if (this->ptr == 0) {
             return nullptr;
         }
-        auto p = as_tree<E>();
-        ENFORCE(p);
+        auto *p = &cast_tree_nonnull<E>(*this);
         release();
-        return std::unique_ptr<E>(p.get());
+        return std::unique_ptr<E>(p);
     }
 };
 
