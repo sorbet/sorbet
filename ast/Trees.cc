@@ -1050,10 +1050,7 @@ string Send::showRaw(const core::GlobalState &gs, int tabs) const {
     fmt::format_to(std::back_inserter(buf), "pos_args = {}\n", this->numPosArgs_);
     printTabs(buf, tabs + 1);
     fmt::format_to(std::back_inserter(buf), "args = [\n");
-    for (auto &a : args) {
-        if (this->hasBlock() && a == args.back()) {
-            continue;
-        }
+    for (auto &a : nonBlockArgs()) {
         printTabs(buf, tabs + 2);
         fmt::format_to(std::back_inserter(buf), "{}\n", a.showRaw(gs, tabs + 2));
     }
@@ -1817,10 +1814,7 @@ string Send::showRawWithLocs(const core::GlobalState &gs, core::FileRef file, in
     fmt::format_to(std::back_inserter(buf), "pos_args = {}\n", this->numPosArgs_);
     printTabs(buf, tabs + 1);
     fmt::format_to(std::back_inserter(buf), "args = [\n");
-    for (auto &a : args) {
-        if (this->hasBlock() && a == args.back()) {
-            continue;
-        }
+    for (auto &a : nonBlockArgs()) {
         printTabs(buf, tabs + 2);
         fmt::format_to(std::back_inserter(buf), "{}\n", a.showRawWithLocs(gs, file, tabs + 2));
     }
