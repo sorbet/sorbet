@@ -206,11 +206,11 @@ void Retry::_sanityCheck() {}
 void Send::_sanityCheck() {
     ENFORCE(recv);
     ENFORCE(fun.exists());
-    ENFORCE(numPosArgs_ <= args.size(), "Expected {} positional arguments, but only have {} args", numPosArgs_,
-            args.size());
+    ENFORCE(numPosArgs_ <= args().size(), "Expected {} positional arguments, but only have {} args", numPosArgs_,
+            args().size());
 
     if (hasBlock() || hasKwArgs()) {
-        ENFORCE(args.size() > numPosArgs_);
+        ENFORCE(args().size() > numPosArgs_);
     }
 
     if (hasBlock()) {
@@ -221,7 +221,7 @@ void Send::_sanityCheck() {
         ENFORCE(arg.tag() != ast::Tag::Block);
     }
 
-    for (auto &node : args) {
+    for (auto &node : args()) {
         ENFORCE(node);
     }
 }

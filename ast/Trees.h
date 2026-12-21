@@ -920,7 +920,15 @@ private:
     // > <a, b, c, 10, d, nil, &blk>
     //
     // We make the args store private to avoid code that is tightly bound to this layout.
-    ARGS_store args;
+    ARGS_store args_;
+
+    // All read-only access to the arguments goes through these, so that the storage can change independently.
+    absl::Span<ExpressionPtr> args() {
+        return absl::MakeSpan(args_);
+    }
+    absl::Span<const ExpressionPtr> args() const {
+        return absl::MakeConstSpan(args_);
+    }
 
 public:
     Send(core::LocOffsets loc, ExpressionPtr recv, core::NameRef fun, core::LocOffsets funLoc, uint16_t numPosArgs,
@@ -958,7 +966,7 @@ public:
     // Returns the raw arguments vector. Please avoid using unless absolutely necessary; it is easier to query
     // arguments via methods on Send. It is a footgun.
     const ARGS_store &rawArgsDoNotUse() const {
-        return args;
+        return args_;
     }
 
     // Returns a loc covering the arguments in the send. Does not cover the block argument.
@@ -969,12 +977,12 @@ public:
     }
 
     bool onlyPosArgs() const {
-        return numPosArgs_ == args.size();
+        return numPosArgs_ == args().size();
     }
 
     // The number of keyword arguments in the Send.
     uint16_t numKwArgs() const {
-        uint16_t range = args.size() - numPosArgs_ - (hasKwSplat() ? 1 : 0) - (hasBlock() ? 1 : 0);
+        uint16_t range = args().size() - numPosArgs_ - (hasKwSplat() ? 1 : 0) - (hasBlock() ? 1 : 0);
         ENFORCE(range % 2 == 0);
         return range / 2;
     }
@@ -982,28 +990,28 @@ public:
     // Get the ith positional argument.
     ExpressionPtr &getPosArg(uint16_t idx) {
         ENFORCE(idx < numPosArgs_);
-        return args[idx];
+        return args()[idx];
     }
 
     const ExpressionPtr &getPosArg(uint16_t idx) const {
         ENFORCE(idx < numPosArgs_);
-        return args[idx];
+        return args()[idx];
     }
 
     absl::Span<const ExpressionPtr> posArgs() const {
-        return absl::MakeSpan(args.begin(), numPosArgs_);
+        return absl::MakeSpan(args().begin(), numPosArgs_);
     }
 
     absl::Span<ExpressionPtr> posArgs() {
-        return absl::MakeSpan(args.begin(), numPosArgs_);
+        return absl::MakeSpan(args().begin(), numPosArgs_);
     }
 
     absl::Span<const ExpressionPtr> nonBlockArgs() const {
-        return absl::MakeSpan(args.begin(), numNonBlockArgs());
+        return absl::MakeSpan(args().begin(), numNonBlockArgs());
     }
 
     absl::Span<ExpressionPtr> nonBlockArgs() {
-        return absl::MakeSpan(args.begin(), numNonBlockArgs());
+        return absl::MakeSpan(args().begin(), numNonBlockArgs());
     }
 
     // Remove all arguments to the function, including the block argument.
@@ -1011,13 +1019,13 @@ public:
 
     core::KwPairSpan<ExpressionPtr> kwArgPairs() {
         const auto pairs = numKwArgs();
-        auto i = args.begin() + numPosArgs_;
+        auto i = args().begin() + numPosArgs_;
         return core::KwPairSpan<ExpressionPtr>{absl::MakeSpan(i, i + pairs * 2)};
     }
 
     core::KwPairSpan<const ExpressionPtr> kwArgPairs() const {
         const auto pairs = numKwArgs();
-        auto i = args.begin() + numPosArgs_;
+        auto i = args().begin() + numPosArgs_;
         return core::KwPairSpan<const ExpressionPtr>{absl::MakeSpan(i, i + pairs * 2)};
     }
 
@@ -1025,26 +1033,26 @@ public:
     ExpressionPtr &getKwKey(uint16_t argnum) {
         ENFORCE(argnum < numKwArgs());
         auto rawIdx = numPosArgs_ + (argnum * 2);
-        return args[rawIdx];
+        return args()[rawIdx];
     }
 
     const ExpressionPtr &getKwKey(uint16_t argnum) const {
         ENFORCE(argnum < numKwArgs());
         auto rawIdx = numPosArgs_ + (argnum * 2);
-        return args[rawIdx];
+        return args()[rawIdx];
     }
 
     // Get the ith keyword argument value. Indices begin at 0, regardless of the number of positional arguments.
     ExpressionPtr &getKwValue(uint16_t argnum) {
         ENFORCE(argnum < numKwArgs());
         auto rawIdx = numPosArgs_ + (argnum * 2) + 1;
-        return args[rawIdx];
+        return args()[rawIdx];
     }
 
     const ExpressionPtr &getKwValue(uint16_t argnum) const {
         ENFORCE(argnum < numKwArgs());
         auto rawIdx = numPosArgs_ + (argnum * 2) + 1;
-        return args[rawIdx];
+        return args()[rawIdx];
     }
 
     // True when this send contains a block argument.
@@ -1059,12 +1067,12 @@ public:
 
     // True when there are either keyword args, or a keyword splat.
     bool hasKwArgs() const {
-        return args.size() > (numPosArgs_ + (hasBlock() ? 1 : 0));
+        return args().size() > (numPosArgs_ + (hasBlock() ? 1 : 0));
     }
 
     // True when there is a keyword args splat present. hasKwSplat -> hasKwArgs, but not the other way around.
     bool hasKwSplat() const {
-        return (args.size() - numPosArgs_ - (hasBlock() ? 1 : 0)) & 0x1;
+        return (args().size() - numPosArgs_ - (hasBlock() ? 1 : 0)) & 0x1;
     }
 
     // True when this send contains at least one of the following:
@@ -1082,13 +1090,13 @@ public:
     }
 
     const ExpressionPtr &getNonBlockArg(uint16_t idx) const {
-        ENFORCE(idx < args.size() - (hasBlock() ? 1 : 0));
-        return args[idx];
+        ENFORCE(idx < args().size() - (hasBlock() ? 1 : 0));
+        return args()[idx];
     }
 
     ExpressionPtr &getNonBlockArg(uint16_t idx) {
-        ENFORCE(idx < args.size() - (hasBlock() ? 1 : 0));
-        return args[idx];
+        ENFORCE(idx < args().size() - (hasBlock() ? 1 : 0));
+        return args()[idx];
     }
 
     // Returns a new ast::Send with a different loc, receiver, and function.
