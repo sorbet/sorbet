@@ -16,3 +16,8 @@ T.reveal_type(Pathname.glob(['*.rb', Pathname('/')]) { puts _1 }) # error: `NilC
 
 T.reveal_type(Pathname('/usr/bin').glob(['*.d', Pathname('/')])) # error: `T::Array[Pathname]`
 T.reveal_type(Pathname('/usr/bin').glob(['*.d', Pathname('/')]) { puts _1 }) # error: `NilClass`
+
+Pathname('/etc/hosts').each_line(chomp: true) do |line|
+  T.reveal_type(line) # error: `String`
+end
+T.reveal_type(Pathname('/etc/hosts').each_line(chomp: true)) # error: `T::Enumerator[String]`
