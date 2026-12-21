@@ -217,9 +217,8 @@ void Send::_sanityCheck() {
         ENFORCE(block() != nullptr);
     }
 
-    const int end = args.size() - (hasBlock() ? 1 : 0);
-    for (int i = 0; i < end; i++) {
-        ENFORCE(args[i].tag() != ast::Tag::Block);
+    for (auto &arg : nonBlockArgs()) {
+        ENFORCE(arg.tag() != ast::Tag::Block);
     }
 
     for (auto &node : args) {
