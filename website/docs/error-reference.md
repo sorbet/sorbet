@@ -3953,15 +3953,12 @@ takes_no_block {} # error: does not take a block
 
 Why only sometimes? Technically all methods in Ruby are allowed to accept blocks. (Unlike positional arguments, if a method does not declare that it accepts a block argument but a caller passes one anyways the Ruby VM does not raise an exception.)
 
-For historical reasons, Sorbet did not require that a `sig` mention the `blk` parameter if its method used `yield` from the beginning of Sorbet adoption. It later required this, but for reasons of backwards compatibility, it's only checked in `# typed: strict` or higher files.
-
-Therefore, error 7035 is somewhat special in that it can be reported in `# typed: true` files, but **only** if the method being passed a block is itself defined in a `# typed: strict` file.
+For historical reasons, Sorbet did not require that a `sig` mention the `blk` parameter if its method used `yield` from the beginning of Sorbet adoption. It later required this, and the error is now reported for any method with a `sig` whose block parameter type is bottom, whatever the strictness level of the file that defines the method.
 
 Regardless, to fix this error, either:
 
 1.  Remove the block from this call site (using the autocorrect), or
-2.  Update the called method's definition to mention block argument, or
-3.  Drop the strictness level of file containing the called method's definition to `# typed: true` or lower (**only** as a **last resort**).
+2.  Update the called method's definition to mention block argument.
 
 ## 7036
 
