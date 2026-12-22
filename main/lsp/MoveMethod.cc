@@ -146,8 +146,19 @@ public:
             if (sendResp->dispatchResult->secondary != nullptr) {
                 return;
             }
+            // These sends have a `<Magic>` receiver, whose loc is not the real receiver's.
+            if (sendResp->originalName == core::Names::callWithSplat() ||
+                sendResp->originalName == core::Names::callWithBlockPass() ||
+                sendResp->originalName == core::Names::callWithSplatAndBlockPass()) {
+                return;
+            }
+            // Receivers such as implicit `self` or synthesized `<Magic>` don't have locs.
+            auto receiverLoc = sendResp->receiverLoc();
+            if (!receiverLoc.exists() || receiverLoc.empty()) {
+                return;
+            }
 
-            edits[sendResp->receiverLoc()] = newName;
+            edits[receiverLoc] = newName;
         }
     }
 }; // MethodCallSiteRenamer

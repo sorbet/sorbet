@@ -10,7 +10,7 @@ namespace sorbet::core {
 void TypeErrorDiagnostics::maybeAutocorrect(const GlobalState &gs, ErrorBuilder &e, Loc loc,
                                             const TypeConstraint &constrOrig, const TypePtr &expectedType,
                                             const TypePtr &actualType) {
-    if (!loc.exists()) {
+    if (!loc.exists() || loc.empty()) {
         return;
     }
 
