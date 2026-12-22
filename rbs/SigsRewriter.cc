@@ -512,29 +512,21 @@ pm_node_t *SigsRewriter::rewriteBody(pm_node_t *node) {
 
     // Handle statements nodes (class/module bodies with multiple statements)
     if (auto *statements = down_cast<pm_statements_node_t>(node)) {
-        // Save old statements before modifying (pm_node_list_append can realloc, invalidating pointers)
-        pm_node_list_t oldStmts = statements->body;
-        statements->body = (pm_node_list_t){.size = 0, .capacity = 0, .nodes = nullptr};
-
-        // For each statement, insert signatures before it if it's a signature target
-        for (size_t i = 0; i < oldStmts.size; i++) {
-            pm_node_t *stmt = oldStmts.nodes[i];
-
+        // Prism lists have no spare capacity. Collect the rewritten body, then copy it into the arena once.
+        vector<pm_node_t *> rewritten;
+        rewritten.reserve(statements->body.size);
+        for (auto *stmt : absl::MakeSpan(statements->body.nodes, statements->body.size)) {
             if (canHaveSignature(stmt, parser, ctx.state)) {
                 if (auto signatures = signaturesForNode(stmt)) {
-                    // Add all signatures
-                    for (auto sig : *signatures) {
-                        prism.appendNode(statements->body, sig);
-                    }
+                    rewritten.insert(rewritten.end(), signatures->begin(), signatures->end());
                 }
             }
 
             rewriteNode(stmt);
-
-            // Add the rewritten statement
-            prism.appendNode(statements->body, stmt);
+            rewritten.push_back(stmt);
         }
 
+        statements->body = prism.copyNodesToList(absl::MakeSpan(rewritten));
         return node;
     }
 

@@ -2,6 +2,7 @@
 +-- locals: []
 +-- statements:
     @ StatementsNode (location: (3,0)-(8,3))
+    +-- StatementsFlags: nil
     +-- body: (length: 3)
         +-- @ CallNode (location: (3,0)-(3,13))
         |   +-- CallNodeFlags: ignore_visibility
@@ -80,6 +81,7 @@
             +-- parameters: nil
             +-- body:
             |   @ StatementsNode (location: (7,2)-(7,16))
+            |   +-- StatementsFlags: nil
             |   +-- body: (length: 1)
             |       +-- @ LocalVariableWriteNode (location: (7,2)-(7,16))
             |           +-- name: :x
