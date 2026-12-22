@@ -421,9 +421,13 @@ unique_ptr<Error> reportMissingKwargs(const GlobalState &gs, const DispatchArgs 
         // parens added for `m &blk` would end before the block pass.
         bool canInsertLabels;
         if (args.locs.args.empty()) {
-            auto isBlockPass =
-                args.block != nullptr && absl::StartsWith(args.blockLoc(gs).source(gs).value_or(""), "&");
-            canInsertLabels = !isBlockPass && absl::StripAsciiWhitespace(argsLoc.source(gs).value_or("")).empty();
+            if (args.block != nullptr) {
+                auto blockSource = args.blockLoc(gs).source(gs).value_or("");
+                auto isBlockPass = absl::StartsWith(blockSource, "&");
+                canInsertLabels = !isBlockPass && absl::StripAsciiWhitespace(blockSource).empty();
+            } else {
+                canInsertLabels = false;
+            }
         } else {
             canInsertLabels = absl::c_none_of(args.locs.args, [](auto loc) { return !loc.exists() || loc.empty(); });
         }
