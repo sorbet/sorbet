@@ -204,7 +204,6 @@ void autocorrectReceiver(const core::GlobalState &gs, core::ErrorBuilder &e, con
         e.replaceWith(fmt::format("Wrap in `{}`", wrapInFn), args.funLoc(), "= {}({}) {}", wrapInFn,
                       args.receiverLoc().source(gs).value(), args.name.shortName(gs));
     } else if (!args.receiverLoc().empty()) {
-        // An implicit `self` and the receiver of `&.` have empty locs, which would get an empty wrapper.
         e.replaceWith(fmt::format("Wrap in `{}`", wrapInFn), args.receiverLoc(), "{}({})", wrapInFn,
                       args.receiverLoc().source(gs).value());
     }
@@ -424,7 +423,7 @@ unique_ptr<Error> reportMissingKwargs(const GlobalState &gs, const DispatchArgs 
         if (args.locs.args.empty()) {
             auto isBlockPass =
                 args.block != nullptr && absl::StartsWith(args.blockLoc(gs).source(gs).value_or(""), "&");
-            canInsertLabels = absl::StripAsciiWhitespace(argsLoc.source(gs).value_or("")).empty() && !isBlockPass;
+            canInsertLabels = !isBlockPass && absl::StripAsciiWhitespace(argsLoc.source(gs).value_or("")).empty();
         } else {
             canInsertLabels = absl::c_none_of(args.locs.args, [](auto loc) { return !loc.exists() || loc.empty(); });
         }

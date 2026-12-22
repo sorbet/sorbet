@@ -152,8 +152,7 @@ public:
                 sendResp->originalName == core::Names::callWithSplatAndBlockPass()) {
                 return;
             }
-            // An implicit `self`, the receiver of `&.` and the `<Magic>` receiver of `x && x.m` have empty locs, so
-            // replacing them would insert the module's name in front of the call or the `&&`.
+            // Receivers such as implicit `self` or synthesized `<Magic>` don't have locs.
             auto receiverLoc = sendResp->receiverLoc();
             if (!receiverLoc.exists() || receiverLoc.empty()) {
                 return;
