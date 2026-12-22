@@ -259,6 +259,35 @@ If the code absolutely must use inheritance and cannot use composition, either:
 
 - Change the superclass from `T::Struct` to `T::InexactStruct`. This causes Sorbet to no longer statically check the types of any arguments passed to the `initialize` method on the subclass, but does allow defining `T::Struct` hierarchies. This should only be used as a last resort.
 
+## Immutable structs with `T::ImmutableStruct`
+
+`T::ImmutableStruct` is like `T::Struct`, except that it only allows `const` properties, and its instances are frozen after initialization:
+
+```ruby
+class Point < T::ImmutableStruct
+  const :x, Integer
+  const :y, Integer
+
+  prop :z, Integer
+  # ^ error: Cannot use `prop` in an immutable struct
+end
+
+point = Point.new(x: 1, y: 2)
+point.frozen? # => true
+```
+
+Some things to be aware of:
+
+- Freezing applies to the whole object, so any method that sets an instance variable (including memoization like `@foo ||= ...`) raises a `FrozenError`.
+
+- Freezing is shallow. Mutable values stored in a property (like an `Array` or `Hash`) can still be mutated unless they are frozen separately.
+
+- The [`with`](#immutable-property-updates-using-with) method raises an exception. To create a modified copy, call `new` with all the properties.
+
+- Instances created with [`from_hash`](#serialize-and-from_hash-converting-tstruct-to-and-from-hash) are not frozen, because `from_hash` does not call `initialize`.
+
+- Like `T::Struct`, a class which inherits from `T::ImmutableStruct` cannot be subclassed. Unlike `T::Struct`, this is only checked at runtime.
+
 <br>
 
 ---
