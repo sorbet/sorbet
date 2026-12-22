@@ -275,12 +275,12 @@ Assign::Assign(core::LocOffsets loc, ExpressionPtr lhs, ExpressionPtr rhs)
 Send::Send(core::LocOffsets loc, ExpressionPtr recv, core::NameRef fun, core::LocOffsets funLoc, uint16_t numPosArgs,
            Send::ARGS_store args, Flags flags)
     : loc(loc), fun(fun), funLoc(funLoc), flags(flags), numPosArgs_(numPosArgs), recv(std::move(recv)),
-      args(std::move(args)) {
+      args_(std::move(args)) {
     categoryCounterInc("trees", "send");
     if (hasBlock()) {
         counterInc("trees.send.with_block");
     }
-    histogramInc("trees.send.args", this->args.size());
+    histogramInc("trees.send.args", this->args_.size());
     _sanityCheck();
 }
 
@@ -1010,7 +1010,7 @@ string Rescue::showRaw(const core::GlobalState &gs, int tabs) const {
 string Send::toStringWithTabs(const core::GlobalState &gs, int tabs) const {
     fmt::memory_buffer buf;
     fmt::format_to(std::back_inserter(buf), "{}.{}", this->recv.toStringWithTabs(gs, tabs), this->fun.toString(gs));
-    printArgs(gs, buf, this->args, tabs);
+    printArgs(gs, buf, args(), tabs);
     if (this->hasBlock()) {
         fmt::format_to(std::back_inserter(buf), "{}", this->block()->toStringWithTabs(gs, tabs));
     }
@@ -1085,7 +1085,7 @@ string Self::showRawWithLocs(const core::GlobalState &gs, core::FileRef file, in
 
 const ast::Block *Send::block() const {
     if (hasBlock()) {
-        auto block = ast::cast_tree<ast::Block>(this->args.back());
+        auto block = ast::cast_tree<ast::Block>(args().back());
         ENFORCE(block);
         return block;
     } else {
@@ -1095,7 +1095,7 @@ const ast::Block *Send::block() const {
 
 ast::Block *Send::block() {
     if (hasBlock()) {
-        auto block = ast::cast_tree<ast::Block>(this->args.back());
+        auto block = ast::cast_tree<ast::Block>(args().back());
         ENFORCE(block);
         return block;
     } else {
@@ -1105,25 +1105,25 @@ ast::Block *Send::block() {
 
 const ExpressionPtr *Send::rawBlock() const {
     if (hasBlock()) {
-        return &this->args.back();
+        return &args().back();
     }
     return nullptr;
 }
 
 ExpressionPtr *Send::rawBlock() {
     if (hasBlock()) {
-        return &this->args.back();
+        return &args().back();
     }
     return nullptr;
 }
 
 const ExpressionPtr *Send::kwSplat() const {
     if (hasKwSplat()) {
-        auto index = this->args.size() - 1;
+        auto index = args().size() - 1;
         if (hasBlock()) {
             index = index - 1;
         }
-        return &this->args[index];
+        return &args()[index];
     }
     return nullptr;
 }
@@ -1132,8 +1132,8 @@ core::LocOffsets Send::argsLoc() const {
     if (!this->hasPosArgs() && !this->hasKwArgs()) {
         return core::LocOffsets();
     }
-    auto begin = this->args.begin();
-    auto end = this->args.end() - 1;
+    auto begin = args().begin();
+    auto end = args().end() - 1;
     if (this->hasBlock()) {
         end = end - 1;
     }
@@ -1142,47 +1142,47 @@ core::LocOffsets Send::argsLoc() const {
 
 ExpressionPtr *Send::kwSplat() {
     if (hasKwSplat()) {
-        auto index = this->args.size() - 1;
+        auto index = args().size() - 1;
         if (hasBlock()) {
             index = index - 1;
         }
-        return &this->args[index];
+        return &args()[index];
     }
     return nullptr;
 }
 
 void Send::clearArgs() {
-    this->args.clear();
+    this->args_.clear();
     this->flags.blockType = BlockType::None;
     this->numPosArgs_ = 0;
 }
 
 void Send::addPosArg(ExpressionPtr ptr) {
-    this->args.emplace(this->args.begin() + numPosArgs_, move(ptr));
+    this->args_.emplace(this->args_.begin() + numPosArgs_, move(ptr));
     this->numPosArgs_++;
 }
 
 void Send::insertPosArg(uint16_t index, ExpressionPtr arg) {
     ENFORCE(index <= numPosArgs_);
-    this->args.emplace(this->args.begin() + index, std::move(arg));
+    this->args_.emplace(this->args_.begin() + index, std::move(arg));
     this->numPosArgs_++;
 }
 
 void Send::setBlock(ExpressionPtr block, BlockType type) {
     if (hasBlock()) {
-        this->args.pop_back();
+        this->args_.pop_back();
         flags.blockType = BlockType::None;
     }
 
     if (block != nullptr) {
-        this->args.emplace_back(move(block));
+        this->args_.emplace_back(move(block));
         flags.blockType = type;
         ENFORCE(this->block() != nullptr);
     }
 }
 
 ExpressionPtr Send::withNewBody(core::LocOffsets loc, ExpressionPtr recv, core::NameRef fun) {
-    auto rv = make_expression<Send>(loc, move(recv), fun, funLoc, numPosArgs_, std::move(args), flags);
+    auto rv = make_expression<Send>(loc, move(recv), fun, funLoc, numPosArgs_, std::move(args_), flags);
 
     // Reset important metadata on this function.
     this->numPosArgs_ = 0;
