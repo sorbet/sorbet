@@ -1058,9 +1058,6 @@ ast::ExpressionPtr runSingle(core::MutableContext ctx, bool isClass, const ast::
     return nullptr;
 }
 
-// Iterates over each top-level statement of a block body. Block bodies are either an `InsSeq`
-// (multi-statement) or a single ExpressionPtr (one statement); the caller usually wants to
-// treat both shapes uniformly.
 template <typename F> void forEachBlockBodyStmt(ast::ExpressionPtr &body, F &&fn) {
     if (auto bodySeq = ast::cast_tree<ast::InsSeq>(body)) {
         for (auto &exp : bodySeq->stats) {
@@ -1072,7 +1069,6 @@ template <typename F> void forEachBlockBodyStmt(ast::ExpressionPtr &body, F &&fn
     }
 }
 
-// Returns the underlying NameRef of a string-literal arg, or nullopt otherwise.
 std::optional<core::NameRef> asStringLiteral(const ast::ExpressionPtr &expr) {
     auto lit = ast::cast_tree<ast::Literal>(expr);
     if (lit == nullptr || !lit->isString()) {
@@ -1081,7 +1077,6 @@ std::optional<core::NameRef> asStringLiteral(const ast::ExpressionPtr &expr) {
     return lit->asString();
 }
 
-// Returns the underlying NameRef of a symbol-literal arg, or nullopt otherwise.
 std::optional<core::NameRef> asSymbolLiteral(const ast::ExpressionPtr &expr) {
     auto lit = ast::cast_tree<ast::Literal>(expr);
     if (lit == nullptr || !lit->isSymbol()) {
@@ -1171,8 +1166,6 @@ ast::ExpressionPtr cloneAsRSpecPrefixed(core::MutableContext ctx, ast::Send *sen
     ast::Send::Flags newFlags;
     newFlags.isRewriterSynthesized = true;
     if (send->hasBlock()) {
-        // Send stores the block as the last entry in `args`. We need to deep-copy that whole
-        // entry (the `ast::Block` tree) into our new send.
         auto *blockExpr = send->rawBlock();
         ENFORCE(blockExpr != nullptr);
         newArgs.emplace_back(blockExpr->deepCopy());
@@ -1222,7 +1215,7 @@ void Minitest::runOnClassDef(core::MutableContext ctx, ast::ClassDef *classDef) 
         if (send == nullptr || !send->hasBlock()) {
             continue;
         }
-        if (!isRSpec(ctx, send->recv) || send->fun != core::Names::sharedContext() || send->numPosArgs() < 1) {
+        if (send->fun != core::Names::sharedContext() || send->numPosArgs() < 1 || !isRSpec(ctx, send->recv)) {
             continue;
         }
         auto nameOpt = asStringLiteral(send->getPosArg(0));
@@ -1286,9 +1279,6 @@ vector<ast::ExpressionPtr> Minitest::run(core::MutableContext ctx, bool isClass,
             if (bodySend == nullptr) {
                 return;
             }
-            // Only treat bare shared_examples-family calls as if we were inside a describe.
-            // For anything else (including bare `let`/`before`/`it`), keep `insideDescribe=false`
-            // so `runSingle` drops it instead of emitting root-scoped pollution.
             bool isBareSharedExamples = bodySend->recv.isSelfReference() && isSharedExamplesName(bodySend->fun);
             auto result = runSingle(ctx, /* isClass */ false, /* maybeSharedExamplesName */ nullptr, bodySend,
                                     /* insideDescribe */ isBareSharedExamples);
