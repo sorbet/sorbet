@@ -26,6 +26,10 @@ struct NameDef {
 
 NameDef names[] = {
     {"initialize"},
+    {"initialize_copy"},
+    {"initialize_dup"},
+    {"initialize_clone"},
+    {"respond_to_missing_p", "respond_to_missing?"},
     {"andAnd", "&&"},
     {"orOr", "||"},
     {"orAsgn", "||="},
