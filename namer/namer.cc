@@ -3024,6 +3024,21 @@ public:
             }
         }
     }
+
+    // `TreeWalk` doesn't visit a constant literal's scope, which can contain definitions, as in
+    // `(class A; end)::B`. `SymbolFinder` walks into scopes to find them, so walk into the same
+    // scopes here to give their trees the symbols it entered.
+    void postTransformUnresolvedConstantLit(core::Context ctx, ast::ExpressionPtr &tree) {
+        auto &outermostScope = ast::cast_tree_nonnull<ast::UnresolvedConstantLit>(tree).outermostScope();
+        ast::TreeWalk::apply(ctx, *this, outermostScope);
+    }
+
+    void postTransformConstantLit(core::Context ctx, ast::ExpressionPtr &tree) {
+        auto original = ast::cast_tree_nonnull<ast::ConstantLit>(tree).original();
+        if (original != nullptr) {
+            ast::TreeWalk::apply(ctx, *this, original->outermostScope());
+        }
+    }
 };
 
 AllFoundDefinitions findSymbols(const core::GlobalState &gs, absl::Span<ast::ParsedFile> trees, WorkerPool &workers) {
