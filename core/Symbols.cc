@@ -544,32 +544,16 @@ MethodRef ClassOrModule::findParentMethodTransitive(const GlobalState &gs, NameR
     return Symbols::noMethod();
 }
 
-bool singleFileDefinition(const GlobalState &gs, absl::Span<const Loc> locs, core::FileRef file) {
-    bool result = false;
-
-    for (auto &loc : locs) {
-        if (loc.file() != file) {
-            return false;
+Loc SymbolRef::onlyDefinitionInFile(const GlobalState &gs, core::FileRef file) const {
+    Loc result;
+    for (auto loc : locs(gs)) {
+        if (loc.file() == file) {
+            result = loc;
+        } else {
+            return Loc::none();
         }
-
-        result = true;
     }
-
     return result;
-}
-
-// Returns true if the given symbol is only defined in a given file.
-bool SymbolRef::isOnlyDefinedInFile(const GlobalState &gs, core::FileRef file) const {
-    return singleFileDefinition(gs, locs(gs), file);
-}
-
-// Returns true if the given class/module is only defined in a given file (not accounting for RBIs).
-bool ClassOrModuleRef::isOnlyDefinedInFile(const GlobalState &gs, core::FileRef file) const {
-    if (file.data(gs).isRBI()) {
-        return false;
-    }
-
-    return singleFileDefinition(gs, data(gs)->locs(), file);
 }
 
 // Documented in SymbolRef.h

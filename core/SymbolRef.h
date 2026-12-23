@@ -164,8 +164,6 @@ public:
     };
     std::string show(const GlobalState &gs, ShowOptions options) const;
 
-    bool isOnlyDefinedInFile(const GlobalState &gs, core::FileRef file) const;
-
     // Given a symbol like <PackageSpecRegistry>::Project::Foo, returns true.
     // Given any other symbol, returns false.
     // Also returns false if called on core::Symbols::noClassOrModule().
@@ -495,7 +493,8 @@ public:
         return unsafeTableIndex() != 0;
     }
 
-    bool isOnlyDefinedInFile(const GlobalState &gs, core::FileRef file) const;
+    // If no file other than `file` defines this symbol, its loc in `file`. Otherwise, `Loc::none()`.
+    Loc onlyDefinitionInFile(const GlobalState &gs, core::FileRef file) const;
 
     bool isSynthetic() const;
 

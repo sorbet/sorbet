@@ -506,8 +506,11 @@ private:
     static void checkReferenceOrder(core::Context ctx, core::SymbolRef resolutionResult,
                                     const ast::UnresolvedConstantLit &c,
                                     const UnorderedMap<core::SymbolRef, core::LocOffsets> &firstDefinitionLocs) {
-        if (!ctx.file.data(ctx).isRBI() && resolutionResult.exists() &&
-            resolutionResult.isOnlyDefinedInFile(ctx.state, ctx.file)) {
+        if (ctx.file.data(ctx).isRBI() || !resolutionResult.exists()) {
+            return;
+        }
+        auto locHere = resolutionResult.onlyDefinitionInFile(ctx, ctx.file);
+        if (locHere.exists()) {
             core::LocOffsets defLoc;
             const auto it = firstDefinitionLocs.find(resolutionResult);
 
@@ -518,9 +521,9 @@ private:
                 defLoc = it->second;
             } else {
                 // If the symbol isn't in the local first defs table, that means its loc
-                // in the symbol table is the same as its first definition in this file.
+                // in this file is the same as its first definition in this file.
                 // (We skip storing redundant information in firstDefinitionLocs to save memory)
-                defLoc = resolutionResult.loc(ctx).offsets();
+                defLoc = locHere.offsets();
             }
 
             // Check for ordering between reference loc and definition loc.
@@ -2064,11 +2067,10 @@ public:
         // In particular, `firstDefinitionLocs` does not store anything if this symbol is defined in
         // more than one non-RBI file or if it's only defined once in this file.
         // Otherwise, it stores the loc of the first definition of the symbol in this file.
-        if (!ctx.file.data(ctx).isRBI() && loadScopeDepth_ == 0 && sym.isOnlyDefinedInFile(ctx.state, ctx.file)) {
-            auto defLoc = sym.data(ctx)->loc();
+        if (!ctx.file.data(ctx).isRBI() && loadScopeDepth_ == 0) {
+            auto defLoc = core::SymbolRef(sym).onlyDefinitionInFile(ctx, ctx.file);
 
-            if (!defLoc.file().data(ctx).isRBI()) {
-                ENFORCE(defLoc.file() == ctx.file);
+            if (defLoc.exists()) {
                 auto declLoc = original.declLoc;
 
                 if (defLoc.beginPos() > declLoc.endPos()) {
@@ -2260,12 +2262,10 @@ public:
         // In particular, `firstDefinitionLocs` does not store anything if this symbol is defined in
         // more than one non-RBI file or if it's only defined once in this file.
         // Otherwise, it stores the loc of the first definition of the symbol in this file.
-        if (!ctx.file.data(ctx).isRBI() && this->loadTimeScope() &&
-            id->symbol().isOnlyDefinedInFile(ctx.state, ctx.file)) {
-            auto defLoc = id->symbol().loc(ctx);
+        if (!ctx.file.data(ctx).isRBI() && this->loadTimeScope()) {
+            auto defLoc = id->symbol().onlyDefinitionInFile(ctx, ctx.file);
 
-            if (!defLoc.file().data(ctx).isRBI()) {
-                ENFORCE(defLoc.file() == ctx.file);
+            if (defLoc.exists()) {
                 auto declLoc = asgn.loc;
 
                 if (defLoc.beginPos() > declLoc.endPos()) {
