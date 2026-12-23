@@ -1,0 +1,13 @@
+class <emptyTree><<C <root>>> < (::<todo sym>)
+  class <emptyTree>::<C A><<C <todo sym>>> < (::<todo sym>)
+    <emptyTree>::<C X> = 1
+
+    def m<<todo method>>(&<blk>)
+      <emptyTree>
+    end
+  end::<C B>
+
+  def foo<<todo method>>(&<blk>)
+    <emptyTree>
+  end::<C C>
+end
