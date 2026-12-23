@@ -1624,11 +1624,12 @@ ast::ExpressionPtr SerializerImpl::unpickleExpr(serialize::UnPickler &p, const G
             auto numPosArgs = static_cast<uint16_t>(p.getU4());
             auto argsSize = p.getU4();
             auto recv = unpickleExpr(p, gs);
-            ast::Send::ARGS_store store(argsSize);
-            for (auto &expr : store) {
-                expr = unpickleExpr(p, gs);
-            }
-            return ast::MK::Send(loc, std::move(recv), fun, funLoc, numPosArgs, std::move(store), flags);
+            return ast::make_expression<ast::Send>(loc, std::move(recv), fun, funLoc, numPosArgs, argsSize, flags,
+                                                   [&](absl::Span<ast::ExpressionPtr> slots) {
+                                                       for (auto &slot : slots) {
+                                                           slot = unpickleExpr(p, gs);
+                                                       }
+                                                   });
         }
         case ast::Tag::Block: {
             auto loc = unpickleLocOffsets(p);

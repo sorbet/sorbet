@@ -892,6 +892,9 @@ public:
     Flags flags;
 
 private:
+    // 0, 1, 2, or 3 (HEAP_ARGS), see below.  Does double duty as the discriminant
+    // of the `data` member and the size of the inline component thereof.
+    uint8_t argsKind = 0;
     uint16_t numPosArgs_;
 
 public:
@@ -920,19 +923,70 @@ private:
     // > <a, b, c, 10, d, nil, &blk>
     //
     // We make the args store private to avoid code that is tightly bound to this layout.
-    ARGS_store args_;
+
+    // Note that _both_ of these slots are fully constructed ExpressionPtrs (even
+    // if only one of them is used), always.  We store the actual size in the
+    // `argsKind` member above.
+    struct InlineArgs {
+        ExpressionPtr slots[EXPECTED_ARGS_COUNT];
+    };
+
+    // A specialized version of `std::vector` with smaller size and capacity so it fits
+    // into 16 bytes.  As usual for a vector implementation, only [data, data+size) are
+    // live at any one time; all memory after that point is uninitialized.
+    struct HeapArgs {
+        ExpressionPtr *data;
+        uint32_t size;
+        uint32_t capacity;
+    };
+
+    // It is a little weird that we don't have proper constructor and destructor
+    // implementations here.  But since we're actually storing significant information
+    // outside of this structure (i.e. the discriminator for which member of the union
+    // is live), it makes ~more sense to have the implementation elsewhere.
+    union ArgsData {
+        InlineArgs small;
+        HeapArgs heap;
+        ArgsData() : small{} {}
+        ~ArgsData() {}
+    } data;
+    CheckSize(ArgsData, 16, 8);
+
+    static constexpr uint8_t HEAP_ARGS = EXPECTED_ARGS_COUNT + 1;
 
     // All read-only access to the arguments goes through these, so that the storage can change independently.
     absl::Span<ExpressionPtr> args() {
-        return absl::MakeSpan(args_);
+        if (argsKind == HEAP_ARGS) {
+            return {data.heap.data, data.heap.size};
+        }
+        return {data.small.slots, argsKind};
     }
     absl::Span<const ExpressionPtr> args() const {
-        return absl::MakeConstSpan(args_);
+        return const_cast<Send *>(this)->args();
     }
+    void destroyArgs() noexcept;
+    void resizeArgs(size_t size);
+    void finishConstruction();
+
+    // This structure is a little bit of a hack to force callers to distinguish between the public constructor
+    // and the private constructor; Send(..., numPosArgs, {}) is ambiguous -- is {} a `Flags` or an
+    // `ARGS_store`? -- and needing to spell this out makes it obvious.
+    struct InitArgs {};
+    Send(core::LocOffsets loc, ExpressionPtr recv, core::NameRef fun, core::LocOffsets funLoc, uint16_t numPosArgs,
+         Flags flags, InitArgs);
 
 public:
     Send(core::LocOffsets loc, ExpressionPtr recv, core::NameRef fun, core::LocOffsets funLoc, uint16_t numPosArgs,
          ARGS_store args, Flags flags = {});
+    template <class Init>
+    Send(core::LocOffsets loc, ExpressionPtr recv, core::NameRef fun, core::LocOffsets funLoc, uint16_t numPosArgs,
+         size_t count, Flags flags, Init &&fill)
+        : Send(loc, std::move(recv), fun, funLoc, numPosArgs, flags, InitArgs{}) {
+        resizeArgs(count);
+        fill(args());
+        finishConstruction();
+    }
+    ~Send();
 
     ExpressionPtr deepCopy() const;
     bool structurallyEqual(const core::GlobalState &gs, const ExpressionPtr &other, const core::FileRef file) const;
@@ -965,8 +1019,8 @@ public:
 
     // Returns the raw arguments vector. Please avoid using unless absolutely necessary; it is easier to query
     // arguments via methods on Send. It is a footgun.
-    const ARGS_store &rawArgsDoNotUse() const {
-        return args_;
+    absl::Span<const ExpressionPtr> rawArgsDoNotUse() const {
+        return args();
     }
 
     // Returns a loc covering the arguments in the send. Does not cover the block argument.
@@ -1106,7 +1160,7 @@ public:
 
     void _sanityCheck();
 };
-CheckSize(Send, 56, 8);
+CheckSize(Send, 48, 8);
 
 EXPRESSION(Cast) {
 public:
