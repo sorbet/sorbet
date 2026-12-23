@@ -1,4 +1,5 @@
 #include "rewriter/Concern.h"
+#include "ast/BehaviorHelpers.h"
 #include "ast/Helpers.h"
 #include "ast/ast.h"
 #include "core/Names.h"
@@ -77,10 +78,14 @@ void Concern::run(core::MutableContext ctx, ast::ClassDef *klass) {
                 if (!send->recv.isSelfReference()) {
                     continue;
                 }
+                // The block's body is user-written code that moves into `ClassMethods`, so it decides whether
+                // `ClassMethods` defines behavior like any other statements in a module body would.
+                auto blockDefinesBehavior = ast::BehaviorHelpers::statementDefinesBehavior(send->block()->body);
                 if (classMethodsNode) {
                     // ClassMethods module already exists. Let's add the block as one of its members
                     auto *block = send->block();
                     auto classDef = ast::cast_tree<ast::ClassDef>(classMethodsNode);
+                    classDef->flags.definesBehavior = classDef->flags.definesBehavior || blockDefinesBehavior;
 
                     if (auto insSeq = ast::cast_tree<ast::InsSeq>(block->body)) {
                         for (auto &stat : insSeq->stats) {
@@ -106,10 +111,7 @@ void Concern::run(core::MutableContext ctx, ast::ClassDef *klass) {
                     }
                     auto name =
                         ast::MK::UnresolvedConstant(loc, ast::MK::EmptyTree(), core::Names::Constants::ClassMethods());
-                    // Desugar already marked the enclosing class as having behavior (contains method calls).
-                    // This class is synthetic (not a real class), so we don't need to say that it defines behavior.
-                    classMethodsNode =
-                        ast::MK::Module(loc, loc, std::move(name), std::move(rhs), /* definesBehavior */ false);
+                    classMethodsNode = ast::MK::Module(loc, loc, std::move(name), std::move(rhs), blockDefinesBehavior);
                 }
                 continue;
             }
@@ -119,6 +121,7 @@ void Concern::run(core::MutableContext ctx, ast::ClassDef *klass) {
                 if (classMethodsNode) {
                     // ClassMethods module already exists. Let's add mod->rhs into existing module
                     auto classDef = ast::cast_tree<ast::ClassDef>(classMethodsNode);
+                    classDef->flags.definesBehavior = classDef->flags.definesBehavior || mod->flags.definesBehavior;
                     for (auto &elem : mod->rhs) {
                         classDef->rhs.emplace_back(std::move(elem));
                     }

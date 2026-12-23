@@ -8,6 +8,6 @@ module ConcernClassMethods # error: This file must only define behavior in enclo
 #        ^^^^^^^^^^^^^ error: Unable to resolve constant `ActiveSupport`
 #        ^^^^^^^^^^^^^^^^^^^^^^ error: `extend` may only be used on constants in the package that owns them
   class_methods do
-    include Kernel # error: `ConcernClassMethods::ClassMethods` cannot have ancestors, because packages are nested under `ConcernClassMethods::ClassMethods`
+    include Kernel # error: `ConcernClassMethods::ClassMethods` cannot define behavior, because packages are nested under `ConcernClassMethods::ClassMethods`
   end
 end
