@@ -4937,6 +4937,10 @@ public:
     }
     void postTransformConstantLit(core::Context ctx, const ast::ConstantLit &original) {
         ENFORCE(ResolveConstantsWalk::isAlreadyResolved(ctx, original));
+        // `ConstTreeWalk` doesn't visit a constant literal's scope, which can contain definitions.
+        if (auto unresolved = original.original()) {
+            ast::ConstTreeWalk::apply(ctx, *this, unresolved->outermostScope());
+        }
     }
 };
 
