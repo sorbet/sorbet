@@ -1780,7 +1780,9 @@ private:
             }
 
             if (!isUnknown) {
-                if (klass.definesBehavior) {
+                // RBI files are never loaded, so behavior in one can't conflict with the file that defines the
+                // constant, and doesn't protect the canonical loc.
+                if (klass.definesBehavior && !ctx.file.data(ctx).isRBI()) {
                     auto &behaviorLocs = classBehaviorLocs[symbol];
                     behaviorLocs.emplace_back(ctx.locAt(klass.declLoc));
                     symbol.data(ctx)->flags.isBehaviorDefining = true;
