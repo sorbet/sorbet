@@ -1,6 +1,6 @@
 # typed: true
 
 # Only this file, which belongs to the prelude package `Prelude`, defines `PreludeOnly`.
-p(PreludeOnly) # error: `PreludeOnly` referenced before it is defined
+p(PreludeOnly)
 
 class ::PreludeOnly; end

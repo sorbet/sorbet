@@ -493,8 +493,9 @@ public:
         return unsafeTableIndex() != 0;
     }
 
-    // If no file other than `file` defines this symbol, its loc in `file`. Otherwise, `Loc::none()`.
-    Loc onlyDefinitionInFile(const GlobalState &gs, core::FileRef file) const;
+    // If `file` belongs to the package that this symbol's namespace belongs to, and no other file
+    // of that package defines the symbol, returns its loc in `file`. Otherwise, returns `Loc::none()`.
+    Loc onlyDefinitionInOwnPackage(const GlobalState &gs, core::FileRef file) const;
 
     bool isSynthetic() const;
 

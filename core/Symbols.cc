@@ -544,12 +544,18 @@ MethodRef ClassOrModule::findParentMethodTransitive(const GlobalState &gs, NameR
     return Symbols::noMethod();
 }
 
-Loc SymbolRef::onlyDefinitionInFile(const GlobalState &gs, core::FileRef file) const {
+Loc SymbolRef::onlyDefinitionInOwnPackage(const GlobalState &gs, core::FileRef file) const {
+    auto &db = gs.packageDB();
+    auto package = enclosingClass(gs).data(gs)->package;
+    if (db.getPackageNameForFile(file) != package) {
+        return Loc::none();
+    }
+
     Loc result;
     for (auto loc : locs(gs)) {
         if (loc.file() == file) {
             result = loc;
-        } else {
+        } else if (db.getPackageNameForFile(loc.file()) == package) {
             return Loc::none();
         }
     }

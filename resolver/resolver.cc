@@ -500,7 +500,7 @@ private:
 
     // Find load-time out-of-order references.
     // Algorithm:
-    // if resolved symbol is only defined in the current file, and
+    // if resolved symbol is only defined in the current file, counting only files of the symbol's package, and
     //    the definition is after the reference loc,
     // then, report an error.
     static void checkReferenceOrder(core::Context ctx, core::SymbolRef resolutionResult,
@@ -509,7 +509,7 @@ private:
         if (ctx.file.data(ctx).isRBI() || !resolutionResult.exists()) {
             return;
         }
-        auto locHere = resolutionResult.onlyDefinitionInFile(ctx, ctx.file);
+        auto locHere = resolutionResult.onlyDefinitionInOwnPackage(ctx, ctx.file);
         if (locHere.exists()) {
             core::LocOffsets defLoc;
             const auto it = firstDefinitionLocs.find(resolutionResult);
@@ -2065,10 +2065,10 @@ public:
         // storage overhead.
         //
         // In particular, `firstDefinitionLocs` does not store anything if this symbol is defined in
-        // more than one non-RBI file or if it's only defined once in this file.
+        // more than one file of the symbol's package or if it's only defined once in this file.
         // Otherwise, it stores the loc of the first definition of the symbol in this file.
         if (!ctx.file.data(ctx).isRBI() && loadScopeDepth_ == 0) {
-            auto defLoc = core::SymbolRef(sym).onlyDefinitionInFile(ctx, ctx.file);
+            auto defLoc = core::SymbolRef(sym).onlyDefinitionInOwnPackage(ctx, ctx.file);
 
             if (defLoc.exists()) {
                 auto declLoc = original.declLoc;
@@ -2260,10 +2260,10 @@ public:
         // storage overhead.
         //
         // In particular, `firstDefinitionLocs` does not store anything if this symbol is defined in
-        // more than one non-RBI file or if it's only defined once in this file.
+        // more than one file of the symbol's package or if it's only defined once in this file.
         // Otherwise, it stores the loc of the first definition of the symbol in this file.
         if (!ctx.file.data(ctx).isRBI() && this->loadTimeScope()) {
-            auto defLoc = id->symbol().onlyDefinitionInFile(ctx, ctx.file);
+            auto defLoc = id->symbol().onlyDefinitionInOwnPackage(ctx, ctx.file);
 
             if (defLoc.exists()) {
                 auto declLoc = asgn.loc;
