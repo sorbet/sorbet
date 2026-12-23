@@ -372,7 +372,7 @@
     "eslint-plugin-jsx-a11y": "^6.2.3",
     "eslint-plugin-prettier": "^3.1.1",
     "eslint-plugin-react": "^7.16.0",
-    "glob": "^7.1.4",
+    "glob": "^14.0.6",
     "mocha": "^6.2.0",
     "mocha-junit-reporter": "^1.23.1",
     "prettier": "^1.19.1",
