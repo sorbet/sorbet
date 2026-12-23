@@ -17,11 +17,11 @@ end
 class MyClass < RSpec::Core::ExampleGroup
   describe("single shared example with context") do
     shared_examples "my shared example" do |my_param|
-      T.reveal_type(my_param) # error: `NilClass`
+      T.reveal_type(my_param) # error: `T.untyped`
       let(:foo_exists) { 'bar' }
 
       let(:uses_my_param) {
-        T.reveal_type(my_param) # error: `NilClass`
+        T.reveal_type(my_param) # error: `T.untyped`
       }
 
       it "works for #{my_param}" do

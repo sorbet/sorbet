@@ -23,15 +23,22 @@ class <emptyTree><<C <root>>> < (::<todo sym>)
       class <emptyTree>::<C <describe 'single shared example with context'>><<C <todo sym>>> < (<self>)
         module <emptyTree>::<C <shared_examples 'my shared example'>><<C <todo sym>>> < ()
           def foo_exists<<todo method>>(&<blk>)
-            "bar"
+            begin
+              my_param = ::T.unsafe(nil)
+              "bar"
+            end
           end
 
           def uses_my_param<<todo method>>(&<blk>)
-            <emptyTree>::<C T>.reveal_type(my_param)
+            begin
+              my_param = ::T.unsafe(nil)
+              <emptyTree>::<C T>.reveal_type(my_param)
+            end
           end
 
           def <it '::<Magic>.<string-interpolate>("works for ", my_param)'><<todo method>>(&<blk>)
-            [::T.unsafe(nil)].each() do |my_param|
+            begin
+              my_param = ::T.unsafe(nil)
               begin
                 <emptyTree>::<C T>.reveal_type(my_param)
                 <self>.expect(<self>.foo_exists()).to(<self>.eq("bar"))
@@ -40,13 +47,18 @@ class <emptyTree><<C <root>>> < (::<todo sym>)
             end
           end
 
+          my_param = ::T.unsafe(nil)
+
           <emptyTree>::<C T>.reveal_type(my_param)
 
           <runtime method definition of foo_exists>
 
           <runtime method definition of uses_my_param>
 
-          <runtime method definition of <it '::<Magic>.<string-interpolate>("works for ", my_param)'>>
+          begin
+            ::<Magic>.<string-interpolate>("works for ", my_param)
+            <emptyTree>
+          end
 
           ::<Magic>.requires_ancestor() do ||
             <emptyTree>::<C RSpec>::<C Core>::<C ExampleGroup>
@@ -60,15 +72,25 @@ class <emptyTree><<C <root>>> < (::<todo sym>)
       class <emptyTree>::<C <describe 'shared context with 2 params'>><<C <todo sym>>> < (<self>)
         module <emptyTree>::<C <shared_examples 'context with 2 params'>><<C <todo sym>>> < ()
           def value1<<todo method>>(&<blk>)
-            param1
+            begin
+              param1 = ::T.unsafe(nil)
+              param2 = ::T.unsafe(nil)
+              param1
+            end
           end
 
           def value2<<todo method>>(&<blk>)
-            param2
+            begin
+              param1 = ::T.unsafe(nil)
+              param2 = ::T.unsafe(nil)
+              param2
+            end
           end
 
           def <it 'uses the params'><<todo method>>(&<blk>)
-            [::T.unsafe(nil)].each() do |param1, param2|
+            begin
+              param1 = ::T.unsafe(nil)
+              param2 = ::T.unsafe(nil)
               begin
                 <emptyTree>::<C T>.reveal_type(param1)
                 <emptyTree>::<C T>.reveal_type(param2)
@@ -76,11 +98,13 @@ class <emptyTree><<C <root>>> < (::<todo sym>)
             end
           end
 
+          param1 = ::T.unsafe(nil)
+
+          param2 = ::T.unsafe(nil)
+
           <runtime method definition of value1>
 
           <runtime method definition of value2>
-
-          <runtime method definition of <it 'uses the params'>>
 
           ::<Magic>.requires_ancestor() do ||
             <emptyTree>::<C RSpec>::<C Core>::<C ExampleGroup>
@@ -108,27 +132,67 @@ class <emptyTree><<C <root>>> < (::<todo sym>)
       class <emptyTree>::<C <describe 'shared context with 5 params'>><<C <todo sym>>> < (<self>)
         module <emptyTree>::<C <shared_examples 'context with 5 params'>><<C <todo sym>>> < ()
           def value1<<todo method>>(&<blk>)
-            param1
+            begin
+              param1 = ::T.unsafe(nil)
+              param2 = ::T.unsafe(nil)
+              param3 = ::T.unsafe(nil)
+              param4 = ::T.unsafe(nil)
+              param5 = ::T.unsafe(nil)
+              param1
+            end
           end
 
           def value2<<todo method>>(&<blk>)
-            param2
+            begin
+              param1 = ::T.unsafe(nil)
+              param2 = ::T.unsafe(nil)
+              param3 = ::T.unsafe(nil)
+              param4 = ::T.unsafe(nil)
+              param5 = ::T.unsafe(nil)
+              param2
+            end
           end
 
           def value3<<todo method>>(&<blk>)
-            param3
+            begin
+              param1 = ::T.unsafe(nil)
+              param2 = ::T.unsafe(nil)
+              param3 = ::T.unsafe(nil)
+              param4 = ::T.unsafe(nil)
+              param5 = ::T.unsafe(nil)
+              param3
+            end
           end
 
           def value4<<todo method>>(&<blk>)
-            param4
+            begin
+              param1 = ::T.unsafe(nil)
+              param2 = ::T.unsafe(nil)
+              param3 = ::T.unsafe(nil)
+              param4 = ::T.unsafe(nil)
+              param5 = ::T.unsafe(nil)
+              param4
+            end
           end
 
           def value5<<todo method>>(&<blk>)
-            param5
+            begin
+              param1 = ::T.unsafe(nil)
+              param2 = ::T.unsafe(nil)
+              param3 = ::T.unsafe(nil)
+              param4 = ::T.unsafe(nil)
+              param5 = ::T.unsafe(nil)
+              param5
+            end
           end
 
           def <it 'uses the params'><<todo method>>(&<blk>)
-            [::T.unsafe(nil)].each() do |param1, param2, param3, param4, param5|
+            begin
+              param1 = ::T.unsafe(nil)
+              param2 = ::T.unsafe(nil)
+              param3 = ::T.unsafe(nil)
+              param4 = ::T.unsafe(nil)
+              param5 = ::T.unsafe(nil)
               begin
                 <emptyTree>::<C T>.reveal_type(param1)
                 <emptyTree>::<C T>.reveal_type(param2)
@@ -139,6 +203,16 @@ class <emptyTree><<C <root>>> < (::<todo sym>)
             end
           end
 
+          param1 = ::T.unsafe(nil)
+
+          param2 = ::T.unsafe(nil)
+
+          param3 = ::T.unsafe(nil)
+
+          param4 = ::T.unsafe(nil)
+
+          param5 = ::T.unsafe(nil)
+
           <runtime method definition of value1>
 
           <runtime method definition of value2>
@@ -148,8 +222,6 @@ class <emptyTree><<C <root>>> < (::<todo sym>)
           <runtime method definition of value4>
 
           <runtime method definition of value5>
-
-          <runtime method definition of <it 'uses the params'>>
 
           ::<Magic>.requires_ancestor() do ||
             <emptyTree>::<C RSpec>::<C Core>::<C ExampleGroup>
