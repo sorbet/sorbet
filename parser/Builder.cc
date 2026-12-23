@@ -858,9 +858,7 @@ public:
         };
 
         typecase(
-            node.get(),
-            [&](String *s) { dedentLiteral(s); },
-            [&](DString *d) { dedentParts(d->nodes); },
+            node.get(), [&](String *s) { dedentLiteral(s); }, [&](DString *d) { dedentParts(d->nodes); },
             [&](XString *x) { dedentParts(x->nodes); },
             [&](Node *n) { Exception::raise("Unexpected dedent node: {}", n->nodeName()); });
 
