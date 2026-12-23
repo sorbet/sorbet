@@ -7,11 +7,20 @@ class <emptyTree><<C <root>>> < (::<todo sym>)
   end
 
   module ::<root>::<C <shared_examples 'two-level outer'>><<C <todo sym>>> < ()
+    x = ::T.unsafe(nil)
+
     module <emptyTree>::<C <shared_examples 'middle bare context'>><<C <todo sym>>> < ()
+      x = ::T.unsafe(nil)
+
       module <emptyTree>::<C <shared_examples 'inner bare examples'>><<C <todo sym>>> < ()
         def <it 'works'><<todo method>>(&<blk>)
-          <emptyTree>
+          begin
+            x = ::T.unsafe(nil)
+            <emptyTree>
+          end
         end
+
+        x = ::T.unsafe(nil)
       end
     end
   end
@@ -37,10 +46,17 @@ class <emptyTree><<C <root>>> < (::<todo sym>)
   end
 
   module ::<root>::<C <shared_examples 'it_behaves_like outer'>><<C <todo sym>>> < ()
+    x = ::T.unsafe(nil)
+
     module <emptyTree>::<C <shared_examples 'bare nested for it_behaves_like'>><<C <todo sym>>> < ()
       def <it 'works'><<todo method>>(&<blk>)
-        <emptyTree>
+        begin
+          x = ::T.unsafe(nil)
+          <emptyTree>
+        end
       end
+
+      x = ::T.unsafe(nil)
     end
   end
 
@@ -71,10 +87,17 @@ class <emptyTree><<C <root>>> < (::<todo sym>)
   end
 
   module ::<root>::<C <shared_examples 'collision outer'>><<C <todo sym>>> < ()
+    x = ::T.unsafe(nil)
+
     module <emptyTree>::<C <shared_examples 'collision name'>><<C <todo sym>>> < ()
       def <it 'bare-nested version'><<todo method>>(&<blk>)
-        <emptyTree>
+        begin
+          x = ::T.unsafe(nil)
+          <emptyTree>
+        end
       end
+
+      x = ::T.unsafe(nil)
     end
   end
 
@@ -95,10 +118,17 @@ class <emptyTree><<C <root>>> < (::<todo sym>)
   end
 
   module ::<root>::<C <shared_examples 'shared outer for two consumers'>><<C <todo sym>>> < ()
+    x = ::T.unsafe(nil)
+
     module <emptyTree>::<C <shared_examples 'shared inner for two consumers'>><<C <todo sym>>> < ()
       def <it 'works'><<todo method>>(&<blk>)
-        <emptyTree>
+        begin
+          x = ::T.unsafe(nil)
+          <emptyTree>
+        end
       end
+
+      x = ::T.unsafe(nil)
     end
   end
 
@@ -121,10 +151,17 @@ class <emptyTree><<C <root>>> < (::<todo sym>)
   end
 
   module ::<root>::<C <shared_examples 'transitive A'>><<C <todo sym>>> < ()
+    x = ::T.unsafe(nil)
+
     module <emptyTree>::<C <shared_examples 'bare nested in transitive A'>><<C <todo sym>>> < ()
       def <it 'works'><<todo method>>(&<blk>)
-        <emptyTree>
+        begin
+          x = ::T.unsafe(nil)
+          <emptyTree>
+        end
       end
+
+      x = ::T.unsafe(nil)
     end
   end
 
@@ -149,14 +186,22 @@ class <emptyTree><<C <root>>> < (::<todo sym>)
   end
 
   module ::<root>::<C <shared_examples 'outer with params for inner'>><<C <todo sym>>> < ()
+    outer_x = ::T.unsafe(nil)
+
     module <emptyTree>::<C <shared_examples 'inner with params'>><<C <todo sym>>> < ()
       def <it 'uses both'><<todo method>>(&<blk>)
-        [::T.unsafe(nil)].each() do |inner_y|
-          <emptyTree>
+        begin
+          outer_x = ::T.unsafe(nil)
+          begin
+            inner_y = ::T.unsafe(nil)
+            <emptyTree>
+          end
         end
       end
 
-      <runtime method definition of <it 'uses both'>>
+      outer_x = ::T.unsafe(nil)
+
+      inner_y = ::T.unsafe(nil)
     end
   end
 
