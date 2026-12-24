@@ -62,10 +62,6 @@ bool isBehaviorlessModule(core::FoundClass::Kind kind, bool definesBehavior) {
     return kind != core::FoundClass::Kind::Class && !definesBehavior;
 }
 
-bool namerDefinesBehavior(core::Context ctx, const ast::ClassDef &klass) {
-    return klass.flags.definesBehavior && !ctx.file.data(ctx).isRBI();
-}
-
 core::ClassOrModuleRef methodOwner(core::Context ctx, core::SymbolRef owner, bool isSelfMethod) {
     ENFORCE(owner.exists() && owner != core::Symbols::todo());
     auto enclosingClass = owner.enclosingClass(ctx);
@@ -321,7 +317,7 @@ public:
         }
 
         auto &foundClass = klassName.klass(*foundDefs);
-        if (foundClass.name != core::Names::Constants::Root() && namerDefinesBehavior(ctx, klass)) {
+        if (foundClass.name != core::Names::Constants::Root() && klass.flags.definesBehavior) {
             // TODO(dmitry) This won't find errors in fast-incremental mode.
             foundClass.definesBehavior = true;
         }
@@ -1780,7 +1776,9 @@ private:
             }
 
             if (!isUnknown) {
-                if (klass.definesBehavior) {
+                // RBI files are never loaded, so behavior in one can't conflict with the file that defines the
+                // constant, and doesn't protect the canonical loc.
+                if (klass.definesBehavior && !ctx.file.data(ctx).isRBI()) {
                     auto &behaviorLocs = classBehaviorLocs[symbol];
                     behaviorLocs.emplace_back(ctx.locAt(klass.declLoc));
                     symbol.data(ctx)->flags.isBehaviorDefining = true;
@@ -2646,7 +2644,7 @@ public:
             auto symbol = klass.symbol;
             if (symbol == core::Symbols::todo()) {
                 auto behaviorlessModule = isBehaviorlessModule(ast::ClassDef::kindToFoundClassKind(klass.flags.kind),
-                                                               namerDefinesBehavior(ctx, klass));
+                                                               klass.flags.definesBehavior);
                 auto squashedSymbol = squashNames(ctx, ctx.owner.enclosingClass(ctx), klass.name,
                                                   withinExplicitRootScope, behaviorlessModule);
                 ENFORCE(squashedSymbol.exists());

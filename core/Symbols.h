@@ -423,8 +423,8 @@ public:
 
     Loc loc() const;
     absl::Span<const Loc> locs() const;
-    // If `locDefinesBehavior`, `loc` always becomes the canonical loc (the last one in `locs()`), and other locs can't
-    // replace it.
+    // If `locDefinesBehavior` and `loc` isn't in an RBI file, `loc` always becomes the canonical loc (the last one in
+    // `locs()`), and only another such loc can replace it.
     void addLoc(const core::GlobalState &gs, core::Loc loc, bool locDefinesBehavior = false);
     void removeLocsForFile(core::FileRef file);
 

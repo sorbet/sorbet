@@ -71,6 +71,10 @@ void SymbolLocs::addLoc(const GlobalState &gs, Loc loc, bool newLocDefinesBehavi
         return;
     }
 
+    // RBI files are never loaded, so behavior in one doesn't make it the definition that has to be loaded to complete
+    // the constant, and doesn't let its loc override the RBI rule below.
+    newLocDefinesBehavior = newLocDefinesBehavior && !loc.file().data(gs).isRBI();
+
     auto entries = locs();
     for (auto it = entries.begin(); it != entries.end(); ++it) {
         if (it->file() == loc.file()) {

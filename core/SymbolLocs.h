@@ -83,6 +83,8 @@ class SymbolLocs final {
         *this = SymbolLocs{};
     }
 
+    // If `newLocDefinesBehavior` and `loc` isn't in an RBI file, `loc` always becomes the canonical loc (the last one
+    // in `locs()`), and only another such loc can replace it.
     void addLoc(const GlobalState &gs, Loc loc, bool newLocDefinesBehavior, bool canonicalLocDefinesBehavior);
 
 public:
