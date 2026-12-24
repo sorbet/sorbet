@@ -82,3 +82,39 @@ def wrong_blockness(&a) # error: redefined without matching argument count. Expe
   2
 end
 T.reveal_type(wrong_blockness() {}) # error: Revealed type: `T.untyped`
+
+sig {params(a: Integer).returns(Integer)}
+def wrong_optionality(a)
+  1
+end
+def wrong_optionality(a = 1) # error: Method `Object#wrong_optionality` redefined with argument `a` as an optional argument
+  2
+end
+T.reveal_type(wrong_optionality(3)) # error: Revealed type: `T.untyped`
+
+sig {params(a: Integer).returns(Integer)}
+def wrong_optionality2(a = 1)
+  1
+end
+def wrong_optionality2(a) # error: Method `Object#wrong_optionality2` redefined with argument `a` as a required argument
+  2
+end
+T.reveal_type(wrong_optionality2(3)) # error: Revealed type: `T.untyped`
+
+sig {params(a: Integer).returns(Integer)}
+def wrong_kwarg_optionality(a:)
+  1
+end
+def wrong_kwarg_optionality(a: 1) # error: Method `Object#wrong_kwarg_optionality` redefined with argument `a` as an optional argument
+  2
+end
+T.reveal_type(wrong_kwarg_optionality(a: 3)) # error: Revealed type: `T.untyped`
+
+sig {params(a: Integer).returns(Integer)}
+def wrong_kwarg_optionality2(a: 1)
+  1
+end
+def wrong_kwarg_optionality2(a:) # error: Method `Object#wrong_kwarg_optionality2` redefined with argument `a` as a required argument
+  2
+end
+T.reveal_type(wrong_kwarg_optionality2(a: 3)) # error: Revealed type: `T.untyped`
