@@ -88,7 +88,7 @@ inline constexpr ErrorClass GenericArgumentKeywordArgs{5079, StrictLevel::False}
 inline constexpr ErrorClass HasAttachedClassInClass{5080, StrictLevel::False};
 inline constexpr ErrorClass HasAttachedClassModuleNotDeclared{5081, StrictLevel::Strict};
 inline constexpr ErrorClass UnnamedBlockParameter{5082, StrictLevel::False};
-inline constexpr ErrorClass PackageNamespaceMixin{5083, StrictLevel::False};
+// inline constexpr ErrorClass PackageNamespaceMixin{5083, StrictLevel::False};
 inline constexpr ErrorClass ModifyingUnpackagedConstant{5084, StrictLevel::False};
 inline constexpr ErrorClass InvalidPackageExpression{5085, StrictLevel::False};
 inline constexpr ErrorClass PackageScopeViolation{5086, StrictLevel::False};
