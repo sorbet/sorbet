@@ -1645,11 +1645,11 @@ DispatchResult dispatchCallSymbol(const GlobalState &gs, const DispatchArgs &arg
             blockType = Types::untyped(method);
         }
 
-        // Only report "does not expect a block" error if the method is defined in a `typed: strict`
-        // file or higher and has a sig, which would force the "uses `yield` but does not mention a
-        // block parameter" error, so we can use the heuristic about isSyntheticBlockParameter.
-        // (Some RBI-only strictness levels are technically higher than strict but don't require
-        // having written a sig. This usually manifests as `def foo(*_); end` with no sig in an RBI.)
+        // Only report "does not expect a block" error if the method has a sig
+        // and its block parameter type is bottom, which signals that the sig
+        // does not accept a block. (Some RBI-only strictness levels are
+        // technically higher than strict but don't require having written a
+        // sig. This usually manifests as `def foo(*_); end` with no sig in an RBI.)
         //
         // We also have to check whether the blockLoc exists and is not empty. (Sometimes the block
         // can be imaginary, like from a bare `super` call).
