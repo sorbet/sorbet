@@ -1055,8 +1055,8 @@ ast::ExpressionPtr runSingle(core::MutableContext ctx, bool isClass, const ast::
         }
 
         case core::Names::itBehavesLike().rawId(): {
-            if (!ctx.state.cacheSensitiveOptions.rspecRewriterEnabled || block != nullptr ||
-                !send->recv.isSelfReference() || !insideDescribe || send->numPosArgs() < 1) {
+            if (!ctx.state.cacheSensitiveOptions.rspecRewriterEnabled || !insideDescribe || send->numPosArgs() < 1 ||
+                !send->recv.isSelfReference()) {
                 return nullptr;
             }
 
@@ -1093,6 +1093,12 @@ ast::ExpressionPtr runSingle(core::MutableContext ctx, bool isClass, const ast::
             auto includeStmt = ast::MK::Send1(send->loc, ast::MK::Self(send->recv.loc()), core::Names::include(),
                                               arg.loc(), move(sharedExamplesName));
             rhs.emplace_back(move(includeStmt));
+
+            if (block != nullptr) {
+                auto body = prepareBody(ctx, /* isClass */ true, /* maybeSharedExamplesName */ nullptr,
+                                        std::move(block->body), /* insideDescribe */ true);
+                absl::c_move(flattenDescribeBody(std::move(body)), back_inserter(rhs));
+            }
 
             auto declLoc = send->loc.copyWithZeroLength();
             // Desugar already marked the enclosing class as having behavior (contains method calls).
