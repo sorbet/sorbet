@@ -1467,12 +1467,12 @@ private:
                     break;
 
                 case core::packages::PackageInfo::CanModifyResult::Subpackages:
-                    if (auto e = ctx.beginError(job.ancestor->loc(), core::errors::Resolver::PackageNamespaceMixin)) {
-                        auto attached = job.klass.data(ctx)->topAttachedClass(ctx);
-                        filePackageInfo.explainSubpackageNamespaceError(
-                            ctx, e, job.klass.show(ctx), "have ancestors", attached.data(ctx)->packageRegistryOwner,
-                            attached.show(ctx), job.isInclude ? "remove the `include`" : "remove the `extend`");
-                    }
+                    // An `include` or `extend` makes its definition define behavior, in Ruby and RBI files
+                    // alike, and namer isolates every definition with behavior of a namespace that packages
+                    // are nested under (`PackageNamespaceDefinition`), so the mixin is added to the isolated
+                    // module, which can be modified.
+                    ENFORCE(false, "Mixin on a package namespace that packages are nested under: `{}`",
+                            job.klass.show(ctx));
                     break;
 
                 case core::packages::PackageInfo::CanModifyResult::NotOwner:
