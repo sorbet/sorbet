@@ -1043,7 +1043,7 @@ class Float < Numeric
   # (-2.5).round(half: :down) #=> -2
   # (-2.5).round(half: :even) #=> -2
   # ```
-  sig {returns(Integer)}
+  # The Float#round intrinsic narrows the return type when ndigits is omitted.
   sig do
     params(
       ndigits: Numeric,
