@@ -73,19 +73,18 @@ public:
 };
 
 void Pickler::putStr(string_view s) {
-    putU4(s.size());
-
-    for (char c : s) {
-        putU1(absl::bit_cast<uint8_t>(c));
-    }
+    putBytes(absl::MakeSpan(reinterpret_cast<const uint8_t *>(s.data()), s.size()));
 }
 
 void Pickler::putBytes(absl::Span<const uint8_t> bytes) {
     putU4(bytes.size());
 
-    for (auto b : bytes) {
-        putU1(b);
+    if (bytes.empty()) {
+        return;
     }
+
+    ENFORCE(zeroCounter == 0);
+    data.insert(data.end(), bytes.begin(), bytes.end());
 }
 
 constexpr size_t SIZE_BYTES = sizeof(int) / sizeof(uint8_t);
