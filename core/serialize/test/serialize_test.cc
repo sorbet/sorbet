@@ -66,7 +66,8 @@ TEST_CASE("Strings") {
     p.putStr("1");
     p.putStr("Z");
     p.putStr("НЯ");
-    p.putStr("\0\0\0\t\n\f\rНЯЯЯЯЯ");
+    auto binaryString = "\0\0\0\t\n\f\rНЯЯЯЯЯ"sv;
+    p.putStr(binaryString);
     auto u = UnPickler::create(p.result(), *logger);
     CHECK_EQ(u.getStr(), "");
     CHECK_EQ(u.getStr(), "a");
@@ -74,7 +75,7 @@ TEST_CASE("Strings") {
     CHECK_EQ(u.getStr(), "1");
     CHECK_EQ(u.getStr(), "Z");
     CHECK_EQ(u.getStr(), "НЯ");
-    CHECK_EQ(u.getStr(), "\0\0\0\t\n\f\rНЯЯЯЯЯ");
+    CHECK_EQ(u.getStr(), binaryString);
 }
 
 TEST_CASE("Symbol flags") {
