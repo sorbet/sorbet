@@ -11,6 +11,9 @@ CSV.foreach('source.csv') do |row|
   T.assert_type!(row, T.any(T::Array[T.untyped], CSV::Row))
 end
 
+T.reveal_type(CSV.read('source.csv')) # error: Revealed type: `T::Array[T::Array[T.nilable(String)]]`
+T.reveal_type(CSV.read('source.csv', headers: true)) # error: Revealed type: `T.any(CSV::Table, T::Array[T::Array[T.untyped]])`
+
 csv = CSV::Table.new([CSV::Row.new(['1', '2'], [1, 2]), CSV::Row.new(['1', '2'], [2, 3])])
 T.assert_type!(csv, CSV::Table)
 

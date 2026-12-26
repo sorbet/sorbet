@@ -548,12 +548,18 @@ class CSV < Object
   # data transcoded as it is read. For example, `encoding: "UTF-32BE:UTF-8"`
   # would read UTF-32BE data from the file but transcode it to UTF-8 before
   # [`CSV`](https://docs.ruby-lang.org/en/2.7.0/CSV.html) parses it.
+  sig { params(path: String).returns(T::Array[T::Array[T.nilable(String)]]) }
   sig do
     params(
         path: String,
         options: T::Hash[Symbol, T.untyped],
     )
-    .returns(T::Array[T::Array[T.nilable(String)]])
+    .returns(
+      T.any(
+        CSV::Table,
+        T::Array[T::Array[T.untyped]],
+      )
+    )
   end
   def self.read(path, options=T.unsafe(nil)); end
 
