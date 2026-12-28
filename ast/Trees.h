@@ -38,7 +38,7 @@ class WorkerPool;
 
 namespace sorbet::ast {
 
-enum class Tag {
+enum class Tag : uint8_t {
     EmptyTree = 1,
     Send,
     ClassDef,
