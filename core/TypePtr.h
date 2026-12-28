@@ -27,7 +27,7 @@ public:
     // We store tagged pointers as 64-bit values.
     using tagged_storage = uint64_t;
 
-    enum class Tag {
+    enum class Tag : uint8_t {
         ClassType = 1,
         BlamedUntyped,
         UnresolvedClassType,
