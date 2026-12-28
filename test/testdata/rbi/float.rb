@@ -9,3 +9,8 @@ T.reveal_type(1.0 <=> 2.0) # error: type: `Integer`
 T.reveal_type(1.0 <=> Rational(1, 2)) # error: type: `Integer`
 T.reveal_type(1.0 <=> BigDecimal('1.0')) # error: type: `Integer`
 T.reveal_type(1.0 <=> 'incompatible') # error: type: `T.nilable(Integer)`
+
+T.reveal_type(1.5.round) # error: type: `Integer`
+T.reveal_type(1.5.round(half: :even)) # error: type: `Integer`
+T.reveal_type(1.5.round(1)) # error: type: `T.any(Integer, Float)`
+T.reveal_type(1.5.round(1, half: :up)) # error: type: `T.any(Integer, Float)`
