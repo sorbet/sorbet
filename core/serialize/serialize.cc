@@ -33,7 +33,7 @@ public:
     static Pickler pickleFileTable(const GlobalState &gs, bool payloadOnly);
     static void pickleFileTable(Pickler &p, const GlobalState &gs, bool payloadOnly);
     static void pickle(Pickler &p, const File &what);
-    static void pickle(Pickler &p, const UTF8Name &what);
+    static void pickleUTF8Names(Pickler &p, absl::Span<const UTF8Name> names);
     static void pickle(Pickler &p, const ConstantName &what);
     static void pickle(Pickler &p, const UniqueName &what);
     static void pickle(Pickler &p, const TypePtr &what);
@@ -49,7 +49,7 @@ public:
     static void pickle(Pickler &p, const File &f, const ast::UnresolvedConstantLit &lit);
 
     static shared_ptr<File> unpickleFile(UnPickler &p);
-    static UTF8Name unpickleUTF8Name(UnPickler &p, GlobalState &gs);
+    static void unpickleUTF8Names(UnPickler &p, GlobalState &gs, uint32_t count);
     static ConstantName unpickleConstantName(UnPickler &p, GlobalState &gs);
     static UniqueName unpickleUniqueName(UnPickler &p, GlobalState &gs);
     static TypePtr unpickleType(UnPickler &p, const GlobalState *gs);
@@ -85,6 +85,50 @@ void Pickler::putBytes(absl::Span<const uint8_t> bytes) {
 
     ENFORCE(zeroCounter == 0);
     data.insert(data.end(), bytes.begin(), bytes.end());
+}
+
+size_t Pickler::reserveBytes(size_t len) {
+    if (len == 0) {
+        return data.size();
+    }
+    ENFORCE(zeroCounter == 0);
+    auto start = data.size();
+    data.resize(start + len);
+    return start;
+}
+
+absl::Span<const uint8_t> UnPickler::getRawBytes(size_t len) {
+    if (len == 0) {
+        return {};
+    }
+    ENFORCE_NO_TIMER(zeroCounter == 0);
+    ENFORCE(pos >= 0 && static_cast<size_t>(pos) <= data.size() && len <= data.size() - pos);
+    auto bytes = absl::Span<const uint8_t>(data.data() + pos, len);
+    pos += len;
+    return bytes;
+}
+
+namespace {
+void storeLE32(uint8_t *dest, uint32_t value) {
+    if constexpr (std::endian::native == std::endian::big) {
+        value = std::byteswap(value);
+    }
+    memcpy(dest, &value, sizeof(value));
+}
+
+uint32_t loadLE32(const uint8_t *src) {
+    uint32_t value;
+    memcpy(&value, src, sizeof(value));
+    if constexpr (std::endian::native == std::endian::big) {
+        value = std::byteswap(value);
+    }
+    return value;
+}
+} // namespace
+
+void Pickler::setHashAt(size_t pos, uint32_t hash) {
+    ENFORCE_NO_TIMER(pos <= data.size() && sizeof(hash) <= data.size() - pos);
+    storeLE32(data.data() + pos, hash);
 }
 
 constexpr size_t SIZE_BYTES = sizeof(int) / sizeof(uint8_t);
@@ -434,8 +478,14 @@ shared_ptr<File> SerializerImpl::unpickleFile(UnPickler &p) {
     return ret;
 }
 
-void SerializerImpl::pickle(Pickler &p, const UTF8Name &what) {
-    p.putStr(what.utf8);
+void SerializerImpl::pickleUTF8Names(Pickler &p, absl::Span<const UTF8Name> names) {
+    p.putU4(names.size());
+    auto hashes = p.reserveBytes(names.size() * sizeof(uint32_t));
+    for (size_t i = 0; i < names.size(); i++) {
+        auto str = names[i].utf8;
+        p.setHashAt(hashes + i * sizeof(uint32_t), core::NameHash::hashMixUTF8(str));
+        p.putStr(str);
+    }
 }
 
 void SerializerImpl::pickle(Pickler &p, const ConstantName &what) {
@@ -448,8 +498,17 @@ void SerializerImpl::pickle(Pickler &p, const UniqueName &what) {
     p.putU1(static_cast<uint8_t>(what.uniqueNameKind));
 }
 
-UTF8Name SerializerImpl::unpickleUTF8Name(UnPickler &p, GlobalState &gs) {
-    return UTF8Name{gs.enterString(p.getStr())};
+void SerializerImpl::unpickleUTF8Names(UnPickler &p, GlobalState &gs, uint32_t count) {
+    auto &names = *gs.nameTable;
+    auto start = names.utf8NamesUsed();
+    auto hashes = p.getRawBytes(static_cast<size_t>(count) * sizeof(uint32_t));
+    for (uint32_t i = 0; i < count; i++) {
+        auto hash = loadLE32(hashes.data() + i * sizeof(uint32_t));
+        names.utf8Names.emplace_back(UTF8Name{gs.enterString(p.getStr())});
+        auto &bucket = names.namesByHash.lookupBucket(hash, NameHash::Bucket::isEmpty());
+        bucket.hash = hash;
+        bucket.rawId = core::NameRef(gs, core::NameKind::UTF8, start + i).rawId();
+    }
 }
 
 ConstantName SerializerImpl::unpickleConstantName(UnPickler &p, GlobalState &gs) {
@@ -986,11 +1045,7 @@ void SerializerImpl::pickleNameTable(Pickler &p, const GlobalState &gs) {
     // Write the size of the hash table out first, so that we can pre-allocate it when deserializing.
     p.putU4(names.namesByHash.size());
 
-    p.putU4(names.utf8Names.size());
-    for (const auto &n : names.utf8Names) {
-        p.putU4(core::NameHash::hashMixUTF8(n.utf8));
-        pickle(p, n);
-    }
+    pickleUTF8Names(p, names.utf8Names);
     p.putU4(names.constantNames.size());
     for (const auto &n : names.constantNames) {
         p.putU4(core::NameHash::hashMixConstant(n.original.rawId()));
@@ -1022,13 +1077,7 @@ void SerializerImpl::unpickleNameTable(UnPickler &p, GlobalState &result) {
         int namesSize = p.getU4();
         ENFORCE_NO_TIMER(namesSize > 0);
         names.utf8Names.reserve(nextPowerOfTwo(namesSize));
-        for (int i = 0; i < namesSize; i++) {
-            auto hash = p.getU4();
-            names.utf8Names.emplace_back(unpickleUTF8Name(p, result));
-            auto &bucket = names.namesByHash.lookupBucket(hash, NameHash::Bucket::isEmpty());
-            bucket.hash = hash;
-            bucket.rawId = core::NameRef(result, core::NameKind::UTF8, i).rawId();
-        }
+        unpickleUTF8Names(p, result, namesSize);
         namesSize = p.getU4();
         ENFORCE_NO_TIMER(namesSize > 0);
         names.constantNames.reserve(nextPowerOfTwo(namesSize));
@@ -1054,14 +1103,8 @@ void SerializerImpl::unpickleNameTable(UnPickler &p, GlobalState &result) {
 void SerializerImpl::pickleNameTableDiff(Pickler &p, const GlobalState &gs) {
     const auto &names = *gs.nameTable;
     auto startUtf8 = names.utf8NamesWritten_;
-    auto numNewUtf8 = names.utf8Names.size() - startUtf8;
     p.putU4(startUtf8);
-    p.putU4(numNewUtf8);
-
-    for (unsigned int i = startUtf8; i < names.utf8Names.size(); i++) {
-        p.putU4(core::NameHash::hashMixUTF8(names.utf8Names[i].utf8));
-        pickle(p, names.utf8Names[i]);
-    }
+    pickleUTF8Names(p, absl::MakeSpan(names.utf8Names).subspan(startUtf8));
 
     auto startConstant = names.constantNamesWritten_;
     auto numNewConstant = names.constantNames.size() - startConstant;
@@ -1091,13 +1134,7 @@ void SerializerImpl::unpickleNameTableDiff(UnPickler &p, GlobalState &result) {
     auto numNewUtf8 = p.getU4();
     ENFORCE(names.utf8Names.size() == startUtf8);
 
-    for (uint32_t i = startUtf8; i < startUtf8 + numNewUtf8; i++) {
-        auto hash = p.getU4();
-        names.utf8Names.emplace_back(unpickleUTF8Name(p, result));
-        auto &bucket = names.namesByHash.lookupBucket(hash, NameHash::Bucket::isEmpty());
-        bucket.hash = hash;
-        bucket.rawId = core::NameRef(result, core::NameKind::UTF8, i).rawId();
-    }
+    unpickleUTF8Names(p, result, numNewUtf8);
 
     auto startConstant = p.getU4();
     auto numNewConstant = p.getU4();

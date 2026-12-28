@@ -11,6 +11,9 @@ class Pickler {
     uint8_t zeroCounter = 0;
 
 public:
+    // Save an offset, not a pointer: appending data can reallocate the output.
+    size_t reserveBytes(size_t len);
+    void setHashAt(size_t pos, uint32_t hash);
     void putU4(uint32_t u);
     void putU1(const uint8_t u);
     void putU8(const uint64_t i);
@@ -31,6 +34,7 @@ class UnPickler {
     UnPickler(size_t compressedSize, size_t uncompressedSize, const uint8_t *const compressed, spdlog::logger &tracer);
 
 public:
+    absl::Span<const uint8_t> getRawBytes(size_t len);
     uint32_t getU4();
     uint8_t getU1();
     uint64_t getU8();
