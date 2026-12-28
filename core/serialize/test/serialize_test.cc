@@ -34,8 +34,9 @@ TEST_CASE("U4U1") {
     p.putU1(0);
     p.putU4(4294967295);
     auto u = UnPickler::create(p.result(), *logger);
-    CHECK_EQ(u.getU4(), 0);
-    CHECK_EQ(u.getU4(), 0);
+    // Check the wire format independently of getU4: each zero takes exactly one byte.
+    CHECK_EQ(u.getU1(), 0);
+    CHECK_EQ(u.getU1(), 0);
     CHECK_EQ(u.getStr(), "aaaaa");
     CHECK_EQ(u.getU4(), 0);
     CHECK_EQ(u.getU4(), 0);

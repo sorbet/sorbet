@@ -8,7 +8,6 @@
 namespace sorbet::core::serialize {
 class Pickler {
     std::vector<uint8_t> data;
-    uint8_t zeroCounter = 0;
 
 public:
     // Save an offset, not a pointer: appending data can reallocate the output.
@@ -28,7 +27,6 @@ public:
 
 class UnPickler {
     int pos;
-    uint8_t zeroCounter = 0;
     std::vector<uint8_t> data;
 
     UnPickler(size_t compressedSize, size_t uncompressedSize, const uint8_t *const compressed, spdlog::logger &tracer);
