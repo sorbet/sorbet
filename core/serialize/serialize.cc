@@ -83,7 +83,6 @@ void Pickler::putBytes(absl::Span<const uint8_t> bytes) {
         return;
     }
 
-    ENFORCE(zeroCounter == 0);
     data.insert(data.end(), bytes.begin(), bytes.end());
 }
 
@@ -91,7 +90,6 @@ size_t Pickler::reserveBytes(size_t len) {
     if (len == 0) {
         return data.size();
     }
-    ENFORCE(zeroCounter == 0);
     auto start = data.size();
     data.resize(start + len);
     return start;
@@ -101,7 +99,6 @@ absl::Span<const uint8_t> UnPickler::getRawBytes(size_t len) {
     if (len == 0) {
         return {};
     }
-    ENFORCE_NO_TIMER(zeroCounter == 0);
     ENFORCE(pos >= 0 && static_cast<size_t>(pos) <= data.size() && len <= data.size() - pos);
     auto bytes = absl::Span<const uint8_t>(data.data() + pos, len);
     pos += len;
@@ -135,10 +132,6 @@ constexpr size_t SIZE_BYTES = sizeof(int) / sizeof(uint8_t);
 constexpr int LZ4_COMPRESSION_SETTING = 1;
 
 vector<uint8_t> Pickler::result() {
-    if (zeroCounter != 0) {
-        data.emplace_back(zeroCounter);
-        zeroCounter = 0;
-    }
     const size_t maxDstSize = LZ4_compressBound(data.size());
     vector<uint8_t> compressedData;
     compressedData.resize(2048 + maxDstSize); // give extra room for compression
@@ -219,17 +212,11 @@ absl::Span<const uint8_t> UnPickler::getBytes() {
 }
 
 void Pickler::putU1(uint8_t u) {
-    if (zeroCounter != 0) {
-        data.emplace_back(zeroCounter);
-        zeroCounter = 0;
-    }
     data.emplace_back(u);
 }
 
 uint8_t UnPickler::getU1() {
-    ENFORCE_NO_TIMER(zeroCounter == 0);
-    auto res = data[pos++];
-    return res;
+    return data[pos++];
 }
 
 // Note that this does not necessarily write 4 bytes:
@@ -240,77 +227,40 @@ uint8_t UnPickler::getU1() {
 // Given that varint decoding is a signification fraction of cache reading time,
 // it may make sense to experiment using this in Sorbet.
 void Pickler::putU4(uint32_t u) {
-    if (u == 0) {
-        if (zeroCounter != 0) {
-            if (zeroCounter == UCHAR_MAX) {
-                data.emplace_back(UCHAR_MAX);
-                zeroCounter = 0;
-                putU4(u);
-                return;
-            }
-            zeroCounter++;
-            return;
-        } else {
-            data.emplace_back(0);
-            zeroCounter = 1;
-        }
-    } else {
-        if (zeroCounter != 0) {
-            data.emplace_back(zeroCounter);
-            zeroCounter = 0;
-        }
-        while (u > 127) {
-            data.emplace_back(128 | (u & 127));
-            u = u >> 7;
-        }
-        data.emplace_back(u & 127);
+    while (u > 127) {
+        data.emplace_back(128 | (u & 127));
+        u >>= 7;
     }
+    data.emplace_back(u);
 }
 
 uint32_t UnPickler::getU4() {
-    if (zeroCounter != 0) {
-        zeroCounter--;
-        return 0;
-    }
-    uint8_t r = data[pos++];
-    if (r == 0) {
-        zeroCounter = data[pos++];
-        zeroCounter--;
-        return r;
-    } else {
-        uint32_t res = r & 127;
-        uint32_t vle = r;
-        if ((vle & 128) == 0) {
-            goto done;
-        }
-
-        vle = data[pos++];
-        res |= (vle & 127) << 7;
-        if ((vle & 128) == 0) {
-            goto done;
-        }
-
-        vle = data[pos++];
-        res |= (vle & 127) << 14;
-        if ((vle & 128) == 0) {
-            goto done;
-        }
-
-        vle = data[pos++];
-        res |= (vle & 127) << 21;
-        if ((vle & 128) == 0) {
-            goto done;
-        }
-
-        vle = data[pos++];
-        res |= (vle & 127) << 28;
-        if ((vle & 128) == 0) {
-            goto done;
-        }
-
-    done:
+    uint32_t vle = data[pos++];
+    uint32_t res = vle & 127;
+    if ((vle & 128) == 0) {
         return res;
     }
+
+    vle = data[pos++];
+    res |= (vle & 127) << 7;
+    if ((vle & 128) == 0) {
+        return res;
+    }
+
+    vle = data[pos++];
+    res |= (vle & 127) << 14;
+    if ((vle & 128) == 0) {
+        return res;
+    }
+
+    vle = data[pos++];
+    res |= (vle & 127) << 21;
+    if ((vle & 128) == 0) {
+        return res;
+    }
+
+    vle = data[pos++];
+    return res | ((vle & 127) << 28);
 }
 
 void Pickler::putU8(const uint64_t i) {
