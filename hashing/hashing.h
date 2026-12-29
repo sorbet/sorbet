@@ -3,6 +3,7 @@
 
 #include "common/common.h"
 #include "common/concurrency/WorkerPool.h"
+#include "core/FileHash.h"
 #include "core/Files.h"
 
 namespace sorbet {
@@ -30,6 +31,9 @@ namespace sorbet::hashing {
  */
 class Hashing final {
 public:
+    // Sorted built-in symbol hashes after resolution for an empty GlobalState.
+    static const std::vector<core::SymbolHash> &fileHashBaseline(spdlog::logger &logger);
+
     // Computes file hashes for the given files, and stores them in the files. If supplied, attempts to retrieve hashes
     // from the key-value store. Returns 'true' if it had to compute any file hashes.
     static void computeFileHashes(absl::Span<const std::shared_ptr<core::File>> files, spdlog::logger &logger,

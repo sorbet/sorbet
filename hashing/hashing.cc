@@ -3,7 +3,6 @@
 #include "ast/treemap/treemap.h"
 #include "common/concurrency/ConcurrentQueue.h"
 #include "core/ErrorQueue.h"
-#include "core/FileHash.h"
 #include "core/NameSubstitution.h"
 #include "core/Unfreeze.h"
 #include "main/pipeline/pipeline.h"
@@ -84,7 +83,8 @@ unique_ptr<core::FileHash> computeFileHashForAST(spdlog::logger &logger, core::G
 
     auto foundClassesHash = foundHashesResult.foundClassesHash;
     core::FoundDefHashes foundHashes = move(foundHashesResult);
-    return make_unique<core::FileHash>(move(*lgs.hash(foundClassesHash)), move(usageHash), move(foundHashes));
+    return make_unique<core::FileHash>(move(*lgs.hash(foundClassesHash, Hashing::fileHashBaseline(logger))),
+                                       move(usageHash), move(foundHashes));
 }
 
 // Note: lgs is an outparameter.
@@ -118,6 +118,18 @@ unique_ptr<core::FileHash> computeFileHashForFile(shared_ptr<core::File> forWhat
     return computeFileHashForAST(logger, *lgs, subst.getAllNames(), move(ast));
 }
 }; // namespace
+
+const vector<core::SymbolHash> &Hashing::fileHashBaseline(spdlog::logger &logger) {
+    static const auto baseline = [&logger] {
+        auto gs = core::GlobalState::makeEmptyGlobalStateForHashing(logger);
+        auto workers = WorkerPool::create(0, logger);
+        // FileHashes describe symbols after resolution, which fills in superclasses and type members
+        // even when there are no user definitions.
+        realmain::pipeline::resolve(*gs, {}, opts(), *workers);
+        return move(gs->hash(/* foundClassesHash */ 0, /* baseline */ {})->retypecheckableSymbolHashes);
+    }();
+    return baseline;
+}
 
 void Hashing::computeFileHashes(absl::Span<const shared_ptr<core::File>> files, spdlog::logger &logger,
                                 WorkerPool &workers, const realmain::options::Options &opts) {
