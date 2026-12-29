@@ -130,8 +130,8 @@ UnorderedSet<string> knownExpectations = {"parse-tree",
 
 void testSerialize(core::GlobalState &gs, const ast::ParsedFile &expr) {
     auto &savedFile = expr.file.data(gs);
-    auto saved = core::serialize::Serializer::storeTree(savedFile, expr);
-    auto restored = core::serialize::Serializer::loadTree(gs, savedFile, saved);
+    auto saved = core::serialize::Serializer::storeTree(savedFile, expr, /* baseline */ {});
+    auto restored = core::serialize::Serializer::loadTree(gs, savedFile, saved, /* baseline */ {});
 }
 
 /** Converts a Sorbet Error object into an equivalent LSP Diagnostic object. */

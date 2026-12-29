@@ -1,3 +1,5 @@
+#define XXH_INLINE_ALL
+
 #include "main/cache/cache.h"
 #include "absl/cleanup/cleanup.h"
 #include "common/FileOps.h"
@@ -8,7 +10,9 @@
 #include "common/kvstore/KeyValueStore.h"
 #include "core/serialize/serialize.h"
 #include "main/options/options.h"
+#include "main/pipeline/pipeline.h"
 #include "sorbet_version/sorbet_version.h"
+#include "xxhash.h"
 #include <cerrno>
 #include <charconv>
 #include <cstdio>
@@ -28,7 +32,11 @@ unique_ptr<KeyValueStore> openCache(shared_ptr<::spdlog::logger> logger, string 
     // the number of files stored * the number of flavors used. For this reason, we need to be very careful when
     // considering adding a new cache flavor.
     auto flavor = "default";
-    auto version = fmt::format("{}|{}", sorbet::full_version_string, opts.cacheSensitiveOptions.serialize());
+    const auto &baseline = pipeline::fileHashBaseline(*logger);
+    // SymbolHash consists of two 32-bit words with no padding. Different byte orders safely invalidate the cache.
+    auto fingerprint = XXH3_64bits(baseline.data(), baseline.size() * sizeof(core::SymbolHash));
+    auto version = fmt::format("{}|{}|symbol-hashes-varint-v1:{:016x}", sorbet::full_version_string,
+                               opts.cacheSensitiveOptions.serialize(), fingerprint);
     return make_unique<KeyValueStore>(std::move(logger), version, std::move(cacheDir), flavor, opts.maxCacheSizeBytes);
 }
 } // namespace
@@ -147,7 +155,8 @@ bool cacheTreesAndFiles(const core::GlobalState &gs, WorkerPool &workers, absl::
                     auto &file = job->file.data(gs);
                     if (!job->cached() && !file.hasIndexErrors()) {
                         threadResult.emplace_back(core::serialize::Serializer::fileKey(file),
-                                                  core::serialize::Serializer::storeTree(file, *job));
+                                                  core::serialize::Serializer::storeTree(
+                                                      file, *job, pipeline::fileHashBaseline(gs.tracer())));
                         // Stream out compressed files so that writes happen in parallel with processing.
                         if (processedByThread > 100) {
                             resultq->push(move(threadResult), processedByThread);

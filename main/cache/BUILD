@@ -18,8 +18,10 @@ cc_library(
         "//conditions:default": [
             "//common/concurrency",
             "//main/options",
+            "//main/pipeline",
             "//sorbet_version",
             "@com_google_absl//absl/cleanup",
+            "@xxhash",
         ],
     }),
 )

@@ -71,6 +71,7 @@ def protocol_tests(cc_files):
             visibility = ["//tools:__pkg__"],
             deps = [
                 "//core",
+                "//hashing",
                 "//main/lsp",
                 "//payload",
                 "//test/helpers",

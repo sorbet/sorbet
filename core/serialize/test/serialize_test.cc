@@ -1,6 +1,8 @@
 #include "doctest/doctest.h"
 // has to go first as it violates our requirements
+#include "ast/Helpers.h"
 #include "core/ErrorQueue.h"
+#include "core/FileHash.h"
 #include "core/serialize/pickler.h"
 #include "core/serialize/serialize.h"
 #include "spdlog/sinks/stdout_color_sinks.h"
@@ -91,13 +93,56 @@ TEST_CASE("LocOffset zigzag encoding for trees") {
     }
     ast::ParsedFile tree{ast::make_expression<ast::Array>(rootLoc, move(elems)), FileRef{}};
 
-    auto decoded = Serializer::loadTree(gs, file, Serializer::storeTree(file, tree));
+    auto decoded = Serializer::loadTree(gs, file, Serializer::storeTree(file, tree, {}), {});
     auto &array = ast::cast_tree_nonnull<ast::Array>(decoded);
     CHECK(array.loc == rootLoc);
     REQUIRE_EQ(array.elems.size(), std::size(locs));
     for (size_t i = 0; i < std::size(locs); ++i) {
         CHECK(array.elems[i].loc() == locs[i]);
     }
+}
+
+TEST_CASE("Cached trees restore the exact file-local symbol hashes") {
+    auto gs = GlobalState::makeEmptyGlobalStateForHashing(*logger);
+    auto baseline = gs->hash(0)->retypecheckableSymbolHashes;
+    REQUIRE_GT(baseline.size(), 2);
+    auto expected = baseline;
+    WithoutUniqueNameHash newName;
+    newName._hashValue = 1;
+    REQUIRE_LT(newName, expected.front().nameHash);
+    bool expectSmallRecord = false;
+
+    SUBCASE("all built-ins are unchanged") {
+        expectSmallRecord = true;
+    }
+    SUBCASE("one new name and two changed built-ins") {
+        expected.front().symbolHash ^= 1;
+        expected.back().symbolHash ^= 1;
+        expected.insert(expected.begin(), {newName, 123});
+        expectSmallRecord = true;
+    }
+    SUBCASE("a missing built-in, even with the same number of names") {
+        expected.erase(expected.begin() + 1);
+        expected.insert(expected.begin(), {newName, 123});
+    }
+    SUBCASE("no names") {
+        expected.clear();
+    }
+
+    auto hash = make_unique<FileHash>();
+    hash->localSymbolTableHashes.retypecheckableSymbolHashes = expected;
+    File src("test.rb", "# typed: true", File::Type::Normal);
+    src.setFileHash(move(hash));
+    auto bytes = Serializer::storeTree(src, {ast::MK::EmptyTree(), FileRef()}, baseline);
+    if (expectSmallRecord) {
+        // Even one 32-bit word per built-in would be much larger than the whole record.
+        CHECK_LT(bytes.size(), baseline.size() * sizeof(uint32_t));
+    }
+
+    File dst("test.rb", "# typed: true", File::Type::Normal);
+    REQUIRE(Serializer::loadTree(*gs, dst, bytes, baseline) != nullptr);
+    REQUIRE(dst.getFileHash() != nullptr);
+    CHECK(dst.getFileHash()->localSymbolTableHashes.retypecheckableSymbolHashes == expected);
 }
 
 TEST_CASE("Symbol flags") {

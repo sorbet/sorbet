@@ -49,6 +49,18 @@ using namespace std;
 
 namespace sorbet::realmain::pipeline {
 
+const vector<core::SymbolHash> &fileHashBaseline(spdlog::logger &logger) {
+    static const auto baseline = [&logger] {
+        auto gs = core::GlobalState::makeEmptyGlobalStateForHashing(logger);
+        auto workers = WorkerPool::create(0, logger);
+        // FileHashes describe symbols after resolution, which fills in superclasses and type members
+        // even when there are no user definitions.
+        resolve(*gs, {}, options::Options{}, *workers);
+        return move(gs->hash(/* foundClassesHash */ 0)->retypecheckableSymbolHashes);
+    }();
+    return baseline;
+}
+
 void setGlobalStateOptions(core::GlobalState &gs, const options::Options &opts) {
     gs.pathPrefix = opts.pathPrefix;
     gs.errorUrlBase = opts.errorUrlBase;
@@ -228,7 +240,7 @@ ast::ExpressionPtr fetchTreeFromCache(core::GlobalState &gs, core::FileRef fref,
         return nullptr;
     }
 
-    auto tree = core::serialize::Serializer::loadTree(gs, file, *maybeCached);
+    auto tree = core::serialize::Serializer::loadTree(gs, file, *maybeCached, fileHashBaseline(gs.tracer()));
     if (tree == nullptr) {
         prodCounterInc("types.input.files.kvstore.miss");
         return nullptr;

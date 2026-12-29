@@ -11,6 +11,7 @@
 #include "core/ErrorQueue.h"
 #include "core/Unfreeze.h"
 #include "core/serialize/serialize.h"
+#include "hashing/hashing.h"
 #include "main/cache/cache.h"
 #include "main/pipeline/pipeline.h"
 #include "payload/payload.h"
@@ -22,6 +23,7 @@
 #include "test/lsp/ProtocolTest.h"
 #include <sys/wait.h>
 
+#include <algorithm>
 #include <iostream> // for cerr
 
 using namespace std;
@@ -211,17 +213,22 @@ TEST_CASE_FIXTURE(CacheProtocolTest, "LSPUsesCache") {
         CHECK_FALSE(gs->wasNameTableModified());
 
         core::File file{string(filePath), fileContents, core::File::Type::Normal};
-        auto tree = core::serialize::Serializer::loadTree(*gs, file, *contents);
+        auto tree = core::serialize::Serializer::loadTree(*gs, file, *contents,
+                                                          realmain::pipeline::fileHashBaseline(gs->tracer()));
         CHECK_NE(tree, nullptr);
         CHECK_NE(file.getFileHash(), nullptr);
 
         // Loading should fail if file is too small
         core::File smallFile{"", "", core::File::Type::Normal};
-        CHECK_EQ(core::serialize::Serializer::loadTree(*gs, smallFile, *contents), nullptr);
+        CHECK_EQ(core::serialize::Serializer::loadTree(*gs, smallFile, *contents,
+                                                       realmain::pipeline::fileHashBaseline(gs->tracer())),
+                 nullptr);
 
         // Loading should fail if we use the updated text.
         core::File updatedFile{string(filePath), updatedFileContents, core::File::Type::Normal};
-        CHECK_EQ(core::serialize::Serializer::loadTree(*gs, updatedFile, *contents), nullptr);
+        CHECK_EQ(core::serialize::Serializer::loadTree(*gs, updatedFile, *contents,
+                                                       realmain::pipeline::fileHashBaseline(gs->tracer())),
+                 nullptr);
     }
 
     // LSP should read from the cache when files on disk match. There should be no cache misses this time since disk
@@ -266,10 +273,52 @@ TEST_CASE_FIXTURE(CacheProtocolTest, "LSPUsesCache") {
         payload::createInitialGlobalState(*gs, *opts, kvstore);
 
         core::File file{string(filePath), updatedFileContents, core::File::Type::Normal};
-        auto cachedFile = core::serialize::Serializer::loadTree(*gs, file, *updatedFileData);
+        auto cachedFile = core::serialize::Serializer::loadTree(*gs, file, *updatedFileData,
+                                                                realmain::pipeline::fileHashBaseline(gs->tracer()));
         CHECK_NE(cachedFile, nullptr);
         CHECK_NE(file.getFileHash(), nullptr);
     }
+}
+
+TEST_CASE_FIXTURE(CacheProtocolTest, "Cache preserves a redefinition of BasicObject#initialize") {
+    auto path = fmt::format("{}/basic_object.rb", rootPath);
+    auto source = R"(# typed: true
+class BasicObject
+  extend T::Sig
+  sig { void }
+  def initialize; end
+end
+)";
+    auto opts = lspWrapper->opts;
+    opts->inputFileNames.push_back(path);
+    writeFilesToFS({{"basic_object.rb", source}});
+    assertErrorDiagnostics(initializeLSP(), {});
+    lspWrapper = nullptr; // Release the cache lock.
+
+    auto logger = make_shared<spdlog::logger>("test");
+    auto workers = WorkerPool::create(0, *logger);
+    auto fresh = make_shared<core::File>(string(path), source, core::File::Type::Normal);
+    hashing::Hashing::computeFileHashes({fresh}, *logger, *workers, *opts);
+    REQUIRE(fresh->getFileHash() != nullptr);
+    const auto &expected = fresh->getFileHash()->localSymbolTableHashes.retypecheckableSymbolHashes;
+
+    unique_ptr<const OwnedKeyValueStore> kvstore = realmain::cache::maybeCreateKeyValueStore(logger, *opts);
+    auto gs = make_unique<core::GlobalState>(make_shared<core::ErrorQueue>(*logger, *logger));
+    payload::createInitialGlobalState(*gs, *opts, kvstore);
+    const auto &baseline = realmain::pipeline::fileHashBaseline(*logger);
+    const core::WithoutUniqueNameHash initialize(*gs, core::Names::initialize());
+    auto builtin = ranges::find(baseline, initialize, &core::SymbolHash::nameHash);
+    auto redefined = ranges::find(expected, initialize, &core::SymbolHash::nameHash);
+    REQUIRE(builtin != baseline.end());
+    REQUIRE(redefined != expected.end());
+    REQUIRE_NE(redefined->symbolHash, builtin->symbolHash);
+
+    auto record = kvstore->read(core::serialize::Serializer::fileKey(*fresh));
+    REQUIRE(record.has_value());
+    core::File cached(string(path), source, core::File::Type::Normal);
+    REQUIRE(core::serialize::Serializer::loadTree(*gs, cached, *record, baseline) != nullptr);
+    REQUIRE(cached.getFileHash() != nullptr);
+    CHECK(cached.getFileHash()->localSymbolTableHashes.retypecheckableSymbolHashes == expected);
 }
 
 TEST_CASE_FIXTURE(CacheProtocolTest, "LSPUsesSessionCacheIfSharedCacheModified") {
@@ -315,7 +364,8 @@ TEST_CASE_FIXTURE(CacheProtocolTest, "LSPUsesSessionCacheIfSharedCacheModified")
         CHECK_FALSE(gs->wasNameTableModified());
 
         core::File file{string(filePath), fileContents, core::File::Type::Normal};
-        auto tree = core::serialize::Serializer::loadTree(*gs, file, *contents);
+        auto tree = core::serialize::Serializer::loadTree(*gs, file, *contents,
+                                                          realmain::pipeline::fileHashBaseline(gs->tracer()));
         CHECK_NE(tree, nullptr);
         CHECK_NE(file.getFileHash(), nullptr);
     }
