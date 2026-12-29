@@ -334,59 +334,98 @@ uint64_t UnPickler::getU8() {
     return res;
 }
 
+namespace {
+// Capture the offset because writing owner metadata may reallocate the Pickler.
+auto reserveFileHashWords(Pickler &p, size_t count) {
+    auto start = p.reserveBytes(count * sizeof(uint32_t));
+    return [&p, start](size_t index, uint32_t word) { p.setHashAt(start + index * sizeof(uint32_t), word); };
+}
+} // namespace
+
 void SerializerImpl::pickle(Pickler &p, shared_ptr<const FileHash> fh) {
     if (fh == nullptr) {
         p.putU1(0);
         return;
     }
     p.putU1(1);
-    p.putU4(fh->localSymbolTableHashes.hierarchyHash);
-    p.putU4(fh->localSymbolTableHashes.classModuleHash);
-    p.putU4(fh->localSymbolTableHashes.typeMemberHash);
-    p.putU4(fh->localSymbolTableHashes.fieldHash);
-    p.putU4(fh->localSymbolTableHashes.staticFieldHash);
-    p.putU4(fh->localSymbolTableHashes.classAliasHash);
-    p.putU4(fh->localSymbolTableHashes.methodHash);
-    p.putU4(fh->localSymbolTableHashes.retypecheckableSymbolHashes.size());
-    for (const auto &[key, value] : fh->localSymbolTableHashes.retypecheckableSymbolHashes) {
-        p.putU4(key._hashValue);
-        p.putU4(value);
+    auto putSummaries = reserveFileHashWords(p, 7);
+    putSummaries(0, fh->localSymbolTableHashes.hierarchyHash);
+    putSummaries(1, fh->localSymbolTableHashes.classModuleHash);
+    putSummaries(2, fh->localSymbolTableHashes.typeMemberHash);
+    putSummaries(3, fh->localSymbolTableHashes.fieldHash);
+    putSummaries(4, fh->localSymbolTableHashes.staticFieldHash);
+    putSummaries(5, fh->localSymbolTableHashes.classAliasHash);
+    putSummaries(6, fh->localSymbolTableHashes.methodHash);
+
+    const auto &symbols = fh->localSymbolTableHashes.retypecheckableSymbolHashes;
+    p.putU4(symbols.size());
+    auto putSymbols = reserveFileHashWords(p, 2 * symbols.size());
+    for (size_t i = 0; i < symbols.size(); i++) {
+        const auto &[key, value] = symbols[i];
+        putSymbols(2 * i, key._hashValue);
+        putSymbols(2 * i + 1, value);
     }
-    p.putU4(fh->usages.nameHashes.size());
-    for (const auto &e : fh->usages.nameHashes) {
-        p.putU4(e._hashValue);
+
+    const auto &uses = fh->usages.nameHashes;
+    p.putU4(uses.size());
+    auto putUses = reserveFileHashWords(p, uses.size());
+    for (size_t i = 0; i < uses.size(); i++) {
+        putUses(i, uses[i]._hashValue);
     }
-    p.putU4(fh->foundHashes.staticFieldHashes.size());
-    for (const auto &ffh : fh->foundHashes.staticFieldHashes) {
-        p.putU4(ffh.ownerIdx);
-        p.putU1(ffh.ownerIsSymbol);
-        p.putU4(ffh.nameHash._hashValue);
+
+    const auto &staticFieldHashes = fh->foundHashes.staticFieldHashes;
+    p.putU4(staticFieldHashes.size());
+    auto putStatic = reserveFileHashWords(p, staticFieldHashes.size());
+    for (size_t i = 0; i < staticFieldHashes.size(); i++) {
+        const auto &def = staticFieldHashes[i];
+        putStatic(i, def.nameHash._hashValue);
+        p.putU4(def.ownerIdx);
+        p.putU1(def.ownerIsSymbol);
     }
-    p.putU4(fh->foundHashes.typeMemberHashes.size());
-    for (const auto &ffh : fh->foundHashes.typeMemberHashes) {
-        p.putU4(ffh.ownerIdx);
-        p.putU1(ffh.ownerIsSymbol);
-        p.putU1(ffh.isTypeTemplate);
-        p.putU4(ffh.nameHash._hashValue);
+
+    const auto &typeMemberHashes = fh->foundHashes.typeMemberHashes;
+    p.putU4(typeMemberHashes.size());
+    auto putTypeMembers = reserveFileHashWords(p, typeMemberHashes.size());
+    for (size_t i = 0; i < typeMemberHashes.size(); i++) {
+        const auto &def = typeMemberHashes[i];
+        putTypeMembers(i, def.nameHash._hashValue);
+        p.putU4(def.ownerIdx);
+        p.putU1(def.ownerIsSymbol);
+        p.putU1(def.isTypeTemplate);
     }
-    p.putU4(fh->foundHashes.methodHashes.size());
-    for (const auto &fdh : fh->foundHashes.methodHashes) {
-        p.putU4(fdh.ownerIdx);
-        p.putU1(fdh.ownerIsSymbol);
-        p.putU1(fdh.useSingletonClass);
-        p.putU4(fdh.nameHash._hashValue);
-        p.putU4(fdh.arityHash._hashValue);
+
+    const auto &methodHashes = fh->foundHashes.methodHashes;
+    p.putU4(methodHashes.size());
+    auto putMethods = reserveFileHashWords(p, 2 * methodHashes.size());
+    for (size_t i = 0; i < methodHashes.size(); i++) {
+        const auto &def = methodHashes[i];
+        putMethods(2 * i, def.nameHash._hashValue);
+        putMethods(2 * i + 1, def.arityHash._hashValue);
+        p.putU4(def.ownerIdx);
+        p.putU1(def.ownerIsSymbol);
+        p.putU1(def.useSingletonClass);
     }
-    p.putU4(fh->foundHashes.fieldHashes.size());
-    for (const auto &ffh : fh->foundHashes.fieldHashes) {
-        p.putU4(ffh.ownerIdx);
-        p.putU1(ffh.ownerIsSymbol);
-        p.putU1(ffh.onSingletonClass);
-        p.putU1(ffh.isInstanceVariable);
-        p.putU1(ffh.fromWithinMethod);
-        p.putU4(ffh.nameHash._hashValue);
+
+    const auto &fieldHashes = fh->foundHashes.fieldHashes;
+    p.putU4(fieldHashes.size());
+    auto putFields = reserveFileHashWords(p, fieldHashes.size());
+    for (size_t i = 0; i < fieldHashes.size(); i++) {
+        const auto &def = fieldHashes[i];
+        putFields(i, def.nameHash._hashValue);
+        p.putU4(def.ownerIdx);
+        p.putU1(def.ownerIsSymbol);
+        p.putU1(def.onSingletonClass);
+        p.putU1(def.isInstanceVariable);
+        p.putU1(def.fromWithinMethod);
     }
 }
+
+namespace {
+auto readFileHashWords(UnPickler &p, size_t count) {
+    auto bytes = p.getRawBytes(count * sizeof(uint32_t));
+    return [bytes](size_t index) { return loadLE32(bytes.data() + index * sizeof(uint32_t)); };
+}
+} // namespace
 
 unique_ptr<const FileHash> SerializerImpl::unpickleFileHash(UnPickler &p) {
     auto hadIt = p.getU1() != 0;
@@ -395,59 +434,67 @@ unique_ptr<const FileHash> SerializerImpl::unpickleFileHash(UnPickler &p) {
     }
     FileHash ret;
 
-    ret.localSymbolTableHashes.hierarchyHash = p.getU4();
-    ret.localSymbolTableHashes.classModuleHash = p.getU4();
-    ret.localSymbolTableHashes.typeMemberHash = p.getU4();
-    ret.localSymbolTableHashes.fieldHash = p.getU4();
-    ret.localSymbolTableHashes.staticFieldHash = p.getU4();
-    ret.localSymbolTableHashes.classAliasHash = p.getU4();
-    ret.localSymbolTableHashes.methodHash = p.getU4();
+    auto getSummaries = readFileHashWords(p, 7);
+    ret.localSymbolTableHashes.hierarchyHash = getSummaries(0);
+    ret.localSymbolTableHashes.classModuleHash = getSummaries(1);
+    ret.localSymbolTableHashes.typeMemberHash = getSummaries(2);
+    ret.localSymbolTableHashes.fieldHash = getSummaries(3);
+    ret.localSymbolTableHashes.staticFieldHash = getSummaries(4);
+    ret.localSymbolTableHashes.classAliasHash = getSummaries(5);
+    ret.localSymbolTableHashes.methodHash = getSummaries(6);
     auto retypecheckableSymbolHashSize = p.getU4();
+    auto getSymbols = readFileHashWords(p, 2 * static_cast<size_t>(retypecheckableSymbolHashSize));
     ret.localSymbolTableHashes.retypecheckableSymbolHashes.reserve(retypecheckableSymbolHashSize);
     for (int it = 0; it < retypecheckableSymbolHashSize; it++) {
         WithoutUniqueNameHash key;
-        key._hashValue = p.getU4();
-        ret.localSymbolTableHashes.retypecheckableSymbolHashes.emplace_back(key, p.getU4());
+        key._hashValue = getSymbols(2 * static_cast<size_t>(it));
+        ret.localSymbolTableHashes.retypecheckableSymbolHashes.emplace_back(
+            key, getSymbols(2 * static_cast<size_t>(it) + 1));
     }
     auto constantsSize = p.getU4();
+    auto getUses = readFileHashWords(p, constantsSize);
     ret.usages.nameHashes.reserve(constantsSize);
     for (int it = 0; it < constantsSize; it++) {
         WithoutUniqueNameHash key;
-        key._hashValue = p.getU4();
+        key._hashValue = getUses(it);
         ret.usages.nameHashes.emplace_back(key);
     }
     auto foundStaticFieldHashesSize = p.getU4();
+    auto getStatic = readFileHashWords(p, foundStaticFieldHashesSize);
     ret.foundHashes.staticFieldHashes.reserve(foundStaticFieldHashesSize);
     for (int it = 0; it < foundStaticFieldHashesSize; it++) {
         auto ownerIdx = p.getU4();
         auto ownerIsSymbol = p.getU1();
         FullNameHash fullNameHash;
-        fullNameHash._hashValue = p.getU4();
+        fullNameHash._hashValue = getStatic(it);
         ret.foundHashes.staticFieldHashes.emplace_back(ownerIdx, ownerIsSymbol, fullNameHash);
     }
     auto foundTypeMemberHashesSize = p.getU4();
+    auto getTypeMembers = readFileHashWords(p, foundTypeMemberHashesSize);
     ret.foundHashes.typeMemberHashes.reserve(foundTypeMemberHashesSize);
     for (int it = 0; it < foundTypeMemberHashesSize; it++) {
         auto ownerIdx = p.getU4();
         auto ownerIsSymbol = p.getU1();
         auto isTypeTemplate = p.getU1();
         FullNameHash fullNameHash;
-        fullNameHash._hashValue = p.getU4();
+        fullNameHash._hashValue = getTypeMembers(it);
         ret.foundHashes.typeMemberHashes.emplace_back(ownerIdx, ownerIsSymbol, isTypeTemplate, fullNameHash);
     }
     auto foundMethodHashesSize = p.getU4();
+    auto getMethods = readFileHashWords(p, 2 * static_cast<size_t>(foundMethodHashesSize));
     ret.foundHashes.methodHashes.reserve(foundMethodHashesSize);
     for (int it = 0; it < foundMethodHashesSize; it++) {
         auto ownerIdx = p.getU4();
         auto ownerIsSymbol = p.getU1();
         auto useSingletonClass = p.getU1();
         FullNameHash fullNameHash;
-        fullNameHash._hashValue = p.getU4();
+        fullNameHash._hashValue = getMethods(2 * static_cast<size_t>(it));
         ArityHash arityHash;
-        arityHash._hashValue = p.getU4();
+        arityHash._hashValue = getMethods(2 * static_cast<size_t>(it) + 1);
         ret.foundHashes.methodHashes.emplace_back(ownerIdx, ownerIsSymbol, useSingletonClass, fullNameHash, arityHash);
     }
     auto foundFieldHashesSize = p.getU4();
+    auto getFields = readFileHashWords(p, foundFieldHashesSize);
     ret.foundHashes.fieldHashes.reserve(foundFieldHashesSize);
     for (int it = 0; it < foundFieldHashesSize; it++) {
         auto ownerIdx = p.getU4();
@@ -456,7 +503,7 @@ unique_ptr<const FileHash> SerializerImpl::unpickleFileHash(UnPickler &p) {
         auto isInstanceVariable = p.getU1();
         auto fromWithinMethod = p.getU1();
         FullNameHash fullNameHash;
-        fullNameHash._hashValue = p.getU4();
+        fullNameHash._hashValue = getFields(it);
         ret.foundHashes.fieldHashes.emplace_back(ownerIdx, ownerIsSymbol, onSingletonClass, isInstanceVariable,
                                                  fromWithinMethod, fullNameHash);
     }
