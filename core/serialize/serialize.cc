@@ -19,6 +19,19 @@ using namespace std;
 
 namespace sorbet::core::serialize {
 
+namespace {
+// The start offsets in LocOffsets are relative to the preceding start offset that we
+// serialized.  We only do this kind of delta encoding for trees, since the offsets in
+// the symbol table are not quite as regular as those in trees.  See the comments on
+// the serialization of LocOffsets for more details.
+struct TreePickler : Pickler {
+    uint32_t previousLocStart = 0;
+};
+struct TreeUnPickler : UnPickler {
+    uint32_t previousLocStart = 0;
+};
+} // namespace
+
 // These helper methods are declared in a class inside of an anonymous namespace
 // or inline so that `GlobalState` can forward-declare and `friend` the entire
 // class.
@@ -42,11 +55,11 @@ public:
     static void pickle(Pickler &p, const Method &what);
     static void pickle(Pickler &p, const Field &what);
     static void pickle(Pickler &p, const TypeParameter &what);
-    static void pickle(Pickler &p, const File &f, const ast::ExpressionPtr &what);
-    static void pickle(Pickler &p, core::LocOffsets loc);
+    static void pickle(TreePickler &p, const File &f, const ast::ExpressionPtr &what);
+    static void pickle(TreePickler &p, core::LocOffsets loc);
     static void pickle(Pickler &p, core::Loc loc);
     static void pickle(Pickler &p, shared_ptr<const FileHash> fh);
-    static void pickle(Pickler &p, const File &f, const ast::UnresolvedConstantLit &lit);
+    static void pickle(TreePickler &p, const File &f, const ast::UnresolvedConstantLit &lit);
 
     static shared_ptr<File> unpickleFile(UnPickler &p);
     static void unpickleUTF8Names(UnPickler &p, GlobalState &gs, uint32_t count);
@@ -62,12 +75,13 @@ public:
     static void unpickleNameTable(UnPickler &g, GlobalState &result);
     static void unpickleFileTable(UnPickler &g, GlobalState &result);
     static uint32_t unpickleGSUUID(UnPickler &p);
-    static LocOffsets unpickleLocOffsets(UnPickler &p);
+    static LocOffsets unpickleLocOffsets(TreeUnPickler &p);
     static Loc unpickleLoc(UnPickler &p);
-    static ast::ExpressionPtr unpickleExpr(UnPickler &p, const GlobalState &);
+    static ast::ExpressionPtr unpickleExpr(TreeUnPickler &p, const GlobalState &);
     static NameRef unpickleNameRef(UnPickler &p);
     static unique_ptr<const FileHash> unpickleFileHash(UnPickler &p);
-    static unique_ptr<ast::UnresolvedConstantLit> unpickleUnresolvedConstantLit(UnPickler &p, const GlobalState &gs);
+    static unique_ptr<ast::UnresolvedConstantLit> unpickleUnresolvedConstantLit(TreeUnPickler &p,
+                                                                                const GlobalState &gs);
 
     SerializerImpl() = delete;
 };
@@ -1111,27 +1125,44 @@ void SerializerImpl::unpickleNameTableDiff(UnPickler &p, GlobalState &result) {
     }
 }
 
-void SerializerImpl::pickle(Pickler &p, LocOffsets loc) {
-    p.putU4(loc.beginLoc);
-    // The length of the loc likely encodes as a smaller varint.
+// For LocOffsets in trees, we're going to take advantage of the _start_ offset generally
+// changing in very small increments as you traverse the tree, and delta-encode the start
+// offset from whatever previous start offset we encoded was.  We're going to use zig-zag
+// encoding:
+//
+// https://lemire.me/blog/2022/11/25/making-all-your-integers-positive-with-zigzag-encoding/
+//
+// to convert any negative deltas into positive integers that we can use our normal varint
+// encoding with.  This generally means smaller integers to encode as the start offset, but
+// it also makes compression significantly more effective.
+//
+// Contrary to the above blog post, the zigzag arithmetic is all done in unsigned ints so
+// as to not trigger problems with signed integer overflow.
+void SerializerImpl::pickle(TreePickler &p, LocOffsets loc) {
+    uint32_t delta = loc.beginLoc - p.previousLocStart;
+    p.putU4((delta << 1) ^ (0u - (delta >> 31)));
+    p.previousLocStart = loc.beginLoc;
     p.putU4(loc.endLoc - loc.beginLoc);
+}
+
+LocOffsets SerializerImpl::unpickleLocOffsets(TreeUnPickler &p) {
+    uint32_t encoded = p.getU4();
+    uint32_t delta = (encoded >> 1) ^ (0u - (encoded & 1u));
+    uint32_t start = p.previousLocStart + delta;
+    p.previousLocStart = start;
+    return LocOffsets{start, start + p.getU4()};
 }
 
 void SerializerImpl::pickle(Pickler &p, Loc loc) {
     p.putU4(loc.file().id());
-    pickle(p, loc.storage.offsets);
+    p.putU4(loc.beginPos());
+    p.putU4(loc.endPos() - loc.beginPos());
 }
 
 Loc SerializerImpl::unpickleLoc(UnPickler &p) {
     FileRef file(p.getU4());
-    auto offsets = unpickleLocOffsets(p);
-    return Loc(file, offsets);
-}
-
-LocOffsets SerializerImpl::unpickleLocOffsets(UnPickler &p) {
     uint32_t start = p.getU4();
-    uint32_t length = p.getU4();
-    return LocOffsets{start, start + length};
+    return Loc(file, LocOffsets{start, start + p.getU4()});
 }
 
 vector<uint8_t> Serializer::storeUUID(const GlobalState &gs) {
@@ -1228,7 +1259,7 @@ string Serializer::fileKey(const core::File &file) {
 }
 
 vector<uint8_t> Serializer::storeTree(const core::File &file, const ast::ParsedFile &tree) {
-    Pickler p;
+    TreePickler p;
 
     // See comment in `serialize.h` above `loadTree`.
     p.putU4(file.sourceSize());
@@ -1240,7 +1271,7 @@ vector<uint8_t> Serializer::storeTree(const core::File &file, const ast::ParsedF
 }
 
 ast::ExpressionPtr Serializer::loadTree(const core::GlobalState &gs, core::File &file, absl::Span<const uint8_t> data) {
-    auto p = UnPickler::create(data, gs.tracer());
+    TreeUnPickler p{UnPickler::create(data, gs.tracer())};
 
     // See comment in `serialize.h` above `loadTree`.
     uint32_t fileSrcLen = p.getU4();
@@ -1259,13 +1290,13 @@ ast::ExpressionPtr Serializer::loadTree(const core::GlobalState &gs, core::File 
     return SerializerImpl::unpickleExpr(p, gs);
 }
 
-void SerializerImpl::pickle(Pickler &p, const File &f, const ast::UnresolvedConstantLit &lit) {
+void SerializerImpl::pickle(TreePickler &p, const File &f, const ast::UnresolvedConstantLit &lit) {
     pickle(p, lit.loc);
     p.putU4(lit.cnst.rawId());
     pickle(p, f, lit.scope);
 }
 
-void SerializerImpl::pickle(Pickler &p, const File &f, const ast::ExpressionPtr &what) {
+void SerializerImpl::pickle(TreePickler &p, const File &f, const ast::ExpressionPtr &what) {
     if (what == nullptr) {
         p.putU4(0);
         return;
@@ -1586,7 +1617,7 @@ void SerializerImpl::pickle(Pickler &p, const File &f, const ast::ExpressionPtr 
     }
 }
 
-unique_ptr<ast::UnresolvedConstantLit> SerializerImpl::unpickleUnresolvedConstantLit(UnPickler &p,
+unique_ptr<ast::UnresolvedConstantLit> SerializerImpl::unpickleUnresolvedConstantLit(TreeUnPickler &p,
                                                                                      const GlobalState &gs) {
     auto loc = unpickleLocOffsets(p);
     NameRef cnst = unpickleNameRef(p);
@@ -1594,7 +1625,7 @@ unique_ptr<ast::UnresolvedConstantLit> SerializerImpl::unpickleUnresolvedConstan
     return make_unique<ast::UnresolvedConstantLit>(loc, std::move(scope), cnst);
 }
 
-ast::ExpressionPtr SerializerImpl::unpickleExpr(serialize::UnPickler &p, const GlobalState &gs) {
+ast::ExpressionPtr SerializerImpl::unpickleExpr(TreeUnPickler &p, const GlobalState &gs) {
     auto kind = p.getU4();
     if (kind == 0) {
         return nullptr;
