@@ -1,0 +1,80 @@
+class <emptyTree><<C <root>>> < (::<todo sym>)
+  class <emptyTree>::<C RSpec>::<C Core>::<C ExampleGroup><<C <todo sym>>> < (::<todo sym>)
+    <self>.extend(<emptyTree>::<C T>::<C Sig>)
+  end
+
+  module ::<root>::<C <shared_examples 'a collection'>><<C <todo sym>>> < ()
+    def <it 'is a collection'><<todo method>>(&<blk>)
+      <emptyTree>
+    end
+  end
+
+  begin
+    <emptyTree>::<C Array>
+    class <emptyTree>::<C <describe 'Array'>><<C <todo sym>>> < (<emptyTree>::<C RSpec>::<C Core>::<C ExampleGroup>)
+      def <it 'does not apply the block's `sig` to the next example'><<todo method>>(&<blk>)
+        [].length()
+      end
+
+      def <it 'does not define methods from the block in the outer group'><<todo method>>(&<blk>)
+        begin
+          <self>.empty()
+          <self>.helper()
+        end
+      end
+
+      ::T::Sig::WithoutRuntime.sig() do ||
+        <self>.returns(::T.class_of(<emptyTree>::<C Array>))
+      end
+
+      def described_class<<todo method>>(&<blk>)
+        <emptyTree>::<C Array>
+      end
+
+      class <emptyTree>::<C <it_behaves_like 'a collection'>><<C <todo sym>>> < (<self>)
+        <self>.sig() do ||
+          <self>.returns(<emptyTree>::<C T>::<C Boolean>)
+        end
+
+        def empty<<todo method>>(&<blk>)
+          true
+        end
+
+        def helper<<todo method>>(&<blk>)
+          <emptyTree>
+        end
+
+        def <it 'defines methods from the block in the nested group'><<todo method>>(&<blk>)
+          begin
+            <emptyTree>::<C T>.reveal_type(<self>.empty())
+            <self>.helper()
+          end
+        end
+
+        <self>.include(<emptyTree>::<C <shared_examples 'a collection'>>)
+
+        <runtime method definition of empty>
+
+        <runtime method definition of helper>
+      end
+    end
+  end
+
+  module ::<root>::<C <shared_examples 'nested in shared examples'>><<C <todo sym>>> < ()
+    class <emptyTree>::<C <it_behaves_like 'a collection'>><<C <todo sym>>> < (<emptyTree>::<C RSpec>::<C Core>::<C ExampleGroup>)
+      def size<<todo method>>(&<blk>)
+        1
+      end
+
+      def <it 'can call methods from the block'><<todo method>>(&<blk>)
+        <self>.size()
+      end
+
+      <self>.include(::<root>::<C <shared_examples 'nested in shared examples'>>)
+
+      <self>.include(<emptyTree>::<C <shared_examples 'a collection'>>)
+
+      <runtime method definition of size>
+    end
+  end
+end
