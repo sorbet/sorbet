@@ -59,6 +59,10 @@ build --host_linkopt=-Wno-gcc-install-dir-libstdcxx
 
 build --copt=-D_LIBCPP_ENABLE_NODISCARD
 
+# The Sorbet binary that generates the payload parses little Ruby. Use the
+# table-driven lexer in build tools because its generated C++ compiles faster.
+build --host_features=sorbet_table_lexer
+
 build --host_copt=-O1
 build --host_copt=-DFORCE_DEBUG
 build --host_cxxopt=-Wno-unused-variable --host_cxxopt=-Wno-overloaded-virtual --host_cxxopt=-Wno-unused-const-variable # ragel violates those and we want a silent build
