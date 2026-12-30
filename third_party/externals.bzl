@@ -323,6 +323,8 @@ def register_sorbet_dependencies():
         ],
         sha256 = "9bba0214ccf7f1079c5d59210045227bcf619519840ebfa80cd3849cff5a5bf2",
         strip_prefix = "bison-3.8.2",
+        patches = ["@com_stripe_ruby_typer//third_party/bison:emplace-stack-symbols.patch"],
+        patch_args = ["-p1"],
     )
 
     http_archive(

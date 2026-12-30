@@ -1,0 +1,32 @@
+diff --git a/data/skeletons/stack.hh b/data/skeletons/stack.hh
+--- a/data/skeletons/stack.hh
++++ b/data/skeletons/stack.hh
+@@ -69,2 +69,11 @@
++#if 201103L <= YY_CPLUSPLUS
++      /// Construct a symbol directly in its stack slot.
++      template <typename... Args>
++      void
++      push (Args&&... args)
++      {
++        seq_.emplace_back (std::forward<Args> (args)...);
++      }
++#else
+       /// Steal the contents of \a t.
+       ///
+@@ -76,4 +85,5 @@
+         operator[] (0).move (t);
+       }
+-
++#endif
++
+       /// Pop elements from the stack.
+diff --git a/data/skeletons/lalr1.cc b/data/skeletons/lalr1.cc
+--- a/data/skeletons/lalr1.cc
++++ b/data/skeletons/lalr1.cc
+@@ -773,3 +773,5 @@
+ #if 201103L <= YY_CPLUSPLUS
+-    yypush_ (m, stack_symbol_type (s, std::move (sym)));
++    yystack_.push (s, std::move (sym));
++    if (m)
++      YY_SYMBOL_PRINT (m, yystack_[0]);
+ #else
