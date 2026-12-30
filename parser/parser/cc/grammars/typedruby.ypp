@@ -1,6 +1,7 @@
-%require "3.0"
+%require "3.8"
 %skeleton "lalr1.cc"
 %token-table
+%define api.token.raw
 
 %code requires {
   #include <ruby_parser/builder.hh>
@@ -24,11 +25,7 @@ using namespace std::string_literals;
 %param { ruby_parser::TYPEDRUBY& driver }
 %parse-param { ruby_parser::SelfPtr self }
 // This code runs at the beginning of typedruby_release27::parser::parse()
-// We use it to stash some otherwise-private members of the parser so that we
-// don't have to write helper functions entirely in C macros.
 %initial-action {
-  this->driver.yytname = this->yytname_;
-  this->driver.yytranslate = this->yytranslate_;
   // yyla is a stack-allocated local variable at the start of the parse() function,
   // referenced by the yyclearin macro.
   this->driver.clear_lookahead = [&yyla]() { yyclearin; };
@@ -38,162 +35,160 @@ using namespace std::string_literals;
 %define api.value.type { union parser_value }
 %define api.location.type { location }
 %define api.token.constructor false
-%define parse.error verbose
+%define parse.error simple
 // Note that we don't use %parse.trace here; we build different versions with and
 // without --debug (which turns on %parse.trace) instead.
 
-// mirrored in inc/ruby_parser/token.hh
-// if any of these token values are changed here, the header must be updated
-// as well.
+// The lexer follows this declaration order; driver.cc checks its token kinds against both parsers.
 %token <token>
   eof                 0       "end of file"
-  kCLASS              1001    "class"
-  kMODULE             1002    "module"
-  kDEF                1003    "def"
-  kUNDEF              1004    "undef"
-  kBEGIN              1005    "begin"
-  kRESCUE             1006    "rescue"
-  kENSURE             1007    "ensure"
-  kEND                1008    "end"
-  kIF                 1009    "if"
-  kUNLESS             1010    "unless"
-  kTHEN               1011    "then"
-  kELSIF              1012    "elsif"
-  kELSE               1013    "else"
-  kCASE               1014    "case"
-  kWHEN               1015    "when"
-  kWHILE              1016    "while"
-  kUNTIL              1017    "until"
-  kFOR                1018    "for"
-  kBREAK              1019    "break"
-  kNEXT               1020    "next"
-  kREDO               1021    "redo"
-  kRETRY              1022    "retry"
-  kIN                 1023    "in"
-  kDO                 1024    "do"
-  kDO_COND            1025
-  kDO_BLOCK           1026
-  kDO_LAMBDA          1027
-  kRETURN             1028    "return"
-  kYIELD              1029    "yield"
-  kSUPER              1030    "super"
-  kSELF               1031    "self"
-  kNIL                1032    "nil"
-  kTRUE               1033    "true"
-  kFALSE              1034    "false"
-  kAND                1035    "and"
-  kOR                 1036    "or"
-  kNOT                1037    "not"
-  kIF_MOD             1038
-  kUNLESS_MOD         1039
-  kWHILE_MOD          1040
-  kUNTIL_MOD          1041
-  kRESCUE_MOD         1042
-  kALIAS              1043    "alias"
-  kDEFINED            1044    "defined?"
-  klBEGIN             1045    "BEGIN"
-  klEND               1046    "END"
-  k__LINE__           1047    "__LINE__"
-  k__FILE__           1048    "__FILE__"
-  k__ENCODING__       1049    "__ENCODING__"
-  tIDENTIFIER         1050
-  tFID                1051
-  tGVAR               1052
-  tIVAR               1053
-  tCONSTANT           1054
-  tLABEL              1055
-  tCVAR               1056
-  tNTH_REF            1057
-  tBACK_REF           1058
-  tSTRING_CONTENT     1059
-  tINTEGER            1060
-  tFLOAT              1061
-  tUPLUS              1062
-  tUMINUS             1063
-  tUNARY_NUM          1064
-  tPOW                1065
-  tCMP                1066    "<=>"
-  tEQ                 1067    "=="
-  tEQQ                1068    "==="
-  tNEQ                1069    "!="
-  tEQL                1070    "="
-  tGEQ                1071    ">="
-  tLEQ                1072    "<="
-  tANDOP              1073    "&&"
-  tOROP               1074    "||"
-  tMATCH              1075    "=~"
-  tNMATCH             1076    "!~"
-  tDOT                1077    "."
-  tDOT2               1078    ".."
-  tDOT3               1079    "..."
-  tAREF               1080    "[]"
-  tASET               1081    "[]="
-  tLSHFT              1082    "<<"
-  tRSHFT              1083    ">>"
-  tCOLON2             1084    "::"
-  tCOLON3             1085
-  tOP_ASGN            1086
-  tASSOC              1087    "=>"
-  tLPAREN             1088    "("
-  tLPAREN2            1089
-  tRPAREN             1090    ")"
-  tLPAREN_ARG         1091
-  tLBRACK             1092    "["
-  tLBRACK2            1093
-  tRBRACK             1094    "]"
-  tLBRACE             1095    "{"
-  tLBRACE_ARG         1096
-  tSTAR               1097    "*"
-  tSTAR2              1098
-  tAMPER              1099    "&"
-  tAMPER2             1100
-  tTILDE              1101    "~"
-  tPERCENT            1102    "%"
-  tDIVIDE             1103    "/"
-  tDSTAR              1104    "**"
-  tPLUS               1105    "+"
-  tMINUS              1106    "-"
-  tLT                 1107    "<"
-  tGT                 1108    ">"
-  tPIPE               1109    "|"
-  tBANG               1110    "!"
-  tCARET              1111    "^"
-  tLCURLY             1112
-  tRCURLY             1113
-  tBACK_REF2          1114    "`"
-  tSYMBEG             1115
-  tSTRING_BEG         1116
-  tXSTRING_BEG        1117
-  tREGEXP_BEG         1118
-  tREGEXP_OPT         1119
-  tWORDS_BEG          1120
-  tQWORDS_BEG         1121
-  tSYMBOLS_BEG        1122
-  tQSYMBOLS_BEG       1123
-  tSTRING_DBEG        1124
-  tSTRING_DVAR        1125
-  tSTRING_END         1126
-  tSTRING_DEND        1127
-  tSTRING             1128
-  tSYMBOL             1129
-  tNL                 1130
-  tEH                 1131    "?"
-  tCOLON              1132    ":"
-  tCOMMA              1133    ","
-  tSPACE              1134
-  tSEMI               1135    ";"
-  tLAMBDA             1136    "->"
-  tLAMBEG             1137
-  tCHARACTER          1138
-  tRATIONAL           1139
-  tIMAGINARY          1140
-  tLABEL_END          1141
-  tANDDOT             1142    "&."
-  tRATIONAL_IMAGINARY 1143
-  tFLOAT_IMAGINARY    1144
-  tBDOT2              1145    // Used to avoid shift/reduce conflicts with productions using `tDOT2`
-  tBDOT3              1146    // Used to avoid shift/reduce conflicts with productions using `tDOT3`
-  tBEFORE_EOF         1147
+  kCLASS "class"
+  kMODULE "module"
+  kDEF "def"
+  kUNDEF "undef"
+  kBEGIN "begin"
+  kRESCUE "rescue"
+  kENSURE "ensure"
+  kEND "end"
+  kIF "if"
+  kUNLESS "unless"
+  kTHEN "then"
+  kELSIF "elsif"
+  kELSE "else"
+  kCASE "case"
+  kWHEN "when"
+  kWHILE "while"
+  kUNTIL "until"
+  kFOR "for"
+  kBREAK "break"
+  kNEXT "next"
+  kREDO "redo"
+  kRETRY "retry"
+  kIN "in"
+  kDO "do"
+  kDO_COND
+  kDO_BLOCK
+  kDO_LAMBDA
+  kRETURN "return"
+  kYIELD "yield"
+  kSUPER "super"
+  kSELF "self"
+  kNIL "nil"
+  kTRUE "true"
+  kFALSE "false"
+  kAND "and"
+  kOR "or"
+  kNOT "not"
+  kIF_MOD
+  kUNLESS_MOD
+  kWHILE_MOD
+  kUNTIL_MOD
+  kRESCUE_MOD
+  kALIAS "alias"
+  kDEFINED "defined?"
+  klBEGIN "BEGIN"
+  klEND "END"
+  k__LINE__ "__LINE__"
+  k__FILE__ "__FILE__"
+  k__ENCODING__ "__ENCODING__"
+  tIDENTIFIER
+  tFID
+  tGVAR
+  tIVAR
+  tCONSTANT
+  tLABEL
+  tCVAR
+  tNTH_REF
+  tBACK_REF
+  tSTRING_CONTENT
+  tINTEGER
+  tFLOAT
+  tUPLUS
+  tUMINUS
+  tUNARY_NUM
+  tPOW
+  tCMP "<=>"
+  tEQ "=="
+  tEQQ "==="
+  tNEQ "!="
+  tEQL "="
+  tGEQ ">="
+  tLEQ "<="
+  tANDOP "&&"
+  tOROP "||"
+  tMATCH "=~"
+  tNMATCH "!~"
+  tDOT "."
+  tDOT2 ".."
+  tDOT3 "..."
+  tAREF "[]"
+  tASET "[]="
+  tLSHFT "<<"
+  tRSHFT ">>"
+  tCOLON2 "::"
+  tCOLON3
+  tOP_ASGN
+  tASSOC "=>"
+  tLPAREN "("
+  tLPAREN2
+  tRPAREN ")"
+  tLPAREN_ARG
+  tLBRACK "["
+  tLBRACK2
+  tRBRACK "]"
+  tLBRACE "{"
+  tLBRACE_ARG
+  tSTAR "*"
+  tSTAR2
+  tAMPER "&"
+  tAMPER2
+  tTILDE "~"
+  tPERCENT "%"
+  tDIVIDE "/"
+  tDSTAR "**"
+  tPLUS "+"
+  tMINUS "-"
+  tLT "<"
+  tGT ">"
+  tPIPE "|"
+  tBANG "!"
+  tCARET "^"
+  tLCURLY
+  tRCURLY
+  tBACK_REF2 "`"
+  tSYMBEG
+  tSTRING_BEG
+  tXSTRING_BEG
+  tREGEXP_BEG
+  tREGEXP_OPT
+  tWORDS_BEG
+  tQWORDS_BEG
+  tSYMBOLS_BEG
+  tQSYMBOLS_BEG
+  tSTRING_DBEG
+  tSTRING_DVAR
+  tSTRING_END
+  tSTRING_DEND
+  tSTRING
+  tSYMBOL
+  tNL
+  tEH "?"
+  tCOLON ":"
+  tCOMMA ","
+  tSPACE
+  tSEMI ";"
+  tLAMBDA "->"
+  tLAMBEG
+  tCHARACTER
+  tRATIONAL
+  tIMAGINARY
+  tLABEL_END
+  tANDDOT "&."
+  tRATIONAL_IMAGINARY
+  tFLOAT_IMAGINARY
+  tBDOT2 // Used to avoid shift/reduce conflicts with productions using `tDOT2`
+  tBDOT3 // Used to avoid shift/reduce conflicts with productions using `tDOT3`
+  tBEFORE_EOF
 ;
 
 %printer { yyo << $$->view(); } tIDENTIFIER
@@ -544,7 +539,7 @@ int yylex(parser::semantic_type *lval, ruby_parser::location *lloc, ruby_parser:
   // well have both lval->token and lloc->begin
   lloc->begin = token;
   lloc->end = token;
-  return token_type;
+  return token_type < 0 ? 0 : token_type;
 }
 
 }}} // namespace

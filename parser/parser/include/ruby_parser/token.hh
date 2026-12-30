@@ -5,163 +5,162 @@
 #include <memory>
 #include <string>
 
-// these token values are mirrored in src/grammars/*.y
-// any changes *must* be applied to the grammars as well.
+// Bison reserves raw token kinds 0 (EOF), 1 (error), and 2 (undefined).
 #define RUBY_PARSER_TOKEN_TYPES(XX) \
-    XX(eof, 0)                      \
-    XX(error, -1)                   \
-    XX(kCLASS, 1001)                \
-    XX(kMODULE, 1002)               \
-    XX(kDEF, 1003)                  \
-    XX(kUNDEF, 1004)                \
-    XX(kBEGIN, 1005)                \
-    XX(kRESCUE, 1006)               \
-    XX(kENSURE, 1007)               \
-    XX(kEND, 1008)                  \
-    XX(kIF, 1009)                   \
-    XX(kUNLESS, 1010)               \
-    XX(kTHEN, 1011)                 \
-    XX(kELSIF, 1012)                \
-    XX(kELSE, 1013)                 \
-    XX(kCASE, 1014)                 \
-    XX(kWHEN, 1015)                 \
-    XX(kWHILE, 1016)                \
-    XX(kUNTIL, 1017)                \
-    XX(kFOR, 1018)                  \
-    XX(kBREAK, 1019)                \
-    XX(kNEXT, 1020)                 \
-    XX(kREDO, 1021)                 \
-    XX(kRETRY, 1022)                \
-    XX(kIN, 1023)                   \
-    XX(kDO, 1024)                   \
-    XX(kDO_COND, 1025)              \
-    XX(kDO_BLOCK, 1026)             \
-    XX(kDO_LAMBDA, 1027)            \
-    XX(kRETURN, 1028)               \
-    XX(kYIELD, 1029)                \
-    XX(kSUPER, 1030)                \
-    XX(kSELF, 1031)                 \
-    XX(kNIL, 1032)                  \
-    XX(kTRUE, 1033)                 \
-    XX(kFALSE, 1034)                \
-    XX(kAND, 1035)                  \
-    XX(kOR, 1036)                   \
-    XX(kNOT, 1037)                  \
-    XX(kIF_MOD, 1038)               \
-    XX(kUNLESS_MOD, 1039)           \
-    XX(kWHILE_MOD, 1040)            \
-    XX(kUNTIL_MOD, 1041)            \
-    XX(kRESCUE_MOD, 1042)           \
-    XX(kALIAS, 1043)                \
-    XX(kDEFINED, 1044)              \
-    XX(klBEGIN, 1045)               \
-    XX(klEND, 1046)                 \
-    XX(k__LINE__, 1047)             \
-    XX(k__FILE__, 1048)             \
-    XX(k__ENCODING__, 1049)         \
-    XX(tIDENTIFIER, 1050)           \
-    XX(tFID, 1051)                  \
-    XX(tGVAR, 1052)                 \
-    XX(tIVAR, 1053)                 \
-    XX(tCONSTANT, 1054)             \
-    XX(tLABEL, 1055)                \
-    XX(tCVAR, 1056)                 \
-    XX(tNTH_REF, 1057)              \
-    XX(tBACK_REF, 1058)             \
-    XX(tSTRING_CONTENT, 1059)       \
-    XX(tINTEGER, 1060)              \
-    XX(tFLOAT, 1061)                \
-    XX(tUPLUS, 1062)                \
-    XX(tUMINUS, 1063)               \
-    XX(tUNARY_NUM, 1064)            \
-    XX(tPOW, 1065)                  \
-    XX(tCMP, 1066)                  \
-    XX(tEQ, 1067)                   \
-    XX(tEQQ, 1068)                  \
-    XX(tNEQ, 1069)                  \
-    XX(tEQL, 1070)                  \
-    XX(tGEQ, 1071)                  \
-    XX(tLEQ, 1072)                  \
-    XX(tANDOP, 1073)                \
-    XX(tOROP, 1074)                 \
-    XX(tMATCH, 1075)                \
-    XX(tNMATCH, 1076)               \
-    XX(tDOT, 1077)                  \
-    XX(tDOT2, 1078)                 \
-    XX(tDOT3, 1079)                 \
-    XX(tAREF, 1080)                 \
-    XX(tASET, 1081)                 \
-    XX(tLSHFT, 1082)                \
-    XX(tRSHFT, 1083)                \
-    XX(tCOLON2, 1084)               \
-    XX(tCOLON3, 1085)               \
-    XX(tOP_ASGN, 1086)              \
-    XX(tASSOC, 1087)                \
-    XX(tLPAREN, 1088)               \
-    XX(tLPAREN2, 1089)              \
-    XX(tRPAREN, 1090)               \
-    XX(tLPAREN_ARG, 1091)           \
-    XX(tLBRACK, 1092)               \
-    XX(tLBRACK2, 1093)              \
-    XX(tRBRACK, 1094)               \
-    XX(tLBRACE, 1095)               \
-    XX(tLBRACE_ARG, 1096)           \
-    XX(tSTAR, 1097)                 \
-    XX(tSTAR2, 1098)                \
-    XX(tAMPER, 1099)                \
-    XX(tAMPER2, 1100)               \
-    XX(tTILDE, 1101)                \
-    XX(tPERCENT, 1102)              \
-    XX(tDIVIDE, 1103)               \
-    XX(tDSTAR, 1104)                \
-    XX(tPLUS, 1105)                 \
-    XX(tMINUS, 1106)                \
-    XX(tLT, 1107)                   \
-    XX(tGT, 1108)                   \
-    XX(tPIPE, 1109)                 \
-    XX(tBANG, 1110)                 \
-    XX(tCARET, 1111)                \
-    XX(tLCURLY, 1112)               \
-    XX(tRCURLY, 1113)               \
-    XX(tBACK_REF2, 1114)            \
-    XX(tSYMBEG, 1115)               \
-    XX(tSTRING_BEG, 1116)           \
-    XX(tXSTRING_BEG, 1117)          \
-    XX(tREGEXP_BEG, 1118)           \
-    XX(tREGEXP_OPT, 1119)           \
-    XX(tWORDS_BEG, 1120)            \
-    XX(tQWORDS_BEG, 1121)           \
-    XX(tSYMBOLS_BEG, 1122)          \
-    XX(tQSYMBOLS_BEG, 1123)         \
-    XX(tSTRING_DBEG, 1124)          \
-    XX(tSTRING_DVAR, 1125)          \
-    XX(tSTRING_END, 1126)           \
-    XX(tSTRING_DEND, 1127)          \
-    XX(tSTRING, 1128)               \
-    XX(tSYMBOL, 1129)               \
-    XX(tNL, 1130)                   \
-    XX(tEH, 1131)                   \
-    XX(tCOLON, 1132)                \
-    XX(tCOMMA, 1133)                \
-    XX(tSPACE, 1134)                \
-    XX(tSEMI, 1135)                 \
-    XX(tLAMBDA, 1136)               \
-    XX(tLAMBEG, 1137)               \
-    XX(tCHARACTER, 1138)            \
-    XX(tRATIONAL, 1139)             \
-    XX(tIMAGINARY, 1140)            \
-    XX(tLABEL_END, 1141)            \
-    XX(tANDDOT, 1142)               \
-    XX(tRATIONAL_IMAGINARY, 1143)   \
-    XX(tFLOAT_IMAGINARY, 1144)      \
-    XX(tBDOT2, 1145)                \
-    XX(tBDOT3, 1146)                \
-    XX(tBEFORE_EOF, 1147)
+    XX(kCLASS, = 3)                 \
+    XX(kMODULE)                     \
+    XX(kDEF)                        \
+    XX(kUNDEF)                      \
+    XX(kBEGIN)                      \
+    XX(kRESCUE)                     \
+    XX(kENSURE)                     \
+    XX(kEND)                        \
+    XX(kIF)                         \
+    XX(kUNLESS)                     \
+    XX(kTHEN)                       \
+    XX(kELSIF)                      \
+    XX(kELSE)                       \
+    XX(kCASE)                       \
+    XX(kWHEN)                       \
+    XX(kWHILE)                      \
+    XX(kUNTIL)                      \
+    XX(kFOR)                        \
+    XX(kBREAK)                      \
+    XX(kNEXT)                       \
+    XX(kREDO)                       \
+    XX(kRETRY)                      \
+    XX(kIN)                         \
+    XX(kDO)                         \
+    XX(kDO_COND)                    \
+    XX(kDO_BLOCK)                   \
+    XX(kDO_LAMBDA)                  \
+    XX(kRETURN)                     \
+    XX(kYIELD)                      \
+    XX(kSUPER)                      \
+    XX(kSELF)                       \
+    XX(kNIL)                        \
+    XX(kTRUE)                       \
+    XX(kFALSE)                      \
+    XX(kAND)                        \
+    XX(kOR)                         \
+    XX(kNOT)                        \
+    XX(kIF_MOD)                     \
+    XX(kUNLESS_MOD)                 \
+    XX(kWHILE_MOD)                  \
+    XX(kUNTIL_MOD)                  \
+    XX(kRESCUE_MOD)                 \
+    XX(kALIAS)                      \
+    XX(kDEFINED)                    \
+    XX(klBEGIN)                     \
+    XX(klEND)                       \
+    XX(k__LINE__)                   \
+    XX(k__FILE__)                   \
+    XX(k__ENCODING__)               \
+    XX(tIDENTIFIER)                 \
+    XX(tFID)                        \
+    XX(tGVAR)                       \
+    XX(tIVAR)                       \
+    XX(tCONSTANT)                   \
+    XX(tLABEL)                      \
+    XX(tCVAR)                       \
+    XX(tNTH_REF)                    \
+    XX(tBACK_REF)                   \
+    XX(tSTRING_CONTENT)             \
+    XX(tINTEGER)                    \
+    XX(tFLOAT)                      \
+    XX(tUPLUS)                      \
+    XX(tUMINUS)                     \
+    XX(tUNARY_NUM)                  \
+    XX(tPOW)                        \
+    XX(tCMP)                        \
+    XX(tEQ)                         \
+    XX(tEQQ)                        \
+    XX(tNEQ)                        \
+    XX(tEQL)                        \
+    XX(tGEQ)                        \
+    XX(tLEQ)                        \
+    XX(tANDOP)                      \
+    XX(tOROP)                       \
+    XX(tMATCH)                      \
+    XX(tNMATCH)                     \
+    XX(tDOT)                        \
+    XX(tDOT2)                       \
+    XX(tDOT3)                       \
+    XX(tAREF)                       \
+    XX(tASET)                       \
+    XX(tLSHFT)                      \
+    XX(tRSHFT)                      \
+    XX(tCOLON2)                     \
+    XX(tCOLON3)                     \
+    XX(tOP_ASGN)                    \
+    XX(tASSOC)                      \
+    XX(tLPAREN)                     \
+    XX(tLPAREN2)                    \
+    XX(tRPAREN)                     \
+    XX(tLPAREN_ARG)                 \
+    XX(tLBRACK)                     \
+    XX(tLBRACK2)                    \
+    XX(tRBRACK)                     \
+    XX(tLBRACE)                     \
+    XX(tLBRACE_ARG)                 \
+    XX(tSTAR)                       \
+    XX(tSTAR2)                      \
+    XX(tAMPER)                      \
+    XX(tAMPER2)                     \
+    XX(tTILDE)                      \
+    XX(tPERCENT)                    \
+    XX(tDIVIDE)                     \
+    XX(tDSTAR)                      \
+    XX(tPLUS)                       \
+    XX(tMINUS)                      \
+    XX(tLT)                         \
+    XX(tGT)                         \
+    XX(tPIPE)                       \
+    XX(tBANG)                       \
+    XX(tCARET)                      \
+    XX(tLCURLY)                     \
+    XX(tRCURLY)                     \
+    XX(tBACK_REF2)                  \
+    XX(tSYMBEG)                     \
+    XX(tSTRING_BEG)                 \
+    XX(tXSTRING_BEG)                \
+    XX(tREGEXP_BEG)                 \
+    XX(tREGEXP_OPT)                 \
+    XX(tWORDS_BEG)                  \
+    XX(tQWORDS_BEG)                 \
+    XX(tSYMBOLS_BEG)                \
+    XX(tQSYMBOLS_BEG)               \
+    XX(tSTRING_DBEG)                \
+    XX(tSTRING_DVAR)                \
+    XX(tSTRING_END)                 \
+    XX(tSTRING_DEND)                \
+    XX(tSTRING)                     \
+    XX(tSYMBOL)                     \
+    XX(tNL)                         \
+    XX(tEH)                         \
+    XX(tCOLON)                      \
+    XX(tCOMMA)                      \
+    XX(tSPACE)                      \
+    XX(tSEMI)                       \
+    XX(tLAMBDA)                     \
+    XX(tLAMBEG)                     \
+    XX(tCHARACTER)                  \
+    XX(tRATIONAL)                   \
+    XX(tIMAGINARY)                  \
+    XX(tLABEL_END)                  \
+    XX(tANDDOT)                     \
+    XX(tRATIONAL_IMAGINARY)         \
+    XX(tFLOAT_IMAGINARY)            \
+    XX(tBDOT2)                      \
+    XX(tBDOT3)                      \
+    XX(tBEFORE_EOF)
 
 namespace ruby_parser {
 enum class token_type : int {
 #ifndef YYBISON
-#define XX(name, value) name = value,
+    eof = 0,
+    error = -1, // Ragel sentinel, never a Bison symbol kind
+#define XX(name, ...) name __VA_ARGS__,
     RUBY_PARSER_TOKEN_TYPES(XX)
 #undef XX
 #endif
@@ -192,10 +191,14 @@ public:
     static std::string_view tokenTypeName(token_type type) {
 #ifndef YYBISON
         switch (type) {
-#define XX(name, value)    \
+            case token_type::eof:
+                return "eof";
+            case token_type::error:
+                return "error";
+#define XX(name, ...)      \
     case token_type::name: \
         return std::string_view(#name);
-            RUBY_PARSER_TOKEN_TYPES(XX)
+                RUBY_PARSER_TOKEN_TYPES(XX)
 #undef XX
         }
 #endif

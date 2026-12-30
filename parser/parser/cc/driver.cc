@@ -7,6 +7,14 @@
 
 namespace ruby_parser {
 
+// The lexer and both generated parsers must agree on every raw token kind.
+#define CHECK_TOKEN(name, ...)                                                                           \
+    static_assert(static_cast<int>(token_type::name) == bison::typedruby_release::parser::token::name && \
+                  static_cast<int>(token_type::name) == bison::typedruby_debug::parser::token::name);
+RUBY_PARSER_TOKEN_TYPES(CHECK_TOKEN)
+CHECK_TOKEN(eof)
+#undef CHECK_TOKEN
+
 base_driver::base_driver(std::string_view source, sorbet::StableStringStorage<> &scratch, const struct builder &builder,
                          bool traceLexer, bool indentationAware)
     : build(builder), lex(diagnostics, source, scratch, traceLexer), pending_error(false), def_level(0), ast(nullptr),
@@ -44,7 +52,9 @@ const char *const base_driver::token_name(token_type type) {
         case token_type::tUMINUS:
             return "\"unary -\"";
         default:
-            return this->yytname[this->yytranslate(static_cast<int>(type))];
+            using Parser = bison::typedruby_release::parser;
+            return Parser::symbol_name(
+                static_cast<Parser::symbol_kind_type>(type == token_type::error ? token_type::eof : type));
     }
 }
 
