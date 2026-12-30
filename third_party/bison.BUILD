@@ -7,7 +7,10 @@ filegroup(
 
 configure_make(
     name = "bison",
-    build_data = ["@rules_m4//m4:current_m4_toolchain"],
+    build_data = [
+        "@com_stripe_ruby_typer//third_party/bison:config.site",
+        "@rules_m4//m4:current_m4_toolchain",
+    ],
     configure_options = [
         # We don't care about translated error messages
         "--disable-nls",
@@ -15,6 +18,7 @@ configure_make(
         "--without-libtextstyle-prefix",
     ],
     env = {
+        "CONFIG_SITE": "$(execpath @com_stripe_ruby_typer//third_party/bison:config.site)",
         "M4": "$(execpath @rules_m4//m4:current_m4_toolchain)",
     },
     lib_source = ":srcs",

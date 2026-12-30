@@ -1,6 +1,8 @@
 load("@rules_bison//bison/internal:toolchain.bzl", "bison_toolchain_info")
 load(":toolchain.bzl", "bison_launcher")
 
+exports_files(["config.site"])
+
 bison_launcher(
     name = "bison",
     install = "@bison_src//:install",
