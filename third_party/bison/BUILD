@@ -4,6 +4,7 @@ load(":toolchain.bzl", "bison_launcher")
 exports_files([
     "config.site",
     "emplace-stack-symbols.patch",
+    "reserve-stack-capacity.patch",
 ])
 
 bison_launcher(

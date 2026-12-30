@@ -1,0 +1,10 @@
+diff --git a/data/skeletons/stack.hh b/data/skeletons/stack.hh
+--- a/data/skeletons/stack.hh
++++ b/data/skeletons/stack.hh
+@@ -40,3 +40,4 @@
+       stack (size_type n = 200) YY_NOEXCEPT
+-        : seq_ (n)
+-      {}
++      {
++        seq_.reserve (n);
++      }
