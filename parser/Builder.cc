@@ -1749,13 +1749,9 @@ public:
 
     /* End callback methods */
 
-    sorbet::parser::NodeVec convertNodeList(node_list *cargs) {
+    sorbet::parser::NodeVec convertNodeList(node_list &cargs) {
         sorbet::parser::NodeVec out;
-        if (cargs == nullptr) {
-            return out;
-        }
-
-        auto nodes = cargs->nodes();
+        auto nodes = cargs.nodes();
         out.reserve(nodes.size());
         for (auto &node : nodes) {
             out.emplace_back(takeNode(std::move(node)));
@@ -1958,17 +1954,17 @@ NodePtr arg(SelfPtr builder, const token *name) {
     return build->arg(name);
 }
 
-NodePtr args(SelfPtr builder, const token *begin, node_list *args, const token *end, bool check_args) {
+NodePtr args(SelfPtr builder, const token *begin, node_list args, const token *end, bool check_args) {
     auto build = cast_builder(builder);
     return build->args(begin, build->convertNodeList(args), end, check_args);
 }
 
-NodePtr array(SelfPtr builder, const token *begin, node_list *elements, const token *end) {
+NodePtr array(SelfPtr builder, const token *begin, node_list elements, const token *end) {
     auto build = cast_builder(builder);
     return build->array(begin, build->convertNodeList(elements), end);
 }
 
-NodePtr array_pattern(SelfPtr builder, const token *begin, node_list *elements, const token *end) {
+NodePtr array_pattern(SelfPtr builder, const token *begin, node_list elements, const token *end) {
     auto build = cast_builder(builder);
     return build->array_pattern(begin, build->convertNodeList(elements), end);
 }
@@ -1983,7 +1979,7 @@ NodePtr assignable(SelfPtr builder, NodePtr node) {
     return build->assignable(takeNode(std::move(node)));
 }
 
-NodePtr associate(SelfPtr builder, const token *begin, node_list *pairs, const token *end) {
+NodePtr associate(SelfPtr builder, const token *begin, node_list pairs, const token *end) {
     auto build = cast_builder(builder);
     return build->associate(begin, build->convertNodeList(pairs), end);
 }
@@ -2008,7 +2004,7 @@ NodePtr begin(SelfPtr builder, const token *begin, NodePtr body, const token *en
     return build->begin(begin, takeNode(std::move(body)), end);
 }
 
-NodePtr beginBody(SelfPtr builder, NodePtr body, node_list *rescueBodies, const token *elseTok, NodePtr else_,
+NodePtr beginBody(SelfPtr builder, NodePtr body, node_list rescueBodies, const token *elseTok, NodePtr else_,
                   const token *ensure_tok, NodePtr ensure) {
     auto build = cast_builder(builder);
     return build->beginBody(takeNode(std::move(body)), build->convertNodeList(rescueBodies), elseTok,
@@ -2047,7 +2043,7 @@ NodePtr callLambda(SelfPtr builder, const token *lambda) {
 }
 
 NodePtr call_method(SelfPtr builder, NodePtr receiver, const token *dot, const token *selector, const token *lparen,
-                    node_list *args, const token *rparen) {
+                    node_list args, const token *rparen) {
     auto build = cast_builder(builder);
     return build->call_method(takeNode(std::move(receiver)), dot, selector, lparen, build->convertNodeList(args),
                               rparen);
@@ -2058,7 +2054,7 @@ NodePtr call_method_error(SelfPtr builder, NodePtr receiver, const token *dot) {
     return build->call_method_error(takeNode(std::move(receiver)), dot);
 }
 
-NodePtr case_(SelfPtr builder, const token *case_, NodePtr expr, node_list *whenBodies, const token *elseTok,
+NodePtr case_(SelfPtr builder, const token *case_, NodePtr expr, node_list whenBodies, const token *elseTok,
               NodePtr elseBody, const token *end) {
     auto build = cast_builder(builder);
     return build->case_(case_, takeNode(std::move(expr)), build->convertNodeList(whenBodies), elseTok,
@@ -2070,7 +2066,7 @@ NodePtr case_error(SelfPtr builder, const token *case_, NodePtr cond, const toke
     return build->case_error(case_, takeNode(std::move(cond)), end);
 }
 
-NodePtr case_match(SelfPtr builder, const token *case_, NodePtr expr, node_list *inBodies, const token *elseTok,
+NodePtr case_match(SelfPtr builder, const token *case_, NodePtr expr, node_list inBodies, const token *elseTok,
                    NodePtr elseBody, const token *end) {
     auto build = cast_builder(builder);
     return build->case_match(case_, takeNode(std::move(expr)), build->convertNodeList(inBodies), elseTok,
@@ -2089,7 +2085,7 @@ NodePtr complex(SelfPtr builder, const token *tok) {
     return build->complex(tok);
 }
 
-NodePtr compstmt(SelfPtr builder, node_list *node) {
+NodePtr compstmt(SelfPtr builder, node_list node) {
     auto build = cast_builder(builder);
     return build->compstmt(build->convertNodeList(node));
 }
@@ -2226,7 +2222,7 @@ NodePtr false_(SelfPtr builder, const token *tok) {
     return build->false_(tok);
 }
 
-NodePtr find_pattern(SelfPtr builder, const token *lbrack_t, node_list *elements, const token *rbrack_t) {
+NodePtr find_pattern(SelfPtr builder, const token *lbrack_t, node_list elements, const token *rbrack_t) {
     auto build = cast_builder(builder);
     return build->find_pattern(lbrack_t, build->convertNodeList(elements), rbrack_t);
 }
@@ -2280,7 +2276,7 @@ NodePtr gvar(SelfPtr builder, const token *tok) {
     return build->gvar(tok);
 }
 
-NodePtr hash_pattern(SelfPtr builder, const token *begin, node_list *kwargs, const token *end) {
+NodePtr hash_pattern(SelfPtr builder, const token *begin, node_list kwargs, const token *end) {
     auto build = cast_builder(builder);
     return build->hash_pattern(begin, build->convertNodeList(kwargs), end);
 }
@@ -2302,12 +2298,12 @@ NodePtr in_pattern(SelfPtr builder, const token *tok, NodePtr pattern, NodePtr g
                              takeNode(std::move(body)));
 }
 
-NodePtr index(SelfPtr builder, NodePtr receiver, const token *lbrack, node_list *indexes, const token *rbrack) {
+NodePtr index(SelfPtr builder, NodePtr receiver, const token *lbrack, node_list indexes, const token *rbrack) {
     auto build = cast_builder(builder);
     return build->index(takeNode(std::move(receiver)), lbrack, build->convertNodeList(indexes), rbrack);
 }
 
-NodePtr indexAsgn(SelfPtr builder, NodePtr receiver, const token *lbrack, node_list *indexes, const token *rbrack) {
+NodePtr indexAsgn(SelfPtr builder, NodePtr receiver, const token *lbrack, node_list indexes, const token *rbrack) {
     auto build = cast_builder(builder);
     return build->indexAsgn(takeNode(std::move(receiver)), lbrack, build->convertNodeList(indexes), rbrack);
 }
@@ -2317,7 +2313,7 @@ NodePtr integer(SelfPtr builder, const token *tok) {
     return build->integer(tok);
 }
 
-NodePtr itparams(SelfPtr builder, const token *tok, node_list *declaringNodes) {
+NodePtr itparams(SelfPtr builder, const token *tok, node_list declaringNodes) {
     auto build = cast_builder(builder);
     return build->itparams(tok, build->convertNodeList(declaringNodes));
 }
@@ -2327,7 +2323,7 @@ NodePtr ivar(SelfPtr builder, const token *tok) {
     return build->ivar(tok);
 }
 
-NodePtr keywordBreak(SelfPtr builder, const token *keyword, const token *lparen, node_list *args, const token *rparen) {
+NodePtr keywordBreak(SelfPtr builder, const token *keyword, const token *lparen, node_list args, const token *rparen) {
     auto build = cast_builder(builder);
     return build->keywordBreak(keyword, lparen, build->convertNodeList(args), rparen);
 }
@@ -2337,7 +2333,7 @@ NodePtr keywordDefined(SelfPtr builder, const token *keyword, const token *lpare
     return build->keywordDefined(keyword, lparen, takeNode(std::move(arg)), rparen);
 }
 
-NodePtr keywordNext(SelfPtr builder, const token *keyword, const token *lparen, node_list *args, const token *rparen) {
+NodePtr keywordNext(SelfPtr builder, const token *keyword, const token *lparen, node_list args, const token *rparen) {
     auto build = cast_builder(builder);
     return build->keywordNext(keyword, lparen, build->convertNodeList(args), rparen);
 }
@@ -2352,18 +2348,17 @@ NodePtr keywordRetry(SelfPtr builder, const token *keyword) {
     return build->keywordRetry(keyword);
 }
 
-NodePtr keywordReturn(SelfPtr builder, const token *keyword, const token *lparen, node_list *args,
-                      const token *rparen) {
+NodePtr keywordReturn(SelfPtr builder, const token *keyword, const token *lparen, node_list args, const token *rparen) {
     auto build = cast_builder(builder);
     return build->keywordReturn(keyword, lparen, build->convertNodeList(args), rparen);
 }
 
-NodePtr keywordSuper(SelfPtr builder, const token *keyword, const token *lparen, node_list *args, const token *rparen) {
+NodePtr keywordSuper(SelfPtr builder, const token *keyword, const token *lparen, node_list args, const token *rparen) {
     auto build = cast_builder(builder);
     return build->keywordSuper(keyword, lparen, build->convertNodeList(args), rparen);
 }
 
-NodePtr keywordYield(SelfPtr builder, const token *keyword, const token *lparen, node_list *args, const token *rparen) {
+NodePtr keywordYield(SelfPtr builder, const token *keyword, const token *lparen, node_list args, const token *rparen) {
     auto build = cast_builder(builder);
     return build->keywordYield(keyword, lparen, build->convertNodeList(args), rparen);
 }
@@ -2495,7 +2490,7 @@ NodePtr multi_assign(SelfPtr builder, NodePtr mlhs, NodePtr rhs) {
     return build->multi_assign(takeNode(std::move(mlhs)), takeNode(std::move(rhs)));
 }
 
-NodePtr multi_lhs(SelfPtr builder, const token *begin, node_list *items, const token *end) {
+NodePtr multi_lhs(SelfPtr builder, const token *begin, node_list items, const token *end) {
     auto build = cast_builder(builder);
     return build->multi_lhs(begin, build->convertNodeList(items), end);
 }
@@ -2520,7 +2515,7 @@ NodePtr nth_ref(SelfPtr builder, const token *tok) {
     return build->nth_ref(tok);
 }
 
-NodePtr numparams(SelfPtr builder, const token *tok, node_list *declaringNodes) {
+NodePtr numparams(SelfPtr builder, const token *tok, node_list declaringNodes) {
     auto build = cast_builder(builder);
     return build->numparams(tok, build->convertNodeList(declaringNodes));
 }
@@ -2562,7 +2557,7 @@ NodePtr pair_label(SelfPtr builder, const token *key) {
     return build->pair_label(key);
 }
 
-NodePtr pair_quoted(SelfPtr builder, const token *begin, node_list *parts, const token *end, NodePtr value) {
+NodePtr pair_quoted(SelfPtr builder, const token *begin, node_list parts, const token *end, NodePtr value) {
     auto build = cast_builder(builder);
     return build->pair_quoted(begin, build->convertNodeList(parts), end, takeNode(std::move(value)));
 }
@@ -2602,7 +2597,7 @@ NodePtr rational(SelfPtr builder, const token *tok) {
     return build->rational(tok);
 }
 
-NodePtr regexp_compose(SelfPtr builder, const token *begin, node_list *parts, const token *end, NodePtr options) {
+NodePtr regexp_compose(SelfPtr builder, const token *begin, node_list parts, const token *end, NodePtr options) {
     auto build = cast_builder(builder);
     return build->regexp_compose(begin, build->convertNodeList(parts), end, takeNode(std::move(options)));
 }
@@ -2654,7 +2649,7 @@ NodePtr string_(SelfPtr builder, const token *string_) {
     return build->string(string_);
 }
 
-NodePtr string_compose(SelfPtr builder, const token *begin, node_list *parts, const token *end) {
+NodePtr string_compose(SelfPtr builder, const token *begin, node_list parts, const token *end) {
     auto build = cast_builder(builder);
     return build->string_compose(begin, build->convertNodeList(parts), end);
 }
@@ -2669,7 +2664,7 @@ NodePtr symbol(SelfPtr builder, const token *symbol) {
     return build->symbol(symbol);
 }
 
-NodePtr symbol_compose(SelfPtr builder, const token *begin, node_list *parts, const token *end) {
+NodePtr symbol_compose(SelfPtr builder, const token *begin, node_list parts, const token *end) {
     auto build = cast_builder(builder);
     return build->symbol_compose(begin, build->convertNodeList(parts), end);
 }
@@ -2679,7 +2674,7 @@ NodePtr symbol_internal(SelfPtr builder, const token *symbol) {
     return build->symbol_internal(symbol);
 }
 
-NodePtr symbols_compose(SelfPtr builder, const token *begin, node_list *parts, const token *end) {
+NodePtr symbols_compose(SelfPtr builder, const token *begin, node_list parts, const token *end) {
     auto build = cast_builder(builder);
     return build->symbols_compose(begin, build->convertNodeList(parts), end);
 }
@@ -2706,7 +2701,7 @@ NodePtr unary_op(SelfPtr builder, const token *oper, NodePtr receiver) {
     return build->unary_op(oper, takeNode(std::move(receiver)));
 }
 
-NodePtr undefMethod(SelfPtr builder, const token *undef, node_list *name_list) {
+NodePtr undefMethod(SelfPtr builder, const token *undef, node_list name_list) {
     auto build = cast_builder(builder);
     return build->undefMethod(undef, build->convertNodeList(name_list));
 }
@@ -2716,22 +2711,22 @@ NodePtr unless_guard(SelfPtr builder, const token *unlessGuard, NodePtr unlessBo
     return build->unless_guard(unlessGuard, takeNode(std::move(unlessBody)));
 }
 
-NodePtr when(SelfPtr builder, const token *when, node_list *patterns, const token *then, NodePtr body) {
+NodePtr when(SelfPtr builder, const token *when, node_list patterns, const token *then, NodePtr body) {
     auto build = cast_builder(builder);
     return build->when(when, build->convertNodeList(patterns), then, takeNode(std::move(body)));
 }
 
-NodePtr word(SelfPtr builder, node_list *parts) {
+NodePtr word(SelfPtr builder, node_list parts) {
     auto build = cast_builder(builder);
     return build->word(build->convertNodeList(parts));
 }
 
-NodePtr words_compose(SelfPtr builder, const token *begin, node_list *parts, const token *end) {
+NodePtr words_compose(SelfPtr builder, const token *begin, node_list parts, const token *end) {
     auto build = cast_builder(builder);
     return build->words_compose(begin, build->convertNodeList(parts), end);
 }
 
-NodePtr xstring_compose(SelfPtr builder, const token *begin, node_list *parts, const token *end) {
+NodePtr xstring_compose(SelfPtr builder, const token *begin, node_list parts, const token *end) {
     auto build = cast_builder(builder);
     return build->xstring_compose(begin, build->convertNodeList(parts), end);
 }

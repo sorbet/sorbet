@@ -282,7 +282,7 @@ using namespace std::string_literals;
   xstring
   rel_expr
 
-%type <ruby_parser::node_list *>
+%type <ruby_parser::node_list>
   aref_args
   args
   args_tail
@@ -377,13 +377,13 @@ using namespace std::string_literals;
   until
   while
 
-%type <ruby_parser::delimited_node_list *>
+%type <ruby_parser::delimited_node_list>
   defs_head_pre
   opt_paren_args
   paren_args
   stmts
 
-%type <ruby_parser::delimited_block *>
+%type <ruby_parser::delimited_block>
   bodystmt
   brace_block
   brace_body
@@ -394,7 +394,7 @@ using namespace std::string_literals;
   lambda_body
   begin_block
 
-%type <ruby_parser::node_with_token *>
+%type <std::optional<ruby_parser::node_with_token>>
   exc_var
   if_tail
   opt_else
@@ -402,11 +402,11 @@ using namespace std::string_literals;
   superclass
   expr_value_do
 
-%type <ruby_parser::node_with_context *>
+%type <ruby_parser::node_with_context>
   defn_head
   defs_head
 
-%type <ruby_parser::token_with_context *>
+%type <ruby_parser::token_with_context>
   def_name
   k_class
   k_module
@@ -418,7 +418,7 @@ using namespace std::string_literals;
   t_lambda
   t_lambeg
 
-%type <ruby_parser::case_body *>
+%type <ruby_parser::case_body>
   case_body
   cases
   p_case_body
@@ -531,37 +531,37 @@ int yylex(parser::semantic_type *lval, ruby_parser::location *lloc, ruby_parser:
 
     top_compstmt: top_stmts opt_terms
                     {
-                      $$ = driver.build.compstmt(self, $1);
+                      $$ = driver.build.compstmt(self, std::move($1));
                     }
 
        top_stmts: // nothing
                     {
-                      $$ = driver.alloc.node_list();
+                      $$ = {};
                     }
                 | top_stmt
                     {
-                      $$ = driver.alloc.node_list(std::move($1));
+                      $$ = ruby_parser::node_list(std::move($1));
                     }
                 | top_stmts terms top_stmt
                     {
-                      $1->emplace_back(std::move($3));
-                      $$ = $1;
+                      $1.emplace_back(std::move($3));
+                      $$ = std::move($1);
                     }
                 | error top_stmt
                     {
-                      $$ = driver.alloc.node_list(std::move($2));
+                      $$ = ruby_parser::node_list(std::move($2));
                     }
 
         top_stmt: stmt { $$ = std::move($1); }
                 | klBEGIN begin_block
                     {
                       auto &delimited_block = $2;
-                      $$ = driver.build.preexe(self, $1, std::move(delimited_block->body), delimited_block->end);
+                      $$ = driver.build.preexe(self, $1, std::move(delimited_block.body), delimited_block.end);
                     }
 
      begin_block: tLCURLY top_compstmt tRCURLY
                     {
-                      $$ = driver.alloc.delimited_block($1, nullptr, std::move($2), $3);
+                      $$ = ruby_parser::delimited_block($1, nullptr, std::move($2), $3);
                     }
 
         bodystmt: compstmt opt_rescue opt_else opt_ensure
@@ -570,7 +570,7 @@ int yylex(parser::semantic_type *lval, ruby_parser::location *lloc, ruby_parser:
                       auto &else_ = $3;
                       auto &ensure = $4;
 
-                      if (rescueBodies->size() == 0 && else_ != nullptr) {
+                      if (rescueBodies.size() == 0 && else_.has_value()) {
                         driver.diagnostics.emplace_back(
 			                    dlevel::ERROR,
                           dclass::UselessElse,
@@ -578,22 +578,22 @@ int yylex(parser::semantic_type *lval, ruby_parser::location *lloc, ruby_parser:
                         );
                       }
 
-                      $1->body = driver.build.beginBody(
+                      $1.body = driver.build.beginBody(
                         self,
-                        std::move($1->body),
-                        rescueBodies,
+                        std::move($1.body),
+                        std::move(rescueBodies),
                         else_ ? else_->tok : nullptr,
                         else_ ? std::move(else_->nod) : nullptr,
                         ensure ? ensure->tok : nullptr,
                         ensure ? std::move(ensure->nod) : nullptr
                       );
-                      $$ = $1;
+                      $$ = std::move($1);
                     }
 
         compstmt: stmts opt_terms
                     {
-                      auto compstmt = driver.build.compstmt(self, $1->inner);
-                      $$ = driver.alloc.delimited_block($1->begin, /*args*/nullptr, std::move(compstmt), $1->end);
+                      auto compstmt = driver.build.compstmt(self, std::move($1.inner));
+                      $$ = ruby_parser::delimited_block($1.begin, /*args*/nullptr, std::move(compstmt), $1.end);
                     }
 
                   // This returns a delimited_list not because there are actual delimiters,
@@ -602,18 +602,16 @@ int yylex(parser::semantic_type *lval, ruby_parser::location *lloc, ruby_parser:
                   // (for indentation-aware error recovery)
            stmts: // nothing
                     {
-                      auto list = driver.alloc.node_list();
-                      $$ = driver.alloc.delimited_node_list(nullptr, list, nullptr);
+                      $$ = {};
                     }
                 | stmt_or_begin
                     {
-                      auto list = driver.alloc.node_list(std::move($1));
-                      $$ = driver.alloc.delimited_node_list(nullptr, list, nullptr);
+                      $$ = ruby_parser::delimited_node_list(nullptr, ruby_parser::node_list(std::move($1)), nullptr);
                     }
                 | stmts terms stmt_or_begin
                     {
-                      auto *result = $1;
-                      if (result->inner->empty()) {
+                      auto &result = $1;
+                      if (result.inner.empty()) {
                         // This set of stmts started with a leading tNL (common after e.g. class and module defs)
                         // Since an empty stmts reduces without any tokens, it uses the begin/end location of the
                         // most recently lexed token, despite that token not being included in the stmts.
@@ -621,23 +619,22 @@ int yylex(parser::semantic_type *lval, ruby_parser::location *lloc, ruby_parser:
                         @$.begin = @3.begin;
                         @$.end = @3.end;
                       }
-                      result->inner->emplace_back(std::move($3));
-                      $$ = result;
+                      result.inner.emplace_back(std::move($3));
 
                       if (driver.indentationAware) {
-                        auto already_found_first_dedent = result->end != nullptr;
+                        auto already_found_first_dedent = result.end != nullptr;
                         if (!already_found_first_dedent && driver.lex.compare_indent_level(@1.begin, @3.begin) > 0) {
                           // The only offset that's relevant for us right now is the *end* of the stmts, which
                           // is all properly indented. We want the end of stmts not the begin of stmt_or_begin
                           // because we're going to need to make sure any terms (tNL's) are re-emitted.
-                          result->end = @1.end;
+                          result.end = @1.end;
                         }
                       }
+                      $$ = std::move(result);
                     }
                 | error
                     {
-                      auto list = driver.alloc.node_list();
-                      $$ = driver.alloc.delimited_node_list(nullptr, list, nullptr);
+                      $$ = {};
                     }
 
    stmt_or_begin: stmt { $$ = std::move($1); }
@@ -674,7 +671,7 @@ int yylex(parser::semantic_type *lval, ruby_parser::location *lloc, ruby_parser:
                     }
                 | kUNDEF undef_list
                     {
-                      $$ = driver.build.undefMethod(self, $1, $2);
+                      $$ = driver.build.undefMethod(self, $1, std::move($2));
                     }
                 | stmt kIF_MOD expr_value
                     {
@@ -696,11 +693,11 @@ int yylex(parser::semantic_type *lval, ruby_parser::location *lloc, ruby_parser:
                     {
                       ruby_parser::node_list rescue_body(
 						driver.build.rescue_body(self, $2, nullptr, nullptr, nullptr, nullptr, std::move($3)));
-                      $$ = driver.build.beginBody(self, std::move($1), &rescue_body, nullptr, nullptr, nullptr, nullptr);
+                      $$ = driver.build.beginBody(self, std::move($1), std::move(rescue_body), nullptr, nullptr, nullptr, nullptr);
                     }
                 | klEND tLCURLY compstmt tRCURLY
                     {
-                      $$ = driver.build.postexe(self, $1, std::move($3->body), $4);
+                      $$ = driver.build.postexe(self, $1, std::move($3.body), $4);
                     }
                 | command_asgn { $$ = std::move($1); }
                 | mlhs tEQL command_call
@@ -709,13 +706,13 @@ int yylex(parser::semantic_type *lval, ruby_parser::location *lloc, ruby_parser:
                     }
                 | lhs tEQL mrhs
                     {
-                      $$ = driver.build.assign(self, std::move($1), $2, driver.build.array(self, nullptr, $3, nullptr));
+                      $$ = driver.build.assign(self, std::move($1), $2, driver.build.array(self, nullptr, std::move($3), nullptr));
                     }
                 | mlhs tEQL mrhs_arg kRESCUE_MOD stmt
                     {
                     ruby_parser::node_list rescue_body(
 						driver.build.rescue_body(self, $4, nullptr, nullptr, nullptr, nullptr, std::move($5)));
-                      auto begin_body = driver.build.beginBody(self, std::move($3), &rescue_body, nullptr, nullptr, nullptr, nullptr);
+                      auto begin_body = driver.build.beginBody(self, std::move($3), std::move(rescue_body), nullptr, nullptr, nullptr, nullptr);
                       $$ = driver.build.multi_assign(self, std::move($1), std::move(begin_body));
                     }
                 | mlhs tEQL mrhs_arg
@@ -735,17 +732,17 @@ int yylex(parser::semantic_type *lval, ruby_parser::location *lloc, ruby_parser:
                     }
                 | primary_value tLBRACK2 opt_call_args rbracket tOP_ASGN command_rhs
                     {
-                      $$ = driver.build.op_assign(self, driver.build.index(self, std::move($1), $2, $3, $4), $5, std::move($6));
+                      $$ = driver.build.op_assign(self, driver.build.index(self, std::move($1), $2, std::move($3), $4), $5, std::move($6));
                       DIAGCHECK();
                     }
                 | primary_value call_op tIDENTIFIER tOP_ASGN command_rhs
                     {
-                      $$ = driver.build.op_assign(self, driver.build.call_method(self, std::move($1), $2, $3, nullptr, nullptr, nullptr), $4, std::move($5));
+                      $$ = driver.build.op_assign(self, driver.build.call_method(self, std::move($1), $2, $3, nullptr, {}, nullptr), $4, std::move($5));
                       DIAGCHECK();
                     }
                 | primary_value call_op tCONSTANT tOP_ASGN command_rhs
                     {
-                      $$ = driver.build.op_assign(self, driver.build.call_method(self, std::move($1), $2, $3, nullptr, nullptr, nullptr), $4, std::move($5));
+                      $$ = driver.build.op_assign(self, driver.build.call_method(self, std::move($1), $2, $3, nullptr, {}, nullptr), $4, std::move($5));
                       DIAGCHECK();
                     }
                 | primary_value tCOLON2 tCONSTANT tOP_ASGN command_rhs
@@ -756,45 +753,45 @@ int yylex(parser::semantic_type *lval, ruby_parser::location *lloc, ruby_parser:
                     }
                 | primary_value tCOLON2 tIDENTIFIER tOP_ASGN command_rhs
                     {
-                      $$ = driver.build.op_assign(self, driver.build.call_method(self, std::move($1), $2, $3, nullptr, nullptr, nullptr), $4, std::move($5));
+                      $$ = driver.build.op_assign(self, driver.build.call_method(self, std::move($1), $2, $3, nullptr, {}, nullptr), $4, std::move($5));
                       DIAGCHECK();
                     }
                 | defn_head f_opt_paren_args tEQL command
                     {
-                      $$ = driver.build.defEndlessMethod(self, std::move($1->node), std::move($2), $3, std::move($4));
+                      $$ = driver.build.defEndlessMethod(self, std::move($1.node), std::move($2), $3, std::move($4));
 
                       driver.local_pop();
-                      driver.lex.context.inDef = $1->context.inDef;
+                      driver.lex.context.inDef = $1.context.inDef;
                       driver.current_arg_stack.pop();
                     }
                 | defn_head f_opt_paren_args tEQL command kRESCUE_MOD arg
                     {
                       auto rescue_body = driver.build.rescue_body(self, $5, nullptr, nullptr, nullptr, nullptr, std::move($6));
-                      auto method_body = driver.build.beginBody(self, std::move($4), driver.alloc.node_list(std::move(rescue_body)), nullptr, nullptr, nullptr, nullptr);
+                      auto method_body = driver.build.beginBody(self, std::move($4), ruby_parser::node_list(std::move(rescue_body)), nullptr, nullptr, nullptr, nullptr);
 
-                      $$ = driver.build.defEndlessMethod(self, std::move($1->node), std::move($2), $3, std::move(method_body));
+                      $$ = driver.build.defEndlessMethod(self, std::move($1.node), std::move($2), $3, std::move(method_body));
 
                       driver.local_pop();
-                      driver.lex.context.inDef = $1->context.inDef;
+                      driver.lex.context.inDef = $1.context.inDef;
                       driver.current_arg_stack.pop();
                     }
                 | defs_head f_opt_paren_args tEQL command
                     {
-                      $$ = driver.build.defEndlessSingleton(self, std::move($1->node), std::move($2), $3, std::move($4));
+                      $$ = driver.build.defEndlessSingleton(self, std::move($1.node), std::move($2), $3, std::move($4));
 
                       driver.local_pop();
-                      driver.lex.context.inDef = $1->context.inDef;
+                      driver.lex.context.inDef = $1.context.inDef;
                       driver.current_arg_stack.pop();
                     }
                 | defs_head f_opt_paren_args tEQL command kRESCUE_MOD arg
                     {
                       auto rescue_body = driver.build.rescue_body(self, $5, nullptr, nullptr, nullptr, nullptr, std::move($6));
-                      auto method_body = driver.build.beginBody(self, std::move($4), driver.alloc.node_list(std::move(rescue_body)), nullptr, nullptr, nullptr, nullptr);
+                      auto method_body = driver.build.beginBody(self, std::move($4), ruby_parser::node_list(std::move(rescue_body)), nullptr, nullptr, nullptr, nullptr);
 
-                      $$ = driver.build.defEndlessSingleton(self, std::move($1->node), std::move($2), $3, std::move(method_body));
+                      $$ = driver.build.defEndlessSingleton(self, std::move($1.node), std::move($2), $3, std::move(method_body));
 
                       driver.local_pop();
-                      driver.lex.context.inDef = $1->context.inDef;
+                      driver.lex.context.inDef = $1.context.inDef;
                       driver.current_arg_stack.pop();
                     }
                 | backref tOP_ASGN command_rhs
@@ -809,7 +806,7 @@ int yylex(parser::semantic_type *lval, ruby_parser::location *lloc, ruby_parser:
                       node_list rescue_body(
 			                  driver.build.rescue_body(self, $2, nullptr, nullptr, nullptr, nullptr, std::move($3))
                       );
-                      $$ = driver.build.beginBody(self, std::move($1), &rescue_body, nullptr, nullptr, nullptr, nullptr);
+                      $$ = driver.build.beginBody(self, std::move($1), std::move(rescue_body), nullptr, nullptr, nullptr, nullptr);
                     }
                 | command_asgn { $$ = std::move($1); }
 
@@ -887,7 +884,7 @@ int yylex(parser::semantic_type *lval, ruby_parser::location *lloc, ruby_parser:
                     {
                       driver.lex.cond.pop();
 
-                      $$ = driver.alloc.node_with_token($2, std::move($1));
+                      $$ = ruby_parser::node_with_token($2, std::move($1));
                     }
 
         def_name: fname
@@ -895,14 +892,14 @@ int yylex(parser::semantic_type *lval, ruby_parser::location *lloc, ruby_parser:
                       driver.local_push();
                       driver.current_arg_stack.push("");
 
-                      $$ = driver.alloc.token_with_context($1, driver.lex.context.dup());
+                      $$ = ruby_parser::token_with_context($1, driver.lex.context.dup());
                       driver.lex.context.inDef = true;
                       driver.lex.context.allowNumparams = false;
                     }
 
        defn_head: k_def def_name
                     {
-                      auto defNameToken = $2->token;
+                      auto defNameToken = $2.token;
                       NodePtr node = nullptr;
                       // If we are in indentation aware mode (e.g., first attempt at parsing produced completely empty tree)
                       // We use a heuristic of whether k_def and def_name are on the same line as a recovery strategy.
@@ -915,8 +912,8 @@ int yylex(parser::semantic_type *lval, ruby_parser::location *lloc, ruby_parser:
                         node = driver.build.defnHead(self, $1, defNameToken);
                       }
 
-                      auto defNameContext = $2->context;
-                      $$ = driver.alloc.node_with_context(std::move(node), defNameContext);
+                      auto defNameContext = $2.context;
+                      $$ = ruby_parser::node_with_context(std::move(node), defNameContext);
                     }
                  | k_def error
                     {
@@ -925,7 +922,7 @@ int yylex(parser::semantic_type *lval, ruby_parser::location *lloc, ruby_parser:
                       auto node = driver.build.defnHeadError(self, $1);
                       driver.rewind_and_reset(@1.endPos());
 
-                      $$ = driver.alloc.node_with_context(std::move(node), driver.lex.context.dup());
+                      $$ = ruby_parser::node_with_context(std::move(node), driver.lex.context.dup());
                       driver.lex.context.inDef = true;
                       driver.lex.context.allowNumparams = false;
                     }
@@ -935,16 +932,16 @@ int yylex(parser::semantic_type *lval, ruby_parser::location *lloc, ruby_parser:
                       driver.lex.set_state_expr_fname();
                       driver.lex.context.inArgDef = true;
                       // This is not a real delimited node list, we just need a way to communicate up two tokens and a node
-                      auto fakeList = driver.alloc.node_list(std::move($2));
-                      $$ = driver.alloc.delimited_node_list($1, fakeList, $3);
+                      auto fakeList = ruby_parser::node_list(std::move($2));
+                      $$ = ruby_parser::delimited_node_list($1, std::move(fakeList), $3);
                     }
        defs_head: defs_head_pre def_name
                     {
-                      auto k_def = $1->begin;
-                      auto singleton = $1->inner->take(0);
-                      auto dot_or_colon = $1->end;
+                      auto k_def = $1.begin;
+                      auto singleton = $1.inner.take(0);
+                      auto dot_or_colon = $1.end;
 
-                      auto defNameToken = $2->token;
+                      auto defNameToken = $2.token;
                       NodePtr node = nullptr;
                       // See previous rewind_if_different_line call site for further context.
                       if (driver.rewind_if_different_line(dot_or_colon, defNameToken)) {
@@ -953,21 +950,21 @@ int yylex(parser::semantic_type *lval, ruby_parser::location *lloc, ruby_parser:
                         node = driver.build.defsHead(self, k_def, std::move(singleton), dot_or_colon, defNameToken);
                       }
 
-                      auto defNameContext = $2->context;
-                      $$ = driver.alloc.node_with_context(std::move(node), defNameContext);
+                      auto defNameContext = $2.context;
+                      $$ = ruby_parser::node_with_context(std::move(node), defNameContext);
                     }
                  | defs_head_pre error
                     {
-                      auto k_def = $1->begin;
-                      auto singleton = $1->inner->take(0);
-                      auto dot_or_colon = $1->end;
+                      auto k_def = $1.begin;
+                      auto singleton = $1.inner.take(0);
+                      auto dot_or_colon = $1.end;
 
                       driver.local_push();
                       driver.current_arg_stack.push("");
                       auto node = driver.build.defsHeadError(self, k_def, std::move(singleton), dot_or_colon);
                       driver.rewind_and_reset(@1.endPos());
 
-                      $$ = driver.alloc.node_with_context(std::move(node), driver.lex.context.dup());
+                      $$ = ruby_parser::node_with_context(std::move(node), driver.lex.context.dup());
                       driver.lex.context.inDef = true;
                       driver.lex.context.allowNumparams = false;
                     }
@@ -978,7 +975,7 @@ int yylex(parser::semantic_type *lval, ruby_parser::location *lloc, ruby_parser:
    block_command: block_call { $$ = std::move($1); }
                 | block_call dot_or_colon operation2 command_args
                     {
-                      $$ = driver.build.call_method(self, std::move($1), $2, $3, nullptr, $4, nullptr);
+                      $$ = driver.build.call_method(self, std::move($1), $2, $3, nullptr, std::move($4), nullptr);
                     }
 
 lbrace_cmd_block_start:
@@ -986,108 +983,108 @@ lbrace_cmd_block_start:
                     {
                       driver.lex.context.inBlock = true;
                       driver.lex.context.allowNumparams = true;
-                      $$ = driver.alloc.token_with_context($1, driver.lex.context.dup());
+                      $$ = ruby_parser::token_with_context($1, driver.lex.context.dup());
                     }
  cmd_brace_block: lbrace_cmd_block_start
                     {
                       bool staticContext = false;
-                      driver.numparam_stack.push(staticContext, $1->token);
+                      driver.numparam_stack.push(staticContext, $1.token);
                     }
                     brace_body tRCURLY
                     {
                       auto &block = $3;
-                      block->begin = $1->token;
-                      block->end = $4;
-                      $$ = block;
-                      driver.lex.context.inBlock = $1->context.inBlock;
-                      driver.lex.context.allowNumparams = $1->context.allowNumparams;
+                      block.begin = $1.token;
+                      block.end = $4;
+                      $$ = std::move(block);
+                      driver.lex.context.inBlock = $1.context.inBlock;
+                      driver.lex.context.allowNumparams = $1.context.allowNumparams;
                     }
                   // Error-recovery case for typos like "foo {&:bar}"
                 | lbrace_cmd_block_start tAMPER arg_value tRCURLY
                     {
-                      auto args = driver.build.args(self, nullptr, driver.alloc.node_list(), nullptr, false);
-                      auto block = driver.alloc.delimited_block(nullptr, std::move(args), std::move($3), nullptr);
-                      block->begin = $1->token;
-                      block->end = $4;
-                      $$ = block;
+                      auto args = driver.build.args(self, nullptr, {}, nullptr, false);
+                      auto block = ruby_parser::delimited_block(nullptr, std::move(args), std::move($3), nullptr);
+                      block.begin = $1.token;
+                      block.end = $4;
+                      $$ = std::move(block);
                       driver.diagnostics.emplace_back(dlevel::ERROR, dclass::CurlyBracesAroundBlockPass,
                           diagnostic::range(@1.beginPos(), @4.endPos()));
-                      driver.lex.context.inBlock = $1->context.inBlock;
-                      driver.lex.context.allowNumparams = $1->context.allowNumparams;
+                      driver.lex.context.inBlock = $1.context.inBlock;
+                      driver.lex.context.allowNumparams = $1.context.allowNumparams;
                     }
 
            fcall: operation
 
          command: fcall command_args %prec tLOWEST
                     {
-                      $$ = driver.build.call_method(self, nullptr, nullptr, $1, nullptr, $2, nullptr);
+                      $$ = driver.build.call_method(self, nullptr, nullptr, $1, nullptr, std::move($2), nullptr);
                     }
                 | fcall command_args cmd_brace_block
                     {
-                      auto method_call = driver.build.call_method(self, nullptr, nullptr, $1, nullptr, $2, nullptr);
+                      auto method_call = driver.build.call_method(self, nullptr, nullptr, $1, nullptr, std::move($2), nullptr);
                       auto &delimited_block = $3;
                       $$ = driver.build.block(self, std::move(method_call),
-                                      delimited_block->begin,
-                                      std::move(delimited_block->args),
-                                      std::move(delimited_block->body),
-                                      delimited_block->end);
+                                      delimited_block.begin,
+                                      std::move(delimited_block.args),
+                                      std::move(delimited_block.body),
+                                      delimited_block.end);
                       DIAGCHECK();
                     }
                 | primary_value call_op operation2 command_args %prec tLOWEST
                     {
-                      $$ = driver.build.call_method(self, std::move($1), $2, $3, nullptr, $4, nullptr);
+                      $$ = driver.build.call_method(self, std::move($1), $2, $3, nullptr, std::move($4), nullptr);
                     }
                 | primary_value call_op operation2 command_args cmd_brace_block
                     {
-                      auto method_call = driver.build.call_method(self, std::move($1), $2, $3, nullptr, $4, nullptr);
+                      auto method_call = driver.build.call_method(self, std::move($1), $2, $3, nullptr, std::move($4), nullptr);
                       auto &delimited_block = $5;
                       $$ = driver.build.block(self, std::move(method_call),
-                                      delimited_block->begin,
-                                      std::move(delimited_block->args),
-                                      std::move(delimited_block->body),
-                                      delimited_block->end);
+                                      delimited_block.begin,
+                                      std::move(delimited_block.args),
+                                      std::move(delimited_block.body),
+                                      delimited_block.end);
                       DIAGCHECK();
                     }
                 | primary_value tCOLON2 operation2 command_args %prec tLOWEST
                     {
-                      $$ = driver.build.call_method(self, std::move($1), $2, $3, nullptr, $4, nullptr);
+                      $$ = driver.build.call_method(self, std::move($1), $2, $3, nullptr, std::move($4), nullptr);
                     }
                 | primary_value tCOLON2 operation2 command_args cmd_brace_block
                     {
-                      auto method_call = driver.build.call_method(self, std::move($1), $2, $3, nullptr, $4, nullptr);
+                      auto method_call = driver.build.call_method(self, std::move($1), $2, $3, nullptr, std::move($4), nullptr);
                       auto &delimited_block = $5;
                       $$ = driver.build.block(self, std::move(method_call),
-                                      delimited_block->begin,
-                                      std::move(delimited_block->args),
-                                      std::move(delimited_block->body),
-                                      delimited_block->end);
+                                      delimited_block.begin,
+                                      std::move(delimited_block.args),
+                                      std::move(delimited_block.body),
+                                      delimited_block.end);
                       DIAGCHECK();
                     }
                 | kSUPER command_args
                     {
-                      $$ = driver.build.keywordSuper(self, $1, nullptr, $2, nullptr);
+                      $$ = driver.build.keywordSuper(self, $1, nullptr, std::move($2), nullptr);
                     }
                 | kYIELD command_args
                     {
-                      $$ = driver.build.keywordYield(self, $1, nullptr, $2, nullptr);
+                      $$ = driver.build.keywordYield(self, $1, nullptr, std::move($2), nullptr);
                       DIAGCHECK();
                     }
                 | k_return call_args
                     {
-                      $$ = driver.build.keywordReturn(self, $1, nullptr, $2, nullptr);
+                      $$ = driver.build.keywordReturn(self, $1, nullptr, std::move($2), nullptr);
                     }
                 | kBREAK call_args
                     {
-                      $$ = driver.build.keywordBreak(self, $1, nullptr, $2, nullptr);
+                      $$ = driver.build.keywordBreak(self, $1, nullptr, std::move($2), nullptr);
                     }
                 | kNEXT call_args
                     {
-                      $$ = driver.build.keywordNext(self, $1, nullptr, $2, nullptr);
+                      $$ = driver.build.keywordNext(self, $1, nullptr, std::move($2), nullptr);
                     }
 
             mlhs: mlhs_basic
                     {
-                      $$ = driver.build.multi_lhs(self, nullptr, $1, nullptr);
+                      $$ = driver.build.multi_lhs(self, nullptr, std::move($1), nullptr);
                     }
                 | tLPAREN mlhs_inner rparen
                     {
@@ -1096,65 +1093,65 @@ lbrace_cmd_block_start:
 
       mlhs_inner: mlhs_basic
                     {
-                      $$ = driver.build.multi_lhs(self, nullptr, $1, nullptr);
+                      $$ = driver.build.multi_lhs(self, nullptr, std::move($1), nullptr);
                     }
                 | tLPAREN mlhs_inner rparen
                     {
                       $$ = driver.build.multi_lhs1(self, $1, std::move($2), $3);
                     }
 
-      mlhs_basic: mlhs_head
+      mlhs_basic: mlhs_head { $$ = std::move($1); }
                 | mlhs_head mlhs_item
                     {
                       auto &list = $1;
-                      list->emplace_back(std::move($2));
-                      $$ = list;
+                      list.emplace_back(std::move($2));
+                      $$ = std::move(list);
                     }
                 | mlhs_head tSTAR mlhs_node
                     {
                       auto &list = $1;
-                      list->emplace_back(driver.build.splat_mlhs(self, $2, std::move($3)));
-                      $$ = list;
+                      list.emplace_back(driver.build.splat_mlhs(self, $2, std::move($3)));
+                      $$ = std::move(list);
                     }
                 | mlhs_head tSTAR mlhs_node tCOMMA mlhs_post
                     {
                       auto &head = $1;
-                      head->emplace_back(driver.build.splat_mlhs(self, $2, std::move($3)));
-                      head->concat($5);
-                      $$ = head;
+                      head.emplace_back(driver.build.splat_mlhs(self, $2, std::move($3)));
+                      head.concat(std::move($5));
+                      $$ = std::move(head);
                     }
                 | mlhs_head tSTAR
                     {
                       auto &list = $1;
-                      list->emplace_back(driver.build.splat_mlhs(self, $2, nullptr));
-                      $$ = list;
+                      list.emplace_back(driver.build.splat_mlhs(self, $2, nullptr));
+                      $$ = std::move(list);
                     }
                 | mlhs_head tSTAR tCOMMA mlhs_post
                     {
                       auto &head = $1;
-                      head->emplace_back(driver.build.splat_mlhs(self, $2, nullptr));
-                      head->concat($4);
-                      $$ = head;
+                      head.emplace_back(driver.build.splat_mlhs(self, $2, nullptr));
+                      head.concat(std::move($4));
+                      $$ = std::move(head);
                     }
                 | tSTAR mlhs_node
                     {
-                      $$ = driver.alloc.node_list(driver.build.splat_mlhs(self, $1, std::move($2)));
+                      $$ = ruby_parser::node_list(driver.build.splat_mlhs(self, $1, std::move($2)));
                     }
                 | tSTAR mlhs_node tCOMMA mlhs_post
                     {
-                      node_list *items = driver.alloc.node_list(driver.build.splat_mlhs(self, $1, std::move($2)));
-                      items->concat($4);
-                      $$ = items;
+                      auto items = ruby_parser::node_list(driver.build.splat_mlhs(self, $1, std::move($2)));
+                      items.concat(std::move($4));
+                      $$ = std::move(items);
                     }
                 | tSTAR
                     {
-                      $$ = driver.alloc.node_list(driver.build.splat_mlhs(self, $1, nullptr));
+                      $$ = ruby_parser::node_list(driver.build.splat_mlhs(self, $1, nullptr));
                     }
                 | tSTAR tCOMMA mlhs_post
                     {
-                      node_list *items = driver.alloc.node_list(driver.build.splat_mlhs(self, $1, nullptr));
-                      items->concat($3);
-                      $$ = items;
+                      auto items = ruby_parser::node_list(driver.build.splat_mlhs(self, $1, nullptr));
+                      items.concat(std::move($3));
+                      $$ = std::move(items);
                     }
 
        mlhs_item: mlhs_node { $$ = std::move($1); }
@@ -1165,24 +1162,24 @@ lbrace_cmd_block_start:
 
        mlhs_head: mlhs_item tCOMMA
                     {
-                      $$ = driver.alloc.node_list(std::move($1));
+                      $$ = ruby_parser::node_list(std::move($1));
                     }
                 | mlhs_head mlhs_item tCOMMA
                     {
                       auto &list = $1;
-                      list->emplace_back(std::move($2));
-                      $$ = list;
+                      list.emplace_back(std::move($2));
+                      $$ = std::move(list);
                     }
 
        mlhs_post: mlhs_item
                     {
-                      $$ = driver.alloc.node_list(std::move($1));
+                      $$ = ruby_parser::node_list(std::move($1));
                     }
                 | mlhs_post tCOMMA mlhs_item
                     {
                       auto &list = $1;
-                      list->emplace_back(std::move($3));
-                      $$ = list;
+                      list.emplace_back(std::move($3));
+                      $$ = std::move(list);
                     }
 
        mlhs_node: user_variable
@@ -1197,7 +1194,7 @@ lbrace_cmd_block_start:
                     }
                 | primary_value tLBRACK2 opt_call_args rbracket
                     {
-                      $$ = driver.build.indexAsgn(self, std::move($1), $2, $3, $4);
+                      $$ = driver.build.indexAsgn(self, std::move($1), $2, std::move($3), $4);
                     }
                 | primary_value call_op tIDENTIFIER
                     {
@@ -1239,7 +1236,7 @@ lbrace_cmd_block_start:
                     }
                 | primary_value tLBRACK2 opt_call_args rbracket
                     {
-                      $$ = driver.build.indexAsgn(self, std::move($1), $2, $3, $4);
+                      $$ = driver.build.indexAsgn(self, std::move($1), $2, std::move($3), $4);
                     }
                 | primary_value call_op tIDENTIFIER
                     {
@@ -1301,7 +1298,7 @@ lbrace_cmd_block_start:
 
       undef_list: fitem
                     {
-                      $$ = driver.alloc.node_list(std::move($1));
+                      $$ = ruby_parser::node_list(std::move($1));
                     }
                 | undef_list tCOMMA
                     {
@@ -1310,8 +1307,8 @@ lbrace_cmd_block_start:
                     fitem
                     {
                       auto &list = $1;
-                      list->emplace_back(std::move($4));
-                      $$ = list;
+                      list.emplace_back(std::move($4));
+                      $$ = std::move(list);
                     }
 
               op:   tPIPE    | tCARET  | tAMPER2  | tCMP  | tEQ     | tEQQ
@@ -1356,22 +1353,22 @@ lbrace_cmd_block_start:
                     }
                 | primary_value tLBRACK2 opt_call_args rbracket tOP_ASGN arg_rhs
                     {
-                      $$ = driver.build.op_assign(self, driver.build.index(self, std::move($1), $2, $3, $4), $5, std::move($6));
+                      $$ = driver.build.op_assign(self, driver.build.index(self, std::move($1), $2, std::move($3), $4), $5, std::move($6));
                       DIAGCHECK();
                     }
                 | primary_value call_op tIDENTIFIER tOP_ASGN arg_rhs
                     {
-                      $$ = driver.build.op_assign(self, driver.build.call_method(self, std::move($1), $2, $3, nullptr, nullptr, nullptr), $4, std::move($5));
+                      $$ = driver.build.op_assign(self, driver.build.call_method(self, std::move($1), $2, $3, nullptr, {}, nullptr), $4, std::move($5));
                       DIAGCHECK();
                     }
                 | primary_value call_op tCONSTANT tOP_ASGN arg_rhs
                     {
-                      $$ = driver.build.op_assign(self, driver.build.call_method(self, std::move($1), $2, $3, nullptr, nullptr, nullptr), $4, std::move($5));
+                      $$ = driver.build.op_assign(self, driver.build.call_method(self, std::move($1), $2, $3, nullptr, {}, nullptr), $4, std::move($5));
                       DIAGCHECK();
                     }
                 | primary_value tCOLON2 tIDENTIFIER tOP_ASGN arg_rhs
                     {
-                      $$ = driver.build.op_assign(self, driver.build.call_method(self, std::move($1), $2, $3, nullptr, nullptr, nullptr), $4, std::move($5));
+                      $$ = driver.build.op_assign(self, driver.build.call_method(self, std::move($1), $2, $3, nullptr, {}, nullptr), $4, std::move($5));
                       DIAGCHECK();
                     }
                 | primary_value tCOLON2 tCONSTANT tOP_ASGN arg_rhs
@@ -1689,41 +1686,41 @@ lbrace_cmd_block_start:
                     }
                 | defn_head f_opt_paren_args tEQL arg
                     {
-                      $$ = driver.build.defEndlessMethod(self, std::move($1->node), std::move($2), $3, std::move($4));
+                      $$ = driver.build.defEndlessMethod(self, std::move($1.node), std::move($2), $3, std::move($4));
 
                       driver.local_pop();
                       driver.current_arg_stack.pop();
-                      driver.lex.context.inDef = $1->context.inDef;
+                      driver.lex.context.inDef = $1.context.inDef;
                     }
                 | defn_head f_opt_paren_args tEQL arg kRESCUE_MOD arg
                     {
                       auto rescue_body = driver.build.rescue_body(self, $5, nullptr, nullptr, nullptr, nullptr, std::move($6));
-                      auto method_body = driver.build.beginBody(self, std::move($4), driver.alloc.node_list(std::move(rescue_body)), nullptr, nullptr, nullptr, nullptr);
+                      auto method_body = driver.build.beginBody(self, std::move($4), ruby_parser::node_list(std::move(rescue_body)), nullptr, nullptr, nullptr, nullptr);
 
-                      $$ = driver.build.defEndlessMethod(self, std::move($1->node), std::move($2), $3, std::move(method_body));
+                      $$ = driver.build.defEndlessMethod(self, std::move($1.node), std::move($2), $3, std::move(method_body));
 
                       driver.local_pop();
                       driver.current_arg_stack.pop();
-                      driver.lex.context.inDef = $1->context.inDef;
+                      driver.lex.context.inDef = $1.context.inDef;
                     }
                 | defs_head f_opt_paren_args tEQL arg
                     {
-                      $$ = driver.build.defEndlessSingleton(self, std::move($1->node), std::move($2), $3, std::move($4));
+                      $$ = driver.build.defEndlessSingleton(self, std::move($1.node), std::move($2), $3, std::move($4));
 
                       driver.local_pop();
                       driver.current_arg_stack.pop();
-                      driver.lex.context.inDef = $1->context.inDef;
+                      driver.lex.context.inDef = $1.context.inDef;
                     }
                 | defs_head f_opt_paren_args tEQL arg kRESCUE_MOD arg
                     {
                       auto rescue_body = driver.build.rescue_body(self, $5, nullptr, nullptr, nullptr, nullptr, std::move($6));
-                      auto method_body = driver.build.beginBody(self, std::move($4), driver.alloc.node_list(std::move(rescue_body)), nullptr, nullptr, nullptr, nullptr);
+                      auto method_body = driver.build.beginBody(self, std::move($4), ruby_parser::node_list(std::move(rescue_body)), nullptr, nullptr, nullptr, nullptr);
 
-                      $$ = driver.build.defEndlessSingleton(self, std::move($1->node), std::move($2), $3, std::move(method_body));
+                      $$ = driver.build.defEndlessSingleton(self, std::move($1.node), std::move($2), $3, std::move(method_body));
 
                       driver.local_pop();
                       driver.current_arg_stack.pop();
-                      driver.lex.context.inDef = $1->context.inDef;
+                      driver.lex.context.inDef = $1.context.inDef;
                     }
                 | primary { $$ = std::move($1); }
 
@@ -1752,107 +1749,107 @@ lbrace_cmd_block_start:
 
        arg_value: arg { $$ = std::move($1); }
 
-       aref_args: list_none
-                | args trailer
+       aref_args: list_none { $$ = std::move($1); }
+                | args trailer { $$ = std::move($1); }
                 | args tCOMMA assocs trailer
                     {
                       auto &list = $1;
-                      list->emplace_back(driver.build.associate(self, nullptr, $3, nullptr));
-                      $$ = list;
+                      list.emplace_back(driver.build.associate(self, nullptr, std::move($3), nullptr));
+                      $$ = std::move(list);
                     }
                 | assocs trailer
                     {
-                      $$ = driver.alloc.node_list(driver.build.associate(self, nullptr, $1, nullptr));
+                      $$ = ruby_parser::node_list(driver.build.associate(self, nullptr, std::move($1), nullptr));
                     }
 
          arg_rhs: arg %prec tOP_ASGN { $$ = std::move($1); }
                 | arg kRESCUE_MOD arg
                     {
                       node_list rescue_body(driver.build.rescue_body(self, $2, nullptr, nullptr, nullptr, nullptr, std::move($3)));
-                      $$ = driver.build.beginBody(self, std::move($1), &rescue_body, nullptr, nullptr, nullptr, nullptr);
+                      $$ = driver.build.beginBody(self, std::move($1), std::move(rescue_body), nullptr, nullptr, nullptr, nullptr);
                     }
 
       paren_args: tLPAREN2 opt_call_args rparen
                     {
-                      $$ = driver.alloc.delimited_node_list($1, $2, $3);
+                      $$ = ruby_parser::delimited_node_list($1, std::move($2), $3);
                     }
                 | tLPAREN2 args tCOMMA args_forward rparen
                     {
                       auto forwarded_args = driver.build.forwarded_args(self, $4);
-                      $2->emplace_back(std::move(forwarded_args));
-                      $$ = driver.alloc.delimited_node_list($1, $2, $5);
+                      $2.emplace_back(std::move(forwarded_args));
+                      $$ = ruby_parser::delimited_node_list($1, std::move($2), $5);
                     }
                 | tLPAREN2 args_forward rparen
                     {
                       auto forwarded_args = driver.build.forwarded_args(self, $2);
-                      auto node_list = driver.alloc.node_list(std::move(forwarded_args));
-                      $$ = driver.alloc.delimited_node_list($1, node_list, $3);
+                      auto node_list = ruby_parser::node_list(std::move(forwarded_args));
+                      $$ = ruby_parser::delimited_node_list($1, std::move(node_list), $3);
                     }
   opt_paren_args: // nothing
                     {
-                      $$ = driver.alloc.delimited_node_list(nullptr, driver.alloc.node_list(), nullptr);
+                      $$ = ruby_parser::delimited_node_list(nullptr, {}, nullptr);
                     }
-                | paren_args
+                | paren_args { $$ = std::move($1); }
 
    opt_call_args: // nothing
                     {
-                      $$ = driver.alloc.node_list();
+                      $$ = {};
                     }
-                | call_args
-                | args tCOMMA
+                | call_args { $$ = std::move($1); }
+                | args tCOMMA { $$ = std::move($1); }
                 | args tCOMMA assocs tCOMMA
                     {
                       auto &list = $1;
-                      list->emplace_back(driver.build.associate(self, nullptr, $3, nullptr));
-                      $$ = list;
+                      list.emplace_back(driver.build.associate(self, nullptr, std::move($3), nullptr));
+                      $$ = std::move(list);
                     }
                 | assocs tCOMMA
                     {
-                      $$ = driver.alloc.node_list(driver.build.associate(self, nullptr, $1, nullptr));
+                      $$ = ruby_parser::node_list(driver.build.associate(self, nullptr, std::move($1), nullptr));
                     }
 
        call_args: command
                     {
-                      $$ = driver.alloc.node_list(std::move($1));
+                      $$ = ruby_parser::node_list(std::move($1));
                     }
                 | args opt_block_arg
                     {
                       auto &args = $1;
-                      args->concat($2);
-                      $$ = args;
+                      args.concat(std::move($2));
+                      $$ = std::move(args);
                     }
                 | assocs opt_block_arg
                     {
-                      node_list *args = driver.alloc.node_list(driver.build.associate(self, nullptr, $1, nullptr));
-                      args->concat($2);
-                      $$ = args;
+                      auto args = ruby_parser::node_list(driver.build.associate(self, nullptr, std::move($1), nullptr));
+                      args.concat(std::move($2));
+                      $$ = std::move(args);
                     }
                 | args tCOMMA assocs opt_block_arg
                     {
                       auto &args = $1;
-                      args->emplace_back(driver.build.associate(self, nullptr, $3, nullptr));
-                      args->concat($4);
-                      $$ = args;
+                      args.emplace_back(driver.build.associate(self, nullptr, std::move($3), nullptr));
+                      args.concat(std::move($4));
+                      $$ = std::move(args);
                     }
                 // There's an explanation of what's going on in this rule in the `assocs` rule.
                 | args tCOMMA fcall error assocs opt_block_arg
                     {
                       auto &args = $1;
-                      args->emplace_back(driver.build.call_method(self, nullptr, nullptr, $3, nullptr, nullptr, nullptr));
-                      args->emplace_back(driver.build.associate(self, nullptr, $5, nullptr));
-                      args->concat($6);
-                      $$ = args;
+                      args.emplace_back(driver.build.call_method(self, nullptr, nullptr, $3, nullptr, {}, nullptr));
+                      args.emplace_back(driver.build.associate(self, nullptr, std::move($5), nullptr));
+                      args.concat(std::move($6));
+                      $$ = std::move(args);
                       driver.replace_last_diagnostic(dlevel::ERROR, dclass::MissingToken, diagnostic::range(@3.endPos(), @4.beginPos()), "\",\"");
                     }
                 | block_arg
                     {
-                      $$ = driver.alloc.node_list(std::move($1));
+                      $$ = ruby_parser::node_list(std::move($1));
                     }
                 | block_arg tCOMMA args
                     {
                       driver.diagnostics.emplace_back(dlevel::ERROR, dclass::UnexpectedToken, $2, driver.token_name($2->type()));
-                      $$ = $3;
-                      $$->push_front(std::move($1));
+                      $$ = std::move($3);
+                      $$.push_front(std::move($1));
                     }
 
     command_args:   {
@@ -1880,7 +1877,7 @@ lbrace_cmd_block_start:
                         driver.lex.cmdarg.pop();
                       }
 
-                      $$ = $2;
+                      $$ = std::move($2);
                     }
 
        block_arg: tAMPER arg_value
@@ -1898,30 +1895,30 @@ lbrace_cmd_block_start:
 
    opt_block_arg: tCOMMA block_arg
                     {
-                      $$ = driver.alloc.node_list(std::move($2));
+                      $$ = ruby_parser::node_list(std::move($2));
                     }
                 | tCOMMA block_arg tCOMMA args
                     {
                       driver.diagnostics.emplace_back(dlevel::ERROR, dclass::UnexpectedToken, $3, driver.token_name($3->type()));
-                      $$ = $4;
-                      $$->push_front(std::move($2));
+                      $$ = std::move($4);
+                      $$.push_front(std::move($2));
                     }
                 | // nothing
                     {
-                      $$ = driver.alloc.node_list();
+                      $$ = {};
                     }
 
             args: arg_value
                     {
-                      $$ = driver.alloc.node_list(std::move($1));
+                      $$ = ruby_parser::node_list(std::move($1));
                     }
                 | error
                     {
-                      $$ = driver.alloc.node_list(driver.build.error_node(self, @1.beginPos(), @1.endPos()));
+                      $$ = ruby_parser::node_list(driver.build.error_node(self, @1.beginPos(), @1.endPos()));
                     }
                 | tSTAR arg_value
                     {
-                      $$ = driver.alloc.node_list(driver.build.splat(self, $1, std::move($2)));
+                      $$ = ruby_parser::node_list(driver.build.splat(self, $1, std::move($2)));
                     }
                 | tSTAR
                   {
@@ -1929,26 +1926,26 @@ lbrace_cmd_block_start:
                       driver.diagnostics.emplace_back(dlevel::ERROR, dclass::NoAnonymousRestArg, $1);
                     }
 
-                    $$ = driver.alloc.node_list(driver.build.forwarded_restarg(self, $1));
+                    $$ = ruby_parser::node_list(driver.build.forwarded_restarg(self, $1));
                   }
                 | args tCOMMA arg_value
                     {
                       auto &list = $1;
-                      list->emplace_back(std::move($3));
-                      $$ = list;
+                      list.emplace_back(std::move($3));
+                      $$ = std::move(list);
                     }
                 | args tCOMMA error
                     {
                       auto &list = $1;
-                      list->emplace_back(driver.build.error_node(self, @2.endPos(), @3.endPos()));
-                      $$ = $1;
+                      list.emplace_back(driver.build.error_node(self, @2.endPos(), @3.endPos()));
+                      $$ = std::move($1);
                       driver.replace_last_diagnostic(dlevel::ERROR, dclass::UnexpectedToken, $2, driver.token_name($2->type()));
                     }
                 | args tCOMMA tSTAR arg_value
                     {
                       auto &list = $1;
-                      list->emplace_back(driver.build.splat(self, $3, std::move($4)));
-                      $$ = list;
+                      list.emplace_back(driver.build.splat(self, $3, std::move($4)));
+                      $$ = std::move(list);
                     }
                 | args tCOMMA tSTAR
                     {
@@ -1957,31 +1954,31 @@ lbrace_cmd_block_start:
                       }
 
                       auto &list = $1;
-                      list->emplace_back(driver.build.forwarded_restarg(self, $3));
-                      $$ = list;
+                      list.emplace_back(driver.build.forwarded_restarg(self, $3));
+                      $$ = std::move(list);
                     }
 
         mrhs_arg: mrhs
                     {
-                      $$ = driver.build.array(self, nullptr, $1, nullptr);
+                      $$ = driver.build.array(self, nullptr, std::move($1), nullptr);
                     }
                 | arg_value { $$ = std::move($1); }
 
             mrhs: args tCOMMA arg_value
                     {
                       auto &list = $1;
-                      list->emplace_back(std::move($3));
-                      $$ = list;
+                      list.emplace_back(std::move($3));
+                      $$ = std::move(list);
                     }
                 | args tCOMMA tSTAR arg_value
                     {
                       auto &list = $1;
-                      list->emplace_back(driver.build.splat(self, $3, std::move($4)));
-                      $$ = list;
+                      list.emplace_back(driver.build.splat(self, $3, std::move($4)));
+                      $$ = std::move(list);
                     }
                 | tSTAR arg_value
                     {
-                      $$ = driver.alloc.node_list(driver.build.splat(self, $1, std::move($2)));
+                      $$ = ruby_parser::node_list(driver.build.splat(self, $1, std::move($2)));
                     }
 
                      // While scanning an array, if we hit any of these tokens in places where a terminating `]` would
@@ -2011,17 +2008,16 @@ array_premature_end: eof
                 | backref { $$ = std::move($1); }
                 | tFID
                     {
-                      $$ = driver.build.call_method(self, nullptr, nullptr, $1, nullptr, nullptr, nullptr);
+                      $$ = driver.build.call_method(self, nullptr, nullptr, $1, nullptr, {}, nullptr);
                     }
                 | kBEGIN
-                    <ruby_parser::state_stack *> {
-                      $$ = driver.copy_stack();
-                      driver.lex.cmdarg.clear();
+                    <ruby_parser::state_stack> {
+                      $$ = std::exchange(driver.lex.cmdarg, {});
                     }
                     bodystmt kend_or_eof
                     {
-                      driver.replace_stack($2);
-                      $$ = driver.build.beginKeyword(self, $1, std::move($3->body), $4);
+                      driver.lex.cmdarg = std::move($2);
+                      $$ = driver.build.beginKeyword(self, $1, std::move($3.body), $4);
                       driver.rewind_if_dedented($1, $4);
                     }
                 | tLPAREN_ARG stmt
@@ -2042,7 +2038,7 @@ array_premature_end: eof
                     }
                 | tLPAREN compstmt tRPAREN
                     {
-                      $$ = driver.build.begin(self, $1, std::move($2->body), $3);
+                      $$ = driver.build.begin(self, $1, std::move($2.body), $3);
                     }
                 | primary_value tCOLON2 tCONSTANT
                     {
@@ -2060,36 +2056,36 @@ array_premature_end: eof
                     }
                 | tLBRACK aref_args tRBRACK
                     {
-                      $$ = driver.build.array(self, $1, $2, $3);
+                      $$ = driver.build.array(self, $1, std::move($2), $3);
                     }
                 | tLBRACK aref_args array_premature_end
                     {
-                      $$ = driver.build.array(self, $1, $2, $3);
+                      $$ = driver.build.array(self, $1, std::move($2), $3);
                       driver.diagnostics.emplace_back(dlevel::ERROR, dclass::UnterminatedToken, diagnostic::range(@1.beginPos(), @1.endPos()), "\"[\"");
                       driver.rewind_and_reset(@2.endPos());
                     }
                 | tLBRACE assoc_list tRCURLY
                     {
-                      $$ = driver.build.associate(self, $1, $2, $3);
+                      $$ = driver.build.associate(self, $1, std::move($2), $3);
                     }
                 | k_return
                     {
-                      $$ = driver.build.keywordReturn(self, $1, nullptr, nullptr, nullptr);
+                      $$ = driver.build.keywordReturn(self, $1, nullptr, {}, nullptr);
                     }
                 | kYIELD tLPAREN2 call_args rparen
                     {
-                      $$ = driver.build.keywordYield(self, $1, $2, $3, $4);
+                      $$ = driver.build.keywordYield(self, $1, $2, std::move($3), $4);
                       DIAGCHECK();
                     }
                 | kYIELD tLPAREN2 rparen
                     {
                       node_list tmp;
-                      $$ = driver.build.keywordYield(self, $1, $2, &tmp, $3);
+                      $$ = driver.build.keywordYield(self, $1, $2, std::move(tmp), $3);
                       DIAGCHECK();
                     }
                 | kYIELD
                     {
-                      $$ = driver.build.keywordYield(self, $1, nullptr, nullptr, nullptr);
+                      $$ = driver.build.keywordYield(self, $1, nullptr, {}, nullptr);
                       DIAGCHECK();
                     }
                 | kDEFINED opt_nl tLPAREN2
@@ -2112,24 +2108,24 @@ array_premature_end: eof
                     }
                 | fcall brace_block
                     {
-                      auto method_call = driver.build.call_method(self, nullptr, nullptr, $1, nullptr, nullptr, nullptr);
+                      auto method_call = driver.build.call_method(self, nullptr, nullptr, $1, nullptr, {}, nullptr);
                       auto &delimited_block = $2;
 
                       $$ = driver.build.block(self, std::move(method_call),
-                        delimited_block->begin,
-                        std::move(delimited_block->args),
-                        std::move(delimited_block->body),
-                        delimited_block->end);
+                        delimited_block.begin,
+                        std::move(delimited_block.args),
+                        std::move(delimited_block.body),
+                        delimited_block.end);
                     }
                 | method_call { $$ = std::move($1); }
                 | method_call brace_block
                     {
                       auto &delimited_block = $2;
                       $$ = driver.build.block(self, std::move($1),
-                        delimited_block->begin,
-                        std::move(delimited_block->args),
-                        std::move(delimited_block->body),
-                        delimited_block->end);
+                        delimited_block.begin,
+                        std::move(delimited_block.args),
+                        std::move(delimited_block.body),
+                        delimited_block.end);
                       DIAGCHECK();
                     }
                 | lambda { $$ = std::move($1); }
@@ -2137,7 +2133,7 @@ array_premature_end: eof
                     {
                       auto &else_ = $5;
                       auto end_t = else_ ? else_->tok : nullptr;
-                      $$ = driver.build.condition(self, $1, std::move($2), $3, std::move($4->body),
+                      $$ = driver.build.condition(self, $1, std::move($2), $3, std::move($4.body),
                         nullptr,
                         else_ ? std::move(else_->nod) : nullptr, end_t);
                       driver.rewind_if_dedented($1, end_t);
@@ -2153,7 +2149,7 @@ array_premature_end: eof
                       driver.diagnostics.emplace_back(dlevel::ERROR, dclass::IfInsteadOfItForTest, diagnostic::range(@1.beginPos(), @1.endPos()));
                       auto &else_ = $5;
                       auto end_t = else_ ? else_->tok : nullptr;
-                      $$ = driver.build.condition(self, $1, std::move($2), $3, std::move($4->body),
+                      $$ = driver.build.condition(self, $1, std::move($2), $3, std::move($4.body),
                         nullptr,
                         else_ ? std::move(else_->nod) : nullptr, end_t);
                       driver.rewind_if_dedented($1, end_t);
@@ -2163,7 +2159,7 @@ array_premature_end: eof
                       auto &else_ = $5;
                       $$ = driver.build.condition(self, $1, std::move($2), $3,
                         else_ ? std::move(else_->nod) : nullptr,
-			                  else_ ? else_->tok : nullptr, std::move($4->body), $6);
+			                  else_ ? else_->tok : nullptr, std::move($4.body), $6);
                       driver.rewind_if_dedented($1, $6);
                     }
                 | kUNLESS error
@@ -2174,7 +2170,7 @@ array_premature_end: eof
                     }
                 | while expr_value_do compstmt kend_or_eof
                     {
-                      $$ = driver.build.loop_while(self, $1, std::move($2->nod), $2->tok, std::move($3->body), $4);
+                      $$ = driver.build.loop_while(self, $1, std::move($2->nod), $2->tok, std::move($3.body), $4);
                       driver.rewind_if_dedented($1, $4);
                     }
                 | while error
@@ -2185,7 +2181,7 @@ array_premature_end: eof
                     }
                 | until expr_value_do compstmt kend_or_eof
                     {
-                      $$ = driver.build.loopUntil(self, $1, std::move($2->nod), $2->tok, std::move($3->body), $4);
+                      $$ = driver.build.loopUntil(self, $1, std::move($2->nod), $2->tok, std::move($3.body), $4);
                       driver.rewind_if_dedented($1, $4);
                     }
                 | until error
@@ -2197,9 +2193,9 @@ array_premature_end: eof
                 | kCASE expr_value opt_terms case_body kend_or_eof
                     {
                       auto &case_body = $4;
-                      auto &else_ = case_body->els;
+                      auto &else_ = case_body.els;
                       $$ = driver.build.case_(self, $1, std::move($2),
-                        &case_body->whens,
+                        std::move(case_body.whens),
                         else_ ? else_->tok : nullptr,
 			                  else_ ? std::move(else_->nod) : nullptr, $5);
                       driver.rewind_if_dedented($1, $5);
@@ -2207,9 +2203,9 @@ array_premature_end: eof
                 | kCASE            opt_terms case_body kend_or_eof
                     {
                       auto &case_body = $3;
-                      auto &else_ = case_body->els;
+                      auto &else_ = case_body.els;
                       $$ = driver.build.case_(self, $1, nullptr,
-                        &case_body->whens,
+                        std::move(case_body.whens),
                         else_ ? else_->tok : nullptr,
 			                  else_ ? std::move(else_->nod) : nullptr, $4);
                       driver.rewind_if_dedented($1, $4);
@@ -2240,9 +2236,9 @@ array_premature_end: eof
                 | kCASE expr_value opt_terms p_case_body kend_or_eof
                     {
                       auto &case_body = $4;
-                      auto &else_ = case_body->els;
+                      auto &else_ = case_body.els;
                       $$ = driver.build.case_match(self, $1, std::move($2),
-                        &case_body->whens,
+                        std::move(case_body.whens),
                         else_ ? else_->tok : nullptr,
 			                  else_ ? std::move(else_->nod) : nullptr, $5);
                       driver.rewind_if_dedented($1, $5);
@@ -2253,7 +2249,7 @@ array_premature_end: eof
                     }
                     expr_value_do compstmt kend_or_eof
                     {
-                      $$ = driver.build.for_(self, $1, std::move($2), $3, std::move($5->nod), $5->tok, std::move($6->body), $7);
+                      $$ = driver.build.for_(self, $1, std::move($2), $3, std::move($5->nod), $5->tok, std::move($6.body), $7);
                       driver.rewind_if_dedented($1, $7);
                     }
                 | k_class cpath superclass
@@ -2265,11 +2261,11 @@ array_premature_end: eof
                     bodystmt kend_or_eof
                     {
                       if (driver.lex.context.inDef) {
-                        driver.diagnostics.emplace_back(dlevel::ERROR, dclass::ClassInDef, $1->token);
+                        driver.diagnostics.emplace_back(dlevel::ERROR, dclass::ClassInDef, $1.token);
                         YYERROR;
                       }
 
-                      auto class_tok = $1->token;
+                      auto class_tok = $1.token;
                       auto end_tok = $6;
 
                       auto &superclass_ = $3;
@@ -2277,16 +2273,16 @@ array_premature_end: eof
                       auto superclass = superclass_ ? std::move(superclass_->nod) : nullptr;
                       auto headerEndPos = superclass_ ? @3.endPos() : @2.endPos();
 
-                      auto body = std::move($5->body);
+                      auto body = std::move($5.body);
                       auto bodyStartToken = @5.begin;
-                      auto lastTokBeforeDedent = $5->end;
+                      auto lastTokBeforeDedent = $5.end;
 
                       auto newBody = driver.rewind_and_munge_body_if_dedented(
                           self, class_tok, headerEndPos, std::move(body), bodyStartToken, lastTokBeforeDedent, end_tok);
                       $$ = driver.build.def_class(self, class_tok, std::move($2), lt_t, std::move(superclass), std::move(newBody), end_tok);
 
                       driver.local_pop();
-                      driver.lex.context.inClass = $1->context.inClass;
+                      driver.lex.context.inClass = $1.context.inClass;
                     }
                 | k_class tLSHFT expr term
                     {
@@ -2296,12 +2292,12 @@ array_premature_end: eof
                     }
                     bodystmt kend_or_eof
                     {
-                      $$ = driver.build.def_sclass(self, $1->token, $2, std::move($3), std::move($6->body), $7);
-                      driver.rewind_if_dedented($1->token, $7);
+                      $$ = driver.build.def_sclass(self, $1.token, $2, std::move($3), std::move($6.body), $7);
+                      driver.rewind_if_dedented($1.token, $7);
 
                       driver.local_pop();
-                      driver.lex.context.inDef = $1->context.inDef;
-                      driver.lex.context.inClass = $1->context.inClass;
+                      driver.lex.context.inDef = $1.context.inDef;
+                      driver.lex.context.inClass = $1.context.inClass;
                     }
                 | k_module cpath
                     {
@@ -2312,15 +2308,15 @@ array_premature_end: eof
                     bodystmt kend_or_eof
                     {
                       if (driver.lex.context.inDef) {
-                        driver.diagnostics.emplace_back(dlevel::ERROR, dclass::ModuleInDef, $1->token);
+                        driver.diagnostics.emplace_back(dlevel::ERROR, dclass::ModuleInDef, $1.token);
                         YYERROR;
                       }
 
-                      auto *module_tok = $1->token;
+                      auto *module_tok = $1.token;
                       auto headerEndPos = @2.endPos();
-                      auto body = std::move($4->body);
+                      auto body = std::move($4.body);
                       auto *bodyStartToken = @4.begin;
-                      auto *lastTokBeforeDedent = $4->end;
+                      auto *lastTokBeforeDedent = $4.end;
                       auto *end_tok = $5;
                       auto newBody = driver.rewind_and_munge_body_if_dedented(
                           self, module_tok, headerEndPos, std::move(body), bodyStartToken, lastTokBeforeDedent, end_tok);
@@ -2328,50 +2324,50 @@ array_premature_end: eof
                       $$ = driver.build.defModule(self, module_tok, std::move($2), std::move(newBody), end_tok);
 
                       driver.local_pop();
-                      driver.lex.context.inClass = $1->context.inClass;
+                      driver.lex.context.inClass = $1.context.inClass;
                     }
                 | defn_head f_arglist bodystmt kend_or_eof
                     {
                       auto *defToken = @1.begin;
                       auto headerEndPos = @2.endPos();
-                      auto body = std::move($3->body);
+                      auto body = std::move($3.body);
                       auto *bodyStartToken = @3.begin;
-                      auto *lastTokBeforeDedent = $3->end;
+                      auto *lastTokBeforeDedent = $3.end;
                       auto *endToken = $4;
                       auto newBody = driver.rewind_and_munge_body_if_dedented(
                           self, defToken, headerEndPos, std::move(body), bodyStartToken, lastTokBeforeDedent, endToken);
 
-                      $$ = driver.build.defMethod(self, std::move($1->node), std::move($2), std::move(newBody), endToken);
+                      $$ = driver.build.defMethod(self, std::move($1.node), std::move($2), std::move(newBody), endToken);
 
                       driver.local_pop();
                       driver.current_arg_stack.pop();
-                      driver.lex.context.inDef = $1->context.inDef;
+                      driver.lex.context.inDef = $1.context.inDef;
                     }
                 | defs_head f_arglist bodystmt kend_or_eof
                     {
                       auto *defToken = @1.begin;
                       auto headerEndPos = @2.endPos();
-                      auto body = std::move($3->body);
+                      auto body = std::move($3.body);
                       auto *bodyStartToken = @3.begin;
-                      auto *lastTokBeforeDedent = $3->end;
+                      auto *lastTokBeforeDedent = $3.end;
                       auto *endToken = $4;
                       auto newBody = driver.rewind_and_munge_body_if_dedented(
                           self, defToken, headerEndPos, std::move(body), bodyStartToken, lastTokBeforeDedent, endToken);
 
-                      $$ = driver.build.defSingleton(self, std::move($1->node), std::move($2), std::move(newBody), $4);
+                      $$ = driver.build.defSingleton(self, std::move($1.node), std::move($2), std::move(newBody), $4);
                       DIAGCHECK();
 
                       driver.local_pop();
                       driver.current_arg_stack.pop();
-                      driver.lex.context.inDef = $1->context.inDef;
+                      driver.lex.context.inDef = $1.context.inDef;
                     }
                 | kBREAK
                     {
-                      $$ = driver.build.keywordBreak(self, $1, nullptr, nullptr, nullptr);
+                      $$ = driver.build.keywordBreak(self, $1, nullptr, {}, nullptr);
                     }
                 | kNEXT
                     {
-                      $$ = driver.build.keywordNext(self, $1, nullptr, nullptr, nullptr);
+                      $$ = driver.build.keywordNext(self, $1, nullptr, {}, nullptr);
                     }
                 | kREDO
                     {
@@ -2385,12 +2381,12 @@ array_premature_end: eof
    primary_value: primary { $$ = std::move($1); }
          k_class: kCLASS
                     {
-                      $$ = driver.alloc.token_with_context($1, driver.lex.context.dup());
+                      $$ = ruby_parser::token_with_context($1, driver.lex.context.dup());
                     }
 
          k_module: kMODULE
                     {
-                      $$ = driver.alloc.token_with_context($1, driver.lex.context.dup());
+                      $$ = ruby_parser::token_with_context($1, driver.lex.context.dup());
                     }
 
            k_def: kDEF
@@ -2416,21 +2412,21 @@ array_premature_end: eof
 
             k_do: kDO
                     {
-                      $$ = driver.alloc.token_with_context($1, driver.lex.context.dup());
+                      $$ = ruby_parser::token_with_context($1, driver.lex.context.dup());
                       driver.lex.context.inBlock = true;
                       driver.lex.context.allowNumparams = true;
                     }
 
       k_do_block: kDO_BLOCK
                     {
-                      $$ = driver.alloc.token_with_context($1, driver.lex.context.dup());
+                      $$ = ruby_parser::token_with_context($1, driver.lex.context.dup());
                       driver.lex.context.inBlock = true;
                       driver.lex.context.allowNumparams = true;
                     }
 
      k_do_lambda: kDO_LAMBDA
                     {
-                      $$ = driver.alloc.token_with_context($1, driver.lex.context.dup());
+                      $$ = ruby_parser::token_with_context($1, driver.lex.context.dup());
                       driver.lex.context.inLambda = true;
                       driver.lex.context.allowNumparams = true;
                     }
@@ -2452,16 +2448,16 @@ array_premature_end: eof
                       if (else_ && elseBody == nullptr) {
                         elseBody = driver.build.empty_else(self, else_->tok);
                       }
-                      $$ = driver.alloc.node_with_token($2, std::move(elseBody));
+                      $$ = ruby_parser::node_with_token($2, std::move(elseBody));
                     }
                 | kELSIF expr_value then compstmt if_tail
                     {
                       auto elsif_t = $1;
                       auto &else_ = $5;
                       auto end_t = else_ ? else_->tok : nullptr;
-                      $$ = driver.alloc.node_with_token(end_t,
+                      $$ = ruby_parser::node_with_token(end_t,
                         driver.build.condition(self,
-                          elsif_t, std::move($2), $3, std::move($4->body),
+                          elsif_t, std::move($2), $3, std::move($4.body),
                           nullptr,
                           else_ ? std::move(else_->nod) : nullptr, end_t)
                       );
@@ -2469,11 +2465,11 @@ array_premature_end: eof
 
         opt_else: none
                     {
-                      $$ = nullptr;
+                      $$ = std::nullopt;
                     }
                 | kELSE compstmt
                     {
-                      $$ = driver.alloc.node_with_token($1, std::move($2->body));
+                      $$ = ruby_parser::node_with_token($1, std::move($2.body));
                     }
 
          for_var: lhs { $$ = std::move($1); }
@@ -2485,43 +2481,43 @@ array_premature_end: eof
                     }
                 | tLPAREN f_margs rparen
                     {
-                      $$ = driver.build.multi_lhs(self, $1, $2, $3);
+                      $$ = driver.build.multi_lhs(self, $1, std::move($2), $3);
                     }
 
      f_marg_list: f_marg
                     {
-                      $$ = driver.alloc.node_list(std::move($1));
+                      $$ = ruby_parser::node_list(std::move($1));
                     }
                 | f_marg_list tCOMMA f_marg
                     {
                       auto &list = $1;
-                      list->emplace_back(std::move($3));
-                      $$ = list;
+                      list.emplace_back(std::move($3));
+                      $$ = std::move(list);
                     }
 
-         f_margs: f_marg_list
+         f_margs: f_marg_list { $$ = std::move($1); }
                 | f_marg_list tCOMMA f_rest_marg
                     {
                       auto &list = $1;
-                      list->emplace_back(std::move($3));
-                      $$ = list;
+                      list.emplace_back(std::move($3));
+                      $$ = std::move(list);
                     }
                 | f_marg_list tCOMMA f_rest_marg tCOMMA f_marg_list
                     {
                       auto &list = $1;
-                      list->emplace_back(std::move($3));
-                      list->concat($5);
-                      $$ = list;
+                      list.emplace_back(std::move($3));
+                      list.concat(std::move($5));
+                      $$ = std::move(list);
                     }
                 |                    f_rest_marg
                     {
-                      $$ = driver.alloc.node_list(std::move($1));
+                      $$ = ruby_parser::node_list(std::move($1));
                     }
                 |                    f_rest_marg tCOMMA f_marg_list
                     {
                       auto &list = $3;
-                      list->push_front(std::move($1));
-                      $$ = list;
+                      list.push_front(std::move($1));
+                      $$ = std::move(list);
                     }
 
      f_rest_marg: tSTAR f_norm_arg
@@ -2544,159 +2540,159 @@ array_premature_end: eof
  block_args_tail: f_block_kwarg tCOMMA f_kwrest opt_f_block_arg
                     {
                       auto &args = $1;
-                      args->concat($3);
-                      args->concat($4);
-                      $$ = args;
+                      args.concat(std::move($3));
+                      args.concat(std::move($4));
+                      $$ = std::move(args);
                     }
                 | f_block_kwarg opt_f_block_arg
                     {
                       auto &args = $1;
-                      args->concat($2);
-                      $$ = args;
+                      args.concat(std::move($2));
+                      $$ = std::move(args);
                     }
                 | f_kwrest opt_f_block_arg
                     {
                       auto &args = $1;
-                      args->concat($2);
-                      $$ = args;
+                      args.concat(std::move($2));
+                      $$ = std::move(args);
                     }
                 | f_no_kwarg opt_f_block_arg
                     {
                       auto &args = $1;
-                      args->concat($2);
-                      $$ = args;
+                      args.concat(std::move($2));
+                      $$ = std::move(args);
                     }
                 | f_block_arg
                     {
-                      $$ = $1;
+                      $$ = std::move($1);
                     }
 
 opt_block_args_tail:
                   tCOMMA block_args_tail
                     {
-                      $$ = $2;
+                      $$ = std::move($2);
                     }
                 | // nothing
                     {
-                      $$ = driver.alloc.node_list();
+                      $$ = {};
                     }
 
      block_param: f_arg tCOMMA f_block_optarg tCOMMA f_rest_arg              opt_block_args_tail
                     {
                       auto &args = $1;
-                      args->concat($3);
-                      args->concat($5);
-                      args->concat($6);
-                      $$ = args;
+                      args.concat(std::move($3));
+                      args.concat(std::move($5));
+                      args.concat(std::move($6));
+                      $$ = std::move(args);
                     }
                 | f_arg tCOMMA f_block_optarg tCOMMA f_rest_arg tCOMMA f_arg opt_block_args_tail
                     {
                       auto &args = $1;
-                      args->concat($3);
-                      args->concat($5);
-                      args->concat($7);
-                      args->concat($8);
-                      $$ = args;
+                      args.concat(std::move($3));
+                      args.concat(std::move($5));
+                      args.concat(std::move($7));
+                      args.concat(std::move($8));
+                      $$ = std::move(args);
                     }
                 | f_arg tCOMMA f_block_optarg                                opt_block_args_tail
                     {
                       auto &args = $1;
-                      args->concat($3);
-                      args->concat($4);
-                      $$ = args;
+                      args.concat(std::move($3));
+                      args.concat(std::move($4));
+                      $$ = std::move(args);
                     }
                 | f_arg tCOMMA f_block_optarg tCOMMA                   f_arg opt_block_args_tail
                     {
                       auto &args = $1;
-                      args->concat($3);
-                      args->concat($5);
-                      args->concat($6);
-                      $$ = args;
+                      args.concat(std::move($3));
+                      args.concat(std::move($5));
+                      args.concat(std::move($6));
+                      $$ = std::move(args);
                     }
                 | f_arg tCOMMA                       f_rest_arg              opt_block_args_tail
                     {
                       auto &args = $1;
-                      args->concat($3);
-                      args->concat($4);
-                      $$ = args;
+                      args.concat(std::move($3));
+                      args.concat(std::move($4));
+                      $$ = std::move(args);
                     }
                 | f_arg tCOMMA
                     {
                       auto &args = $1;
-                      args->emplace_back(driver.build.implicit_restarg(self, $2));
-                      $$ = args;
+                      args.emplace_back(driver.build.implicit_restarg(self, $2));
+                      $$ = std::move(args);
                     }
                 | f_arg tCOMMA                       f_rest_arg tCOMMA f_arg opt_block_args_tail
                     {
                       auto &args = $1;
-                      args->concat($3);
-                      args->concat($5);
-                      args->concat($6);
-                      $$ = args;
+                      args.concat(std::move($3));
+                      args.concat(std::move($5));
+                      args.concat(std::move($6));
+                      $$ = std::move(args);
                     }
                 | f_arg                                                      opt_block_args_tail
                     {
                       auto &args = $1;
                       auto &block_args_tail = $2;
 
-                      if (block_args_tail->size() == 0 && args->size() == 1) {
-                        $$ = driver.alloc.node_list(driver.build.procarg0(self, args->take(0)));
+                      if (block_args_tail.size() == 0 && args.size() == 1) {
+                        $$ = ruby_parser::node_list(driver.build.procarg0(self, args.take(0)));
                       } else {
-                        args->concat(block_args_tail);
-                        $$ = args;
+                        args.concat(std::move(block_args_tail));
+                        $$ = std::move(args);
                       }
                     }
                 | f_block_optarg tCOMMA              f_rest_arg              opt_block_args_tail
                     {
                       auto &args = $1;
-                      args->concat($3);
-                      args->concat($4);
-                      $$ = args;
+                      args.concat(std::move($3));
+                      args.concat(std::move($4));
+                      $$ = std::move(args);
                     }
                 | f_block_optarg tCOMMA              f_rest_arg tCOMMA f_arg opt_block_args_tail
                     {
                       auto &args = $1;
-                      args->concat($3);
-                      args->concat($5);
-                      args->concat($6);
-                      $$ = args;
+                      args.concat(std::move($3));
+                      args.concat(std::move($5));
+                      args.concat(std::move($6));
+                      $$ = std::move(args);
                     }
                 | f_block_optarg                                             opt_block_args_tail
                     {
                       auto &args = $1;
-                      args->concat($2);
-                      $$ = args;
+                      args.concat(std::move($2));
+                      $$ = std::move(args);
                     }
                 | f_block_optarg tCOMMA                                f_arg opt_block_args_tail
                     {
                       auto &args = $1;
-                      args->concat($3);
-                      args->concat($4);
-                      $$ = args;
+                      args.concat(std::move($3));
+                      args.concat(std::move($4));
+                      $$ = std::move(args);
                     }
                 |                                    f_rest_arg              opt_block_args_tail
                     {
                       auto &args = $1;
-                      args->concat($2);
-                      $$ = args;
+                      args.concat(std::move($2));
+                      $$ = std::move(args);
                     }
                 |                                    f_rest_arg tCOMMA f_arg opt_block_args_tail
                     {
                       auto &args = $1;
-                      args->concat($3);
-                      args->concat($4);
-                      $$ = args;
+                      args.concat(std::move($3));
+                      args.concat(std::move($4));
+                      $$ = std::move(args);
                     }
-                |                                                                block_args_tail
+                |                                                                block_args_tail { $$ = std::move($1); }
                 | tBDOT3
                     {
-                      $$ = driver.alloc.node_list();
+                      $$ = {};
                       driver.diagnostics.emplace_back(dlevel::ERROR, dclass::UnexpectedToken, $1, driver.token_name($1->type()));
                     }
 
  opt_block_param: // nothing
                     {
-                      $$ = driver.build.args(self, nullptr, nullptr, nullptr, true);
+                      $$ = driver.build.args(self, nullptr, {}, nullptr, true);
                       DIAGCHECK();
                     }
                 | block_param_def
@@ -2710,7 +2706,7 @@ opt_block_args_tail:
                       driver.numparam_stack.set_ordinary_params();
                       driver.current_arg_stack.set("");
                       driver.lex.context.inArgDef = false;
-                      $$ = driver.build.args(self, $1, $2, $3, true);
+                      $$ = driver.build.args(self, $1, std::move($2), $3, true);
                       DIAGCHECK();
                     }
                 | tPIPE block_param opt_bv_decl tPIPE
@@ -2718,15 +2714,15 @@ opt_block_args_tail:
                       driver.numparam_stack.set_ordinary_params();
                       driver.lex.context.inArgDef = false;
                       auto &params = $2;
-                      params->concat($3);
+                      params.concat(std::move($3));
                       driver.current_arg_stack.set("");
-                      $$ = driver.build.args(self, $1, params, $4, true);
+                      $$ = driver.build.args(self, $1, std::move(params), $4, true);
                     }
                 | tPIPE error
                     {
                       driver.numparam_stack.set_ordinary_params();
                       driver.current_arg_stack.set("");
-                      $$ = driver.build.args(self, nullptr, nullptr, nullptr, true);
+                      $$ = driver.build.args(self, nullptr, {}, nullptr, true);
                       if (driver.indentationAware && @1.begin->lineStart() < yylloc.begin->lineStart()) {
                         auto newline_s = yylloc.begin->lineStart() - 1;
                         driver.rewind_and_reset(newline_s);
@@ -2739,22 +2735,22 @@ opt_block_args_tail:
 
      opt_bv_decl: opt_nl
                     {
-                      $$ = driver.alloc.node_list();
+                      $$ = {};
                     }
                 | opt_nl tSEMI bv_decls opt_nl
                     {
-                      $$ = $3;
+                      $$ = std::move($3);
                     }
 
         bv_decls: bvar
                     {
-                      $$ = driver.alloc.node_list(std::move($1));
+                      $$ = ruby_parser::node_list(std::move($1));
                     }
                 | bv_decls tCOMMA bvar
                     {
                       auto &list = $1;
-                      list->emplace_back(std::move($3));
-                      $$ = list;
+                      list.emplace_back(std::move($3));
+                      $$ = std::move(list);
                     }
 
             bvar: tIDENTIFIER
@@ -2778,34 +2774,33 @@ opt_block_args_tail:
                       auto &lambda_arrow = $1; // The `->` token with context
                       auto &delimited_block = $4;
                       if (driver.numparam_stack.seen_it_param()) {
-                        delimited_block->args = driver.build.itparams(self, driver.numparam_stack.top()->opening_token, &driver.numparam_stack.top()->decls);
+                        delimited_block.args = driver.build.itparams(self, driver.numparam_stack.top()->opening_token, std::move(driver.numparam_stack.top()->decls));
                       } else if (driver.numparam_stack.seen_numparams()) {
-                        delimited_block->args = driver.build.numparams(self, driver.numparam_stack.top()->opening_token, &driver.numparam_stack.top()->decls);
+                        delimited_block.args = driver.build.numparams(self, driver.numparam_stack.top()->opening_token, std::move(driver.numparam_stack.top()->decls));
                       } else {
-                        delimited_block->args = std::move($2);
+                        delimited_block.args = std::move($2);
                       }
 
                       driver.numparam_stack.pop();
                       driver.lex.unextend();
                       driver.lex.cmdarg.pop();
-                      driver.lex.context.inLambda = lambda_arrow->context.inLambda;
-                      driver.lex.context.allowNumparams = lambda_arrow->context.allowNumparams;
+                      driver.lex.context.inLambda = lambda_arrow.context.inLambda;
+                      driver.lex.context.allowNumparams = lambda_arrow.context.allowNumparams;
 
-                      auto lambda_call = driver.build.callLambda(self, lambda_arrow->token);
-                      auto &lambda = delimited_block;
+                      auto lambda_call = driver.build.callLambda(self, lambda_arrow.token);
                       $$ = driver.build.block(self, std::move(lambda_call),
-                        lambda->begin,
-                        std::move(lambda->args),
-                        std::move(lambda->body),
-                        lambda->end);
+                        delimited_block.begin,
+                        std::move(delimited_block.args),
+                        std::move(delimited_block.body),
+                        delimited_block.end);
                       DIAGCHECK();
                     }
                 | t_lambda error
                     {
                       driver.numparam_stack.pop();
                       driver.lex.unextend();
-                      driver.lex.context.inLambda = $1->context.inLambda;
-                      driver.lex.context.allowNumparams = $1->context.allowNumparams;
+                      driver.lex.context.inLambda = $1.context.inLambda;
+                      driver.lex.context.allowNumparams = $1.context.allowNumparams;
                       $$ = driver.build.error_node(self, @1.beginPos(), @1.endPos());
                       DIAGCHECK();
                     }
@@ -2815,7 +2810,7 @@ opt_block_args_tail:
                       driver.lex.extend_dynamic();
                       bool staticContext = false;
                       driver.numparam_stack.push(staticContext, $1);
-                      $$ = driver.alloc.token_with_context($1, driver.lex.context.dup());
+                      $$ = ruby_parser::token_with_context($1, driver.lex.context.dup());
                       driver.lex.context.inLambda = true;
                       driver.lex.context.allowNumparams = true;
                     }
@@ -2825,39 +2820,39 @@ opt_block_args_tail:
                       driver.lex.context.inArgDef = false;
                       driver.numparam_stack.set_ordinary_params();
                       auto &args = $2;
-                      args->concat($3);
-                      $$ = driver.build.args(self, $1, args, $4, true);
+                      args.concat(std::move($3));
+                      $$ = driver.build.args(self, $1, std::move(args), $4, true);
                       DIAGCHECK();
                     }
                 | f_args
                     {
                       driver.lex.context.inArgDef = false;
-                      if ($1->size() > 0) {
+                      if ($1.size() > 0) {
                         driver.numparam_stack.set_ordinary_params();
                       }
-                      $$ = driver.build.args(self, nullptr, $1, nullptr, true);
+                      $$ = driver.build.args(self, nullptr, std::move($1), nullptr, true);
                       DIAGCHECK();
                     }
 
      lambda_body: t_lambeg
                   compstmt tRCURLY
                     {
-                      driver.lex.context.inLambda = $1->context.inLambda;
-                      driver.lex.context.allowNumparams = $1->context.allowNumparams;
-                      $$ = driver.alloc.delimited_block($1->token, nullptr, std::move($2->body), $3);
+                      driver.lex.context.inLambda = $1.context.inLambda;
+                      driver.lex.context.allowNumparams = $1.context.allowNumparams;
+                      $$ = ruby_parser::delimited_block($1.token, nullptr, std::move($2.body), $3);
                     }
                 | k_do_lambda
                   bodystmt kend_or_eof
                     {
-                      driver.lex.context.inLambda = $1->context.inLambda;
-                      driver.lex.context.allowNumparams = $1->context.allowNumparams;
-                      $$ = driver.alloc.delimited_block($1->token, nullptr, std::move($2->body), $3);
-                      driver.rewind_if_dedented($1->token, $3);
+                      driver.lex.context.inLambda = $1.context.inLambda;
+                      driver.lex.context.allowNumparams = $1.context.allowNumparams;
+                      $$ = ruby_parser::delimited_block($1.token, nullptr, std::move($2.body), $3);
+                      driver.rewind_if_dedented($1.token, $3);
                     }
 
         t_lambeg: tLAMBEG
                     {
-                      $$ = driver.alloc.token_with_context($1, driver.lex.context.dup());
+                      $$ = ruby_parser::token_with_context($1, driver.lex.context.dup());
                       driver.lex.context.inLambda = true;
                       driver.lex.context.allowNumparams = true;
                     }
@@ -2865,27 +2860,27 @@ opt_block_args_tail:
         do_block: k_do_block
                     {
                       bool staticContext = false;
-                      driver.numparam_stack.push(staticContext, $1->token);
+                      driver.numparam_stack.push(staticContext, $1.token);
                     }
                     do_body kend_or_eof
                     {
-                      driver.lex.context.inBlock = $1->context.inBlock;
-                      driver.lex.context.allowNumparams = $1->context.allowNumparams;
+                      driver.lex.context.inBlock = $1.context.inBlock;
+                      driver.lex.context.allowNumparams = $1.context.allowNumparams;
                       auto &delimited_block = $3;
-                      delimited_block->begin = $1->token;
-                      delimited_block->end = $4;
-                      $$ = delimited_block;
-                      driver.rewind_if_dedented($1->token, $4);
+                      delimited_block.begin = $1.token;
+                      delimited_block.end = $4;
+                      $$ = std::move(delimited_block);
+                      driver.rewind_if_dedented($1.token, $4);
                     }
 
       block_call: command do_block
                     {
                       auto &delimited_block = $2;
                       $$ = driver.build.block(self, std::move($1),
-                          delimited_block->begin,
-                          std::move(delimited_block->args),
-                          std::move(delimited_block->body),
-                          delimited_block->end
+                          delimited_block.begin,
+                          std::move(delimited_block.args),
+                          std::move(delimited_block.body),
+                          delimited_block.end
                         );
                       DIAGCHECK();
                     }
@@ -2893,30 +2888,30 @@ opt_block_args_tail:
                     {
                       auto &delimited = $4;
                       $$ = driver.build.call_method(self, std::move($1), $2, $3,
-                                  delimited->begin,
-                                  delimited->inner,
-                                  delimited->end);
+                                  delimited.begin,
+                                  std::move(delimited.inner),
+                                  delimited.end);
                     }
                 | block_call dot_or_colon operation2 opt_paren_args brace_block
                     {
                       auto &delimited = $4;
                       auto method_call = driver.build.call_method(self, std::move($1), $2, $3,
-                          delimited->begin,
-                          delimited->inner,
-                          delimited->end);
+                          delimited.begin,
+                          std::move(delimited.inner),
+                          delimited.end);
                       auto &block = $5;
                       $$ = driver.build.block(self, std::move(method_call),
-                          block->begin,
-                          std::move(block->args),
-                          std::move(block->body),
-                          block->end);
+                          block.begin,
+                          std::move(block.args),
+                          std::move(block.body),
+                          block.end);
                       DIAGCHECK();
                     }
                 | block_call dot_or_colon operation2 command_args do_block
                     {
-                      auto method_call = driver.build.call_method(self, std::move($1), $2, $3, nullptr, $4, nullptr);
+                      auto method_call = driver.build.call_method(self, std::move($1), $2, $3, nullptr, std::move($4), nullptr);
                       auto &block = $5;
-                      $$ = driver.build.block(self, std::move(method_call), block->begin, std::move(block->args), std::move(block->body), block->end);
+                      $$ = driver.build.block(self, std::move(method_call), block.begin, std::move(block.args), std::move(block.body), block.end);
                       DIAGCHECK();
                     }
 
@@ -2924,17 +2919,17 @@ opt_block_args_tail:
                     {
                       auto &delimited = $2;
                       $$ = driver.build.call_method(self, nullptr, nullptr, $1,
-                        delimited->begin,
-                        delimited->inner,
-                        delimited->end);
+                        delimited.begin,
+                        std::move(delimited.inner),
+                        delimited.end);
                     }
                 | primary_value call_op operation2 opt_paren_args
                     {
                       auto &delimited = $4;
                       $$ = driver.build.call_method(self, std::move($1), $2, $3,
-                          delimited->begin,
-                          delimited->inner,
-                          delimited->end);
+                          delimited.begin,
+                          std::move(delimited.inner),
+                          delimited.end);
                     }
                 | primary_value call_op error
                     {
@@ -2945,37 +2940,37 @@ opt_block_args_tail:
                     {
                       auto &delimited = $4;
                       $$ = driver.build.call_method(self, std::move($1), $2, $3,
-                          delimited->begin,
-                          delimited->inner,
-                          delimited->end);
+                          delimited.begin,
+                          std::move(delimited.inner),
+                          delimited.end);
                     }
                 | primary_value tCOLON2 operation3
                     {
-                      $$ = driver.build.call_method(self, std::move($1), $2, $3, nullptr, nullptr, nullptr);
+                      $$ = driver.build.call_method(self, std::move($1), $2, $3, nullptr, {}, nullptr);
                     }
                 | primary_value call_op paren_args
                     {
                       auto &delimited = $3;
                       $$ = driver.build.call_method(self, std::move($1), $2, nullptr,
-                          delimited->begin,
-                          delimited->inner,
-                          delimited->end);
+                          delimited.begin,
+                          std::move(delimited.inner),
+                          delimited.end);
                     }
                 | primary_value tCOLON2 paren_args
                     {
                       auto &delimited = $3;
                       $$ = driver.build.call_method(self, std::move($1), $2, nullptr,
-                          delimited->begin,
-                          delimited->inner,
-                          delimited->end);
+                          delimited.begin,
+                          std::move(delimited.inner),
+                          delimited.end);
                     }
                 | kSUPER paren_args
                     {
                       auto &delimited = $2;
                       $$ = driver.build.keywordSuper(self, $1,
-                          delimited->begin,
-                          delimited->inner,
-                          delimited->end);
+                          delimited.begin,
+                          std::move(delimited.inner),
+                          delimited.end);
                     }
                 | kSUPER
                     {
@@ -2983,55 +2978,55 @@ opt_block_args_tail:
                     }
                 | primary_value tLBRACK2 opt_call_args rbracket
                     {
-                      $$ = driver.build.index(self, std::move($1), $2, $3, $4);
+                      $$ = driver.build.index(self, std::move($1), $2, std::move($3), $4);
                     }
 lcurly_block_start:
                   tLCURLY
                     {
-                      $$ = driver.alloc.token_with_context($1, driver.lex.context.dup());
+                      $$ = ruby_parser::token_with_context($1, driver.lex.context.dup());
                       driver.lex.context.inBlock = true;
                       driver.lex.context.allowNumparams = true;
                     }
      brace_block: lcurly_block_start
                     {
                       bool staticContext = false;
-                      driver.numparam_stack.push(staticContext, $1->token);
+                      driver.numparam_stack.push(staticContext, $1.token);
                     }
                     brace_body tRCURLY
                     {
                       auto &block = $3;
-                      block->begin = $1->token;
-                      block->end = $4;
-                      $$ = block;
-                      driver.lex.context.inBlock = $1->context.inBlock;
-                      driver.lex.context.allowNumparams = $1->context.allowNumparams;
+                      block.begin = $1.token;
+                      block.end = $4;
+                      $$ = std::move(block);
+                      driver.lex.context.inBlock = $1.context.inBlock;
+                      driver.lex.context.allowNumparams = $1.context.allowNumparams;
                     }
                   // Error-recovery case for typos like "foo {&:bar}"
                 | lcurly_block_start tAMPER arg_value tRCURLY
                     {
-                      auto args = driver.build.args(self, nullptr, driver.alloc.node_list(), nullptr, false);
-                      auto block = driver.alloc.delimited_block(nullptr, std::move(args), std::move($3), nullptr);
-                      block->begin = $1->token;
-                      block->end = $4;
-                      $$ = block;
+                      auto args = driver.build.args(self, nullptr, {}, nullptr, false);
+                      auto block = ruby_parser::delimited_block(nullptr, std::move(args), std::move($3), nullptr);
+                      block.begin = $1.token;
+                      block.end = $4;
+                      $$ = std::move(block);
                       driver.diagnostics.emplace_back(dlevel::ERROR, dclass::CurlyBracesAroundBlockPass,
                           diagnostic::range(@1.beginPos(), @4.endPos()));
-                      driver.lex.context.allowNumparams = $1->context.allowNumparams;
+                      driver.lex.context.allowNumparams = $1.context.allowNumparams;
                     }
                 | k_do
                     {
                       bool staticContext = false;
-                      driver.numparam_stack.push(staticContext, $1->token);
+                      driver.numparam_stack.push(staticContext, $1.token);
                     }
                     do_body kend_or_eof
                     {
                       auto &block = $3;
-                      block->begin = $1->token;
-                      block->end = $4;
-                      $$ = block;
-                      driver.rewind_if_dedented($1->token, $4);
-                      driver.lex.context.inBlock = $1->context.inBlock;
-                      driver.lex.context.allowNumparams = $1->context.allowNumparams;
+                      block.begin = $1.token;
+                      block.end = $4;
+                      $$ = std::move(block);
+                      driver.rewind_if_dedented($1.token, $4);
+                      driver.lex.context.inBlock = $1.context.inBlock;
+                      driver.lex.context.allowNumparams = $1.context.allowNumparams;
                     }
 
       brace_body: {
@@ -3040,13 +3035,13 @@ lcurly_block_start:
                     opt_block_param bodystmt
                     {
                       if (driver.numparam_stack.seen_it_param()) {
-                        auto itparams = driver.build.itparams(self, driver.numparam_stack.top()->opening_token, &driver.numparam_stack.top()->decls);
-                        $$ = driver.alloc.delimited_block(nullptr, std::move(itparams), std::move($3->body), nullptr);
+                        auto itparams = driver.build.itparams(self, driver.numparam_stack.top()->opening_token, std::move(driver.numparam_stack.top()->decls));
+                        $$ = ruby_parser::delimited_block(nullptr, std::move(itparams), std::move($3.body), nullptr);
                       } else if (driver.numparam_stack.seen_numparams()) {
-                        auto numparams = driver.build.numparams(self, driver.numparam_stack.top()->opening_token, &driver.numparam_stack.top()->decls);
-                        $$ = driver.alloc.delimited_block(nullptr, std::move(numparams), std::move($3->body), nullptr);
+                        auto numparams = driver.build.numparams(self, driver.numparam_stack.top()->opening_token, std::move(driver.numparam_stack.top()->decls));
+                        $$ = ruby_parser::delimited_block(nullptr, std::move(numparams), std::move($3.body), nullptr);
                       } else {
-                        $$ = driver.alloc.delimited_block(nullptr, std::move($2), std::move($3->body), nullptr);
+                        $$ = ruby_parser::delimited_block(nullptr, std::move($2), std::move($3.body), nullptr);
                       }
                       driver.numparam_stack.pop();
                       driver.lex.unextend();
@@ -3059,13 +3054,13 @@ lcurly_block_start:
                     opt_block_param bodystmt
                     {
                       if (driver.numparam_stack.seen_it_param()) {
-                        auto itparams = driver.build.itparams(self, driver.numparam_stack.top()->opening_token, &driver.numparam_stack.top()->decls);
-                        $$ = driver.alloc.delimited_block(nullptr, std::move(itparams), std::move($3->body), nullptr);
+                        auto itparams = driver.build.itparams(self, driver.numparam_stack.top()->opening_token, std::move(driver.numparam_stack.top()->decls));
+                        $$ = ruby_parser::delimited_block(nullptr, std::move(itparams), std::move($3.body), nullptr);
                       } else if (driver.numparam_stack.seen_numparams()) {
-                        auto numparams = driver.build.numparams(self, driver.numparam_stack.top()->opening_token, &driver.numparam_stack.top()->decls);
-                        $$ = driver.alloc.delimited_block(nullptr, std::move(numparams), std::move($3->body), nullptr);
+                        auto numparams = driver.build.numparams(self, driver.numparam_stack.top()->opening_token, std::move(driver.numparam_stack.top()->decls));
+                        $$ = ruby_parser::delimited_block(nullptr, std::move(numparams), std::move($3.body), nullptr);
                       } else {
-                        $$ = driver.alloc.delimited_block(nullptr, std::move($2), std::move($3->body), nullptr);
+                        $$ = ruby_parser::delimited_block(nullptr, std::move($2), std::move($3.body), nullptr);
                       }
                       driver.lex.unextend();
 
@@ -3076,15 +3071,15 @@ lcurly_block_start:
        case_body: kWHEN args then compstmt cases
                     {
                       auto &cases = $5;
-                      cases->whens.push_front(driver.build.when(self, $1, $2, $3, std::move($4->body)));
-                      $$ = cases;
+                      cases.whens.push_front(driver.build.when(self, $1, std::move($2), $3, std::move($4.body)));
+                      $$ = std::move(cases);
                     }
 
            cases: opt_else
                     {
-                      $$ = driver.alloc.case_body($1);
+                      $$ = ruby_parser::case_body(std::move($1));
                     }
-                | case_body
+                | case_body { $$ = std::move($1); }
 
      p_case_body: kIN
                     <bool> {
@@ -3101,33 +3096,33 @@ lcurly_block_start:
                     }
                   compstmt p_cases
                     {
-                      ruby_parser::NodePtr pattern = $3->take(0);
+                      ruby_parser::NodePtr pattern = $3.take(0);
                       ruby_parser::NodePtr guard = nullptr;
-                      if ($3->size() > 1) {
-                        guard = $3->take(1);
+                      if ($3.size() > 1) {
+                        guard = $3.take(1);
                       }
-                      auto in_pattern = driver.build.in_pattern(self, $1, std::move(pattern), std::move(guard), $4, std::move($6->body));
-                      $$ = $7;
-                      $$->whens.push_front(std::move(in_pattern));
+                      auto in_pattern = driver.build.in_pattern(self, $1, std::move(pattern), std::move(guard), $4, std::move($6.body));
+                      $$ = std::move($7);
+                      $$.whens.push_front(std::move(in_pattern));
                     }
          p_cases: opt_else
                     {
-                      $$ = driver.alloc.case_body($1);
+                      $$ = ruby_parser::case_body(std::move($1));
                     }
-                | p_case_body
+                | p_case_body { $$ = std::move($1); }
       p_top_expr: p_top_expr_body
                     {
-                      $$ = driver.alloc.node_list(std::move($1));
+                      $$ = ruby_parser::node_list(std::move($1));
                     }
                 | p_top_expr_body kIF_MOD expr_value
                     {
-                      $$ = driver.alloc.node_list(std::move($1));
-                      $$->emplace_back(driver.build.if_guard(self, $2, std::move($3)));
+                      $$ = ruby_parser::node_list(std::move($1));
+                      $$.emplace_back(driver.build.if_guard(self, $2, std::move($3)));
                     }
                 | p_top_expr_body kUNLESS_MOD expr_value
                     {
-                      $$ = driver.alloc.node_list(std::move($1));
-                      $$->emplace_back(driver.build.unless_guard(self, $2, std::move($3)));
+                      $$ = ruby_parser::node_list(std::move($1));
+                      $$.emplace_back(driver.build.unless_guard(self, $2, std::move($3)));
                     }
  p_top_expr_body: p_expr { $$ = std::move($1); }
                 | p_expr tCOMMA
@@ -3136,26 +3131,26 @@ lcurly_block_start:
                       // like 1, 2,
                       // must be emitted as `array_pattern_with_tail`
                       auto item = driver.build.match_with_trailing_comma(self, std::move($1));
-                      auto list = driver.alloc.node_list(std::move(item));
-                      $$ = driver.build.array_pattern(self, nullptr, list, nullptr);
+                      auto list = ruby_parser::node_list(std::move(item));
+                      $$ = driver.build.array_pattern(self, nullptr, std::move(list), nullptr);
                     }
                 | p_expr tCOMMA p_args
                     {
-                      auto list = driver.alloc.node_list(std::move($1));
-                      list->concat($3);
-                      $$ = driver.build.array_pattern(self, nullptr, list, nullptr);
+                      auto list = ruby_parser::node_list(std::move($1));
+                      list.concat(std::move($3));
+                      $$ = driver.build.array_pattern(self, nullptr, std::move(list), nullptr);
                     }
                 | p_find
                     {
-                      $$ = driver.build.find_pattern(self, nullptr, $1, nullptr);
+                      $$ = driver.build.find_pattern(self, nullptr, std::move($1), nullptr);
                     }
                 | p_args_tail
                     {
-                      $$ = driver.build.array_pattern(self, nullptr, $1, nullptr);
+                      $$ = driver.build.array_pattern(self, nullptr, std::move($1), nullptr);
                     }
                 | p_kwargs
                     {
-                      $$ = driver.build.hash_pattern(self, nullptr, $1, nullptr);
+                      $$ = driver.build.hash_pattern(self, nullptr, std::move($1), nullptr);
                     }
           p_expr: p_as { $$ = std::move($1); }
             p_as: p_expr tASSOC p_variable
@@ -3183,63 +3178,63 @@ lcurly_block_start:
                 | p_const p_lparen p_args rparen
                     {
                       driver.pattern_hash_keys.pop();
-                      auto pattern = driver.build.array_pattern(self, $2, $3, $4);
+                      auto pattern = driver.build.array_pattern(self, $2, std::move($3), $4);
                       $$ = driver.build.const_pattern(self, std::move($1), $2, std::move(pattern), $4);
                     }
                 | p_const p_lparen p_find rparen
                     {
                       driver.pattern_hash_keys.pop();
-                      auto pattern = driver.build.find_pattern(self, $2, $3, $4);
+                      auto pattern = driver.build.find_pattern(self, $2, std::move($3), $4);
                       $$ = driver.build.const_pattern(self, std::move($1), $2, std::move(pattern), $4);
                     }
                 | p_const p_lparen p_kwargs rparen
                     {
                       driver.pattern_hash_keys.pop();
-                      auto pattern = driver.build.hash_pattern(self, $2, $3, $4);
+                      auto pattern = driver.build.hash_pattern(self, $2, std::move($3), $4);
                       $$ = driver.build.const_pattern(self, std::move($1), $2, std::move(pattern), $4);
                     }
                 | p_const tLPAREN2 rparen
                     {
-                      auto list = driver.alloc.node_list();
-                      auto pattern = driver.build.array_pattern(self, $2, list, $3);
+                      auto list = ruby_parser::node_list();
+                      auto pattern = driver.build.array_pattern(self, $2, std::move(list), $3);
                       $$ = driver.build.const_pattern(self, std::move($1), $2, std::move(pattern), $3);
                     }
                 | p_const p_lbracket p_args rbracket
                     {
                       driver.pattern_hash_keys.pop();
-                      auto pattern = driver.build.array_pattern(self, $2, $3, $4);
+                      auto pattern = driver.build.array_pattern(self, $2, std::move($3), $4);
                       $$ = driver.build.const_pattern(self, std::move($1), $2, std::move(pattern), $4);
                     }
                 | p_const p_lbracket p_find rbracket
                     {
                       driver.pattern_hash_keys.pop();
-                      auto pattern = driver.build.find_pattern(self, $2, $3, $4);
+                      auto pattern = driver.build.find_pattern(self, $2, std::move($3), $4);
                       $$ = driver.build.const_pattern(self, std::move($1), $2, std::move(pattern), $4);
                     }
                 | p_const p_lbracket p_kwargs rbracket
                     {
                       driver.pattern_hash_keys.pop();
-                      auto pattern = driver.build.hash_pattern(self, $2, $3, $4);
+                      auto pattern = driver.build.hash_pattern(self, $2, std::move($3), $4);
                       $$ = driver.build.const_pattern(self, std::move($1), $2, std::move(pattern), $4);
                     }
                 | p_const tLBRACK2 rbracket
                     {
-                      auto list = driver.alloc.node_list();
-                      auto pattern = driver.build.array_pattern(self, $2, list, $3);
+                      auto list = ruby_parser::node_list();
+                      auto pattern = driver.build.array_pattern(self, $2, std::move(list), $3);
                       $$ = driver.build.const_pattern(self, std::move($1), $2, std::move(pattern), $3);
                     }
                 | tLBRACK p_args rbracket
                     {
-                      $$ = driver.build.array_pattern(self, $1, $2, $3);
+                      $$ = driver.build.array_pattern(self, $1, std::move($2), $3);
                     }
                 | tLBRACK p_find rbracket
                     {
-                      $$ = driver.build.find_pattern(self, $1, $2, $3);
+                      $$ = driver.build.find_pattern(self, $1, std::move($2), $3);
                     }
                 | tLBRACK rbracket
                     {
-                      auto list = driver.alloc.node_list();
-                      $$ = driver.build.array_pattern(self, $1, list, $2);
+                      auto list = ruby_parser::node_list();
+                      $$ = driver.build.array_pattern(self, $1, std::move(list), $2);
                     }
                 | tLBRACE
                     <bool> {
@@ -3251,12 +3246,12 @@ lcurly_block_start:
                     {
                       driver.pattern_hash_keys.pop();
                       driver.lex.context.inKwarg = $2;
-                      $$ = driver.build.hash_pattern(self, $1, $3, $4);
+                      $$ = driver.build.hash_pattern(self, $1, std::move($3), $4);
                     }
                 | tLBRACE rbrace
                     {
-                      auto list = driver.alloc.node_list();
-                      $$ = driver.build.hash_pattern(self, $1, list, $2);
+                      auto list = ruby_parser::node_list();
+                      $$ = driver.build.hash_pattern(self, $1, std::move(list), $2);
                     }
                 | tLPAREN
                     {
@@ -3269,36 +3264,36 @@ lcurly_block_start:
                     }
           p_args: p_expr
                     {
-                      $$ = driver.alloc.node_list(std::move($1));
+                      $$ = ruby_parser::node_list(std::move($1));
                     }
                 | p_args_head
                     {
-                      $$ = $1;
+                      $$ = std::move($1);
                     }
                 | p_args_head p_arg
                     {
-                      $$ = $1;
-                      $$->emplace_back(std::move($2));
+                      $$ = std::move($1);
+                      $$.emplace_back(std::move($2));
                     }
                 | p_args_head p_rest
                     {
-                      $$ = $1;
-                      $$->emplace_back(std::move($2));
+                      $$ = std::move($1);
+                      $$.emplace_back(std::move($2));
                     }
                 | p_args_head p_rest tCOMMA p_args_post
                     {
-                      $$ = $1;
-                      $$->emplace_back(std::move($2));
-                      $$->concat($4);
+                      $$ = std::move($1);
+                      $$.emplace_back(std::move($2));
+                      $$.concat(std::move($4));
                     }
-                | p_args_tail
+                | p_args_tail { $$ = std::move($1); }
      p_args_head: p_arg tCOMMA
                     {
                       // array patterns that end with comma
                       // like [1, 2,]
                       // must be emitted as `array_pattern_with_tail`
                       auto item = driver.build.match_with_trailing_comma(self, std::move($1));
-                      $$ = driver.alloc.node_list(std::move(item));
+                      $$ = ruby_parser::node_list(std::move(item));
                     }
                 | p_args_head p_arg tCOMMA
                     {
@@ -3306,23 +3301,23 @@ lcurly_block_start:
                       // like [1, 2,]
                       // must be emitted as `array_pattern_with_tail`
                       auto last_item = driver.build.match_with_trailing_comma(self, std::move($2));
-                      $$ = $1;
-                      $$->emplace_back(std::move(last_item));
+                      $$ = std::move($1);
+                      $$.emplace_back(std::move(last_item));
                     }
      p_args_tail: p_rest
                     {
-                      $$ = driver.alloc.node_list(std::move($1));
+                      $$ = ruby_parser::node_list(std::move($1));
                     }
                 | p_rest tCOMMA p_args_post
                     {
-                      $$ = driver.alloc.node_list(std::move($1));
-                      $$->concat($3);
+                      $$ = ruby_parser::node_list(std::move($1));
+                      $$.concat(std::move($3));
                     }
          p_find: p_rest tCOMMA p_args_post tCOMMA p_rest
                     {
-                      $$ = driver.alloc.node_list(std::move($1));
-                      $$->concat($3);
-                      $$->emplace_back(std::move($5));
+                      $$ = ruby_parser::node_list(std::move($1));
+                      $$.concat(std::move($3));
+                      $$.emplace_back(std::move($5));
                     }
          p_rest: tSTAR tIDENTIFIER
                     {
@@ -3334,48 +3329,48 @@ lcurly_block_start:
                     }
      p_args_post: p_arg
                     {
-                      $$ = driver.alloc.node_list(std::move($1));
+                      $$ = ruby_parser::node_list(std::move($1));
                     }
                 | p_args_post tCOMMA p_arg
                     {
-                      $$ = $1;
-                      $$->emplace_back(std::move($3));
+                      $$ = std::move($1);
+                      $$.emplace_back(std::move($3));
                     }
            p_arg: p_expr { $$ = std::move($1); }
         p_kwargs: p_kwarg tCOMMA p_kwrest
                     {
-                      $$ = $1;
-                      $$->concat($3);
+                      $$ = std::move($1);
+                      $$.concat(std::move($3));
                     }
                 | p_kwarg
                     {
-                      $$ = $1;
+                      $$ = std::move($1);
                     }
                 | p_kwarg tCOMMA
                     {
-                      $$ = $1;
+                      $$ = std::move($1);
                     }
                 | p_kwrest
                     {
-                      $$ = $1;
+                      $$ = std::move($1);
                     }
                 | p_kwarg tCOMMA p_kwnorest
                     {
-                      $$ = $1;
-                      $$->concat($3);
+                      $$ = std::move($1);
+                      $$.concat(std::move($3));
                     }
                 | p_kwnorest
                     {
-                      $$ = $1;
+                      $$ = std::move($1);
                     }
          p_kwarg: p_kw
                     {
-                      $$ = driver.alloc.node_list(std::move($1));
+                      $$ = ruby_parser::node_list(std::move($1));
                     }
                 | p_kwarg tCOMMA p_kw
                     {
-                      $$ = $1;
-                      $$->emplace_back(std::move($3));
+                      $$ = std::move($1);
+                      $$.emplace_back(std::move($3));
                     }
             p_kw: p_kw_label p_expr
                     {
@@ -3391,22 +3386,22 @@ lcurly_block_start:
                   }
                 | tSTRING_BEG string_contents tLABEL_END
                   {
-                    $$ = driver.build.pair_quoted(self, $1, $2, $3, nullptr);
+                    $$ = driver.build.pair_quoted(self, $1, std::move($2), $3, nullptr);
                   }
         p_kwrest: kwrest_mark tIDENTIFIER
                     {
                       auto rest = driver.build.match_rest(self, $1, $2);
-                      $$ = driver.alloc.node_list(std::move(rest));
+                      $$ = ruby_parser::node_list(std::move(rest));
                     }
                 | kwrest_mark
                     {
                       auto rest = driver.build.match_rest(self, $1, nullptr);
-                      $$ = driver.alloc.node_list(std::move(rest));
+                      $$ = ruby_parser::node_list(std::move(rest));
                     }
       p_kwnorest: kwrest_mark kNIL
                     {
                       auto nil = driver.build.match_nil_pattern(self, $1, $2);
-                      $$ = driver.alloc.node_list(std::move(nil));
+                      $$ = ruby_parser::node_list(std::move(nil));
                     }
          p_value: p_primitive { $$ = std::move($1); }
                 | p_primitive tDOT2 p_primitive
@@ -3487,47 +3482,47 @@ lcurly_block_start:
                     {
                       auto &exc_var = $3;
                       auto &exc_list_ = $2;
-                      auto exc_list = exc_list_
-                        ? driver.build.array(self, nullptr, exc_list_, nullptr)
+                      auto exc_list = !exc_list_.empty()
+                        ? driver.build.array(self, nullptr, std::move(exc_list_), nullptr)
                         : nullptr;
                       auto &rescues = $6;
 
-                      rescues->push_front(driver.build.rescue_body(self, $1,
+                      rescues.push_front(driver.build.rescue_body(self, $1,
                           std::move(exc_list),
                           exc_var ? exc_var->tok : nullptr,
                           exc_var ? std::move(exc_var->nod) : nullptr,
-                          $4, std::move($5->body)));
+                          $4, std::move($5.body)));
 
-                      $$ = rescues;
+                      $$ = std::move(rescues);
                     }
                 |
                     {
-                      $$ = driver.alloc.node_list();
+                      $$ = {};
                     }
 
         exc_list: arg_value
                     {
-                      $$ = driver.alloc.node_list(std::move($1));
+                      $$ = ruby_parser::node_list(std::move($1));
                     }
-                | mrhs
-                | list_none
+                | mrhs { $$ = std::move($1); }
+                | list_none { $$ = std::move($1); }
 
          exc_var: tASSOC lhs
                     {
-                      $$ = driver.alloc.node_with_token($1, std::move($2));
+                      $$ = ruby_parser::node_with_token($1, std::move($2));
                     }
                 | // nothing
                     {
-                      $$ = nullptr;
+                      $$ = std::nullopt;
                     }
 
       opt_ensure: kENSURE compstmt
                     {
-                      $$ = driver.alloc.node_with_token($1, std::move($2->body));
+                      $$ = ruby_parser::node_with_token($1, std::move($2.body));
                     }
                 | // nothing
                     {
-                      $$ = nullptr;
+                      $$ = std::nullopt;
                     }
 
          literal: numeric { $$ = std::move($1); }
@@ -3535,23 +3530,23 @@ lcurly_block_start:
 
          strings: string
                     {
-                      $$ = driver.build.string_compose(self, nullptr, $1, nullptr);
+                      $$ = driver.build.string_compose(self, nullptr, std::move($1), nullptr);
                     }
 
           string: string1
                     {
-                      $$ = driver.alloc.node_list(std::move($1));
+                      $$ = ruby_parser::node_list(std::move($1));
                     }
                 | string string1
                     {
                       auto &list = $1;
-                      list->emplace_back(std::move($2));
-                      $$ = list;
+                      list.emplace_back(std::move($2));
+                      $$ = std::move(list);
                     }
 
          string1: tSTRING_BEG string_contents tSTRING_END
                     {
-                      auto str = driver.build.string_compose(self, $1, $2, $3);
+                      auto str = driver.build.string_compose(self, $1, std::move($2), $3);
                       $$ = driver.build.dedentString(self, std::move(str), driver.lex.dedentLevel().value_or(0));
                     }
                 | tSTRING
@@ -3566,123 +3561,123 @@ lcurly_block_start:
 
          xstring: tXSTRING_BEG xstring_contents tSTRING_END
                     {
-                      auto xstr = driver.build.xstring_compose(self, $1, $2, $3);
+                      auto xstr = driver.build.xstring_compose(self, $1, std::move($2), $3);
                       $$ = driver.build.dedentString(self, std::move(xstr), driver.lex.dedentLevel().value_or(0));
                     }
 
           regexp: tREGEXP_BEG regexp_contents tSTRING_END tREGEXP_OPT
                     {
                       auto opts = driver.build.regexp_options(self, $4);
-                      $$ = driver.build.regexp_compose(self, $1, $2, $3, std::move(opts));
+                      $$ = driver.build.regexp_compose(self, $1, std::move($2), $3, std::move(opts));
                       DIAGCHECK();
                     }
 
            words: tWORDS_BEG word_list tSTRING_END
                     {
-                      $$ = driver.build.words_compose(self, $1, $2, $3);
+                      $$ = driver.build.words_compose(self, $1, std::move($2), $3);
                     }
 
        word_list: // nothing
                     {
-                      $$ = driver.alloc.node_list();
+                      $$ = {};
                     }
                 | word_list word tSPACE
                     {
                       auto &list = $1;
-                      list->emplace_back(driver.build.word(self, $2));
-                      $$ = list;
+                      list.emplace_back(driver.build.word(self, std::move($2)));
+                      $$ = std::move(list);
                     }
 
             word: string_content
                     {
-                      $$ = driver.alloc.node_list(std::move($1));
+                      $$ = ruby_parser::node_list(std::move($1));
                     }
                 | word string_content
                     {
                       auto &list = $1;
-                      list->emplace_back(std::move($2));
-                      $$ = list;
+                      list.emplace_back(std::move($2));
+                      $$ = std::move(list);
                     }
 
          symbols: tSYMBOLS_BEG symbol_list tSTRING_END
                     {
-                      $$ = driver.build.symbols_compose(self, $1, $2, $3);
+                      $$ = driver.build.symbols_compose(self, $1, std::move($2), $3);
                     }
 
      symbol_list: // nothing
                     {
-                      $$ = driver.alloc.node_list();
+                      $$ = {};
                     }
                 | symbol_list word tSPACE
                     {
                       auto &list = $1;
-                      list->emplace_back(driver.build.word(self, $2));
-                      $$ = list;
+                      list.emplace_back(driver.build.word(self, std::move($2)));
+                      $$ = std::move(list);
                     }
 
           qwords: tQWORDS_BEG qword_list tSTRING_END
                     {
-                      $$ = driver.build.words_compose(self, $1, $2, $3);
+                      $$ = driver.build.words_compose(self, $1, std::move($2), $3);
                     }
 
         qsymbols: tQSYMBOLS_BEG qsym_list tSTRING_END
                     {
-                      $$ = driver.build.symbols_compose(self, $1, $2, $3);
+                      $$ = driver.build.symbols_compose(self, $1, std::move($2), $3);
                     }
 
       qword_list: // nothing
                     {
-                      $$ = driver.alloc.node_list();
+                      $$ = {};
                     }
                 | qword_list tSTRING_CONTENT tSPACE
                     {
                       auto &list = $1;
-                      list->emplace_back(driver.build.string_internal(self, $2));
-                      $$ = list;
+                      list.emplace_back(driver.build.string_internal(self, $2));
+                      $$ = std::move(list);
                     }
 
        qsym_list: // nothing
                     {
-                      $$ = driver.alloc.node_list();
+                      $$ = {};
                     }
                 | qsym_list tSTRING_CONTENT tSPACE
                     {
                       auto &list = $1;
-                      list->emplace_back(driver.build.symbol_internal(self, $2));
-                      $$ = list;
+                      list.emplace_back(driver.build.symbol_internal(self, $2));
+                      $$ = std::move(list);
                     }
 
  string_contents: // nothing
                     {
-                      $$ = driver.alloc.node_list();
+                      $$ = {};
                     }
                 | string_contents string_content
                     {
                       auto &list = $1;
-                      list->emplace_back(std::move($2));
-                      $$ = list;
+                      list.emplace_back(std::move($2));
+                      $$ = std::move(list);
                     }
 
 xstring_contents: // nothing
                     {
-                      $$ = driver.alloc.node_list();
+                      $$ = {};
                     }
                 | xstring_contents string_content
                     {
                       auto &list = $1;
-                      list->emplace_back(std::move($2));
-                      $$ = list;
+                      list.emplace_back(std::move($2));
+                      $$ = std::move(list);
                     }
 
 regexp_contents: // nothing
                     {
-                      $$ = driver.alloc.node_list();
+                      $$ = {};
                     }
                 | regexp_contents string_content
                     {
                       auto &list = $1;
-                      list->emplace_back(std::move($2));
-                      $$ = list;
+                      list.emplace_back(std::move($2));
+                      $$ = std::move(list);
                     }
 
   string_content: tSTRING_CONTENT
@@ -3702,7 +3697,7 @@ regexp_contents: // nothing
                     {
                       driver.lex.cond.pop();
                       driver.lex.cmdarg.pop();
-                      $$ = driver.build.begin(self, $1, std::move($3->body), $4);
+                      $$ = driver.build.begin(self, $1, std::move($3.body), $4);
                     }
 
      string_dvar: tGVAR
@@ -3732,7 +3727,7 @@ regexp_contents: // nothing
             dsym: tSYMBEG string_contents tSTRING_END
                     {
                       driver.lex.set_state_expr_end();
-                      $$ = driver.build.symbol_compose(self, $1, $2, $3);
+                      $$ = driver.build.symbol_compose(self, $1, std::move($2), $3);
                     }
 
          numeric: simple_numeric
@@ -3862,23 +3857,23 @@ keyword_variable: kNIL
                     }
                     expr_value term
                     {
-                      $$ = driver.alloc.node_with_token($1, std::move($3));
+                      $$ = ruby_parser::node_with_token($1, std::move($3));
                     }
                 | // nothing
                     {
-                      $$ = nullptr;
+                      $$ = std::nullopt;
                     }
 f_opt_paren_args: f_paren_args { $$ = std::move($1); }
                 | none
                     {
                       driver.lex.context.inArgDef = false;
-                      $$ = driver.build.args(self, nullptr, driver.alloc.node_list(), nullptr, false);
+                      $$ = driver.build.args(self, nullptr, {}, nullptr, false);
                     }
 
        f_paren_args: tLPAREN2 f_args rparen
                     {
                       driver.lex.set_state_expr_value();
-                      $$ = driver.build.args(self, $1, $2, $3, true);
+                      $$ = driver.build.args(self, $1, std::move($2), $3, true);
                       driver.lex.context.inArgDef = false;
                     }
        f_arglist: f_paren_args { $$ = std::move($1); }
@@ -3891,38 +3886,38 @@ f_opt_paren_args: f_paren_args { $$ = std::move($1); }
                     {
                       driver.lex.context.inKwarg = $1;
                       driver.lex.context.inArgDef = false;
-                      $$ = driver.build.args(self, nullptr, $2, nullptr, true);
+                      $$ = driver.build.args(self, nullptr, std::move($2), nullptr, true);
                       DIAGCHECK();
                     }
 
        args_tail: f_kwarg tCOMMA f_kwrest opt_f_block_arg
                     {
                       auto &args = $1;
-                      args->concat($3);
-                      args->concat($4);
-                      $$ = args;
+                      args.concat(std::move($3));
+                      args.concat(std::move($4));
+                      $$ = std::move(args);
                     }
                 | f_kwarg opt_f_block_arg
                     {
                       auto &args = $1;
-                      args->concat($2);
-                      $$ = args;
+                      args.concat(std::move($2));
+                      $$ = std::move(args);
                     }
                 | f_kwrest opt_f_block_arg
                     {
                       auto &args = $1;
-                      args->concat($2);
-                      $$ = args;
+                      args.concat(std::move($2));
+                      $$ = std::move(args);
                     }
                 | f_no_kwarg opt_f_block_arg
                     {
                       auto &args = $1;
-                      args->concat($2);
-                      $$ = args;
+                      args.concat(std::move($2));
+                      $$ = std::move(args);
                     }
                 | f_block_arg
                     {
-                      $$ = $1;
+                      $$ = std::move($1);
                     }
                 | args_forward
                     {
@@ -3935,122 +3930,122 @@ f_opt_paren_args: f_paren_args { $$ = std::move($1); }
                       }
 
                       driver.lex.declare_forward_args();
-                      auto result = driver.alloc.node_list();
-                      result->emplace_back(driver.build.forward_arg(self, nullptr, $1, nullptr));
-                      $$ = result;
+                      auto result = ruby_parser::node_list();
+                      result.emplace_back(driver.build.forward_arg(self, nullptr, $1, nullptr));
+                      $$ = std::move(result);
                     }
 
    opt_args_tail: tCOMMA args_tail
                     {
-                      $$ = $2;
+                      $$ = std::move($2);
                     }
                 | // nothing
                     {
-                      $$ = driver.alloc.node_list();
+                      $$ = {};
                     }
 
           f_args: f_arg tCOMMA f_optarg tCOMMA f_rest_arg              opt_args_tail
                     {
                       auto &args = $1;
-                      args->concat($3);
-                      args->concat($5);
-                      args->concat($6);
-                      $$ = args;
+                      args.concat(std::move($3));
+                      args.concat(std::move($5));
+                      args.concat(std::move($6));
+                      $$ = std::move(args);
                     }
                 | f_arg tCOMMA f_optarg tCOMMA f_rest_arg tCOMMA f_arg opt_args_tail
                     {
                       auto &args = $1;
-                      args->concat($3);
-                      args->concat($5);
-                      args->concat($7);
-                      args->concat($8);
-                      $$ = args;
+                      args.concat(std::move($3));
+                      args.concat(std::move($5));
+                      args.concat(std::move($7));
+                      args.concat(std::move($8));
+                      $$ = std::move(args);
                     }
                 | f_arg tCOMMA f_optarg                                opt_args_tail
                     {
                       auto &args = $1;
-                      args->concat($3);
-                      args->concat($4);
-                      $$ = args;
+                      args.concat(std::move($3));
+                      args.concat(std::move($4));
+                      $$ = std::move(args);
                     }
                 | f_arg tCOMMA f_optarg tCOMMA                   f_arg opt_args_tail
                     {
                       auto &args = $1;
-                      args->concat($3);
-                      args->concat($5);
-                      args->concat($6);
-                      $$ = args;
+                      args.concat(std::move($3));
+                      args.concat(std::move($5));
+                      args.concat(std::move($6));
+                      $$ = std::move(args);
                     }
                 | f_arg tCOMMA                 f_rest_arg              opt_args_tail
                     {
                       auto &args = $1;
-                      args->concat($3);
-                      args->concat($4);
-                      $$ = args;
+                      args.concat(std::move($3));
+                      args.concat(std::move($4));
+                      $$ = std::move(args);
                     }
                 | f_arg tCOMMA                 f_rest_arg tCOMMA f_arg opt_args_tail
                     {
                       auto &args = $1;
-                      args->concat($3);
-                      args->concat($5);
-                      args->concat($6);
-                      $$ = args;
+                      args.concat(std::move($3));
+                      args.concat(std::move($5));
+                      args.concat(std::move($6));
+                      $$ = std::move(args);
                     }
                 | f_arg                                                opt_args_tail
                     {
                       auto &args = $1;
-                      args->concat($2);
-                      $$ = args;
+                      args.concat(std::move($2));
+                      $$ = std::move(args);
                     }
                 |              f_optarg tCOMMA f_rest_arg              opt_args_tail
                     {
                       auto &args = $1;
-                      args->concat($3);
-                      args->concat($4);
-                      $$ = args;
+                      args.concat(std::move($3));
+                      args.concat(std::move($4));
+                      $$ = std::move(args);
                     }
                 |              f_optarg tCOMMA f_rest_arg tCOMMA f_arg opt_args_tail
                     {
                       auto &args = $1;
-                      args->concat($3);
-                      args->concat($5);
-                      args->concat($6);
-                      $$ = args;
+                      args.concat(std::move($3));
+                      args.concat(std::move($5));
+                      args.concat(std::move($6));
+                      $$ = std::move(args);
                     }
                 |              f_optarg                                opt_args_tail
                     {
 
                       auto &args = $1;
-                      args->concat($2);
-                      $$ = args;
+                      args.concat(std::move($2));
+                      $$ = std::move(args);
                     }
                 |              f_optarg tCOMMA                   f_arg opt_args_tail
                     {
                       auto &args = $1;
-                      args->concat($3);
-                      args->concat($4);
-                      $$ = args;
+                      args.concat(std::move($3));
+                      args.concat(std::move($4));
+                      $$ = std::move(args);
                     }
                 |                              f_rest_arg              opt_args_tail
                     {
                       auto &args = $1;
-                      args->concat($2);
-                      $$ = args;
+                      args.concat(std::move($2));
+                      $$ = std::move(args);
                     }
                 |                              f_rest_arg tCOMMA f_arg opt_args_tail
                     {
                       auto &args = $1;
-                      args->concat($3);
-                      args->concat($4);
-                      $$ = args;
+                      args.concat(std::move($3));
+                      args.concat(std::move($4));
+                      $$ = std::move(args);
                     }
                 |                                                          args_tail
                     {
-                      $$ = $1;
+                      $$ = std::move($1);
                     }
                 | // nothing
                     {
-                      $$ = driver.alloc.node_list();
+                      $$ = {};
                     }
     args_forward: tBDOT3
                     {
@@ -4099,22 +4094,22 @@ f_opt_paren_args: f_paren_args { $$ = std::move($1); }
                     }
                 | tLPAREN f_margs rparen
                     {
-                      $$ = driver.build.multi_lhs(self, $1, $2, $3);
+                      $$ = driver.build.multi_lhs(self, $1, std::move($2), $3);
                     }
 
            f_arg: f_arg_item
                     {
-                      $$ = driver.alloc.node_list(std::move($1));
+                      $$ = ruby_parser::node_list(std::move($1));
                     }
                 | f_arg tCOMMA f_arg_item
                     {
                       auto &list = $1;
-                      list->emplace_back(std::move($3));
-                      $$ = list;
+                      list.emplace_back(std::move($3));
+                      $$ = std::move(list);
                     }
                 | f_arg tCOMMA error
                     {
-                      $$ = $1;
+                      $$ = std::move($1);
                       driver.replace_last_diagnostic(dlevel::ERROR, dclass::UnexpectedToken, diagnostic::range(@2.beginPos(), @2.endPos()), "\",\"");
                     }
 
@@ -4157,53 +4152,53 @@ f_opt_paren_args: f_paren_args { $$ = std::move($1); }
 
    f_block_kwarg: f_block_kw
                     {
-                      $$ = driver.alloc.node_list(std::move($1));
+                      $$ = ruby_parser::node_list(std::move($1));
                     }
                 | f_block_kwarg tCOMMA f_block_kw
                     {
                       auto &list = $1;
-                      list->emplace_back(std::move($3));
-                      $$ = list;
+                      list.emplace_back(std::move($3));
+                      $$ = std::move(list);
                     }
 
                 // Matches extra (syntactically incorrect) labels stacked up before an f_kw, for error recovery from
                 // missing commas (e.g. def foo(x:, y: z:))
   f_extra_labels: f_label
                     {
-                      $$ = driver.alloc.node_list(driver.build.kwarg(self, $1));
+                      $$ = ruby_parser::node_list(driver.build.kwarg(self, $1));
                     }
                 | f_extra_labels f_label
                     {
                       auto &list = $1;
-                      list->emplace_back(driver.build.kwarg(self, $2));
-                      $$ = list;
+                      list.emplace_back(driver.build.kwarg(self, $2));
+                      $$ = std::move(list);
                       driver.diagnostics.emplace_back(dlevel::ERROR, dclass::MissingCommaBetweenKwargs, diagnostic::range(@1.endPos(), @2.beginPos()));
                     }
 
          f_kwarg: f_kw
                     {
-                      $$ = driver.alloc.node_list(std::move($1));
+                      $$ = ruby_parser::node_list(std::move($1));
                     }
                 | f_kwarg tCOMMA f_kw
                     {
                       auto &list = $1;
-                      list->emplace_back(std::move($3));
-                      $$ = list;
+                      list.emplace_back(std::move($3));
+                      $$ = std::move(list);
                     }
                 // Recovery rules for when commas are missing between kwargs.
                 | f_kwarg tCOMMA f_extra_labels f_kw
                     {
                       auto &list = $1;
-                      list->concat($3);
-                      list->emplace_back(std::move($4));
-                      $$ = list;
+                      list.concat(std::move($3));
+                      list.emplace_back(std::move($4));
+                      $$ = std::move(list);
                       driver.diagnostics.emplace_back(dlevel::ERROR, dclass::MissingCommaBetweenKwargs, diagnostic::range(@3.endPos(), @4.beginPos()));
                     }
                 | f_extra_labels f_kw
                     {
                       auto &list = $1;
-                      list->emplace_back(std::move($2));
-                      $$ = list;
+                      list.emplace_back(std::move($2));
+                      $$ = std::move(list);
                       driver.diagnostics.emplace_back(dlevel::ERROR, dclass::MissingCommaBetweenKwargs, diagnostic::range(@1.endPos(), @2.beginPos()));
                     }
 
@@ -4211,7 +4206,7 @@ f_opt_paren_args: f_paren_args { $$ = std::move($1); }
 
       f_no_kwarg: p_kwnorest
                     {
-                      $$ = driver.alloc.node_list(driver.build.kwnilarg(self, $1->take(0)));
+                      $$ = ruby_parser::node_list(driver.build.kwnilarg(self, $1.take(0)));
                     }
 
         f_kwrest: kwrest_mark tIDENTIFIER
@@ -4222,7 +4217,7 @@ f_opt_paren_args: f_paren_args { $$ = std::move($1); }
 
                       auto kwrestarg = driver.build.kwrestarg(self, $1, ident);
 
-                      $$ = driver.alloc.node_list(std::move(kwrestarg));
+                      $$ = ruby_parser::node_list(std::move(kwrestarg));
                     }
                 | kwrest_mark
                     {
@@ -4230,7 +4225,7 @@ f_opt_paren_args: f_paren_args { $$ = std::move($1); }
 
                       auto kwrestarg = driver.build.kwrestarg(self, $1, nullptr);
 
-                      $$ = driver.alloc.node_list(std::move(kwrestarg));
+                      $$ = ruby_parser::node_list(std::move(kwrestarg));
                     }
 
            f_opt: f_arg_asgn f_eq arg_value
@@ -4249,24 +4244,24 @@ f_opt_paren_args: f_paren_args { $$ = std::move($1); }
 
   f_block_optarg: f_block_opt
                     {
-                      $$ = driver.alloc.node_list(std::move($1));
+                      $$ = ruby_parser::node_list(std::move($1));
                     }
                 | f_block_optarg tCOMMA f_block_opt
                     {
                       auto &list = $1;
-                      list->emplace_back(std::move($3));
-                      $$ = list;
+                      list.emplace_back(std::move($3));
+                      $$ = std::move(list);
                     }
 
         f_optarg: f_opt
                     {
-                      $$ = driver.alloc.node_list(std::move($1));
+                      $$ = ruby_parser::node_list(std::move($1));
                     }
                 | f_optarg tCOMMA f_opt
                     {
                       auto &list = $1;
-                      list->emplace_back(std::move($3));
-                      $$ = list;
+                      list.emplace_back(std::move($3));
+                      $$ = std::move(list);
                     }
 
     restarg_mark: tSTAR2 | tSTAR
@@ -4279,7 +4274,7 @@ f_opt_paren_args: f_paren_args { $$ = std::move($1); }
 
                       auto restarg = driver.build.restarg(self, $1, ident);
 
-                      $$ = driver.alloc.node_list(std::move(restarg));
+                      $$ = ruby_parser::node_list(std::move(restarg));
                     }
                 | restarg_mark
                     {
@@ -4287,7 +4282,7 @@ f_opt_paren_args: f_paren_args { $$ = std::move($1); }
 
                       auto restarg = driver.build.restarg(self, $1, nullptr);
 
-                      $$ = driver.alloc.node_list(std::move(restarg));
+                      $$ = ruby_parser::node_list(std::move(restarg));
                     }
 
      blkarg_mark: tAMPER2 | tAMPER
@@ -4300,7 +4295,7 @@ f_opt_paren_args: f_paren_args { $$ = std::move($1); }
 
                       auto blockarg = driver.build.blockarg(self, $1, ident);
 
-                      $$ = driver.alloc.node_list(std::move(blockarg));
+                      $$ = ruby_parser::node_list(std::move(blockarg));
                     }
                 | blkarg_mark
                     {
@@ -4308,21 +4303,21 @@ f_opt_paren_args: f_paren_args { $$ = std::move($1); }
 
                       auto blockarg = driver.build.blockarg(self, $1, nullptr);
 
-                      $$ = driver.alloc.node_list(std::move(blockarg));
+                      $$ = ruby_parser::node_list(std::move(blockarg));
                     }
 
  opt_f_block_arg: tCOMMA f_block_arg
                     {
-                      $$ = $2;
+                      $$ = std::move($2);
                     }
                 | tCOMMA error
                     {
-                      $$ = driver.alloc.node_list();
+                      $$ = {};
                       driver.replace_last_diagnostic(dlevel::ERROR, dclass::UnexpectedToken, diagnostic::range(@1.beginPos(), @1.endPos()), "\",\"");
                     }
                 |
                     {
-                      $$ = driver.alloc.node_list();
+                      $$ = {};
                     }
 
        singleton: var_ref { $$ = std::move($1); }
@@ -4333,40 +4328,40 @@ f_opt_paren_args: f_paren_args { $$ = std::move($1); }
 
       assoc_list: // nothing
                     {
-                      $$ = driver.alloc.node_list();
+                      $$ = {};
                     }
-                | assocs trailer
+                | assocs trailer { $$ = std::move($1); }
 
           assocs: assoc
                     {
-                      $$ = driver.alloc.node_list(std::move($1));
+                      $$ = ruby_parser::node_list(std::move($1));
                     }
                 | tLABEL assoc
                     {
                       driver.diagnostics.emplace_back(dlevel::ERROR, dclass::UnexpectedToken, $1, "tLABEL");
-                      auto result = driver.alloc.node_list();
+                      auto result = ruby_parser::node_list();
                       auto err = driver.build.error_node(self, @1.endPos(), @2.beginPos());
-                      result->emplace_back(driver.build.pair_keyword(self, $1, std::move(err)));
-                      result->emplace_back(std::move($2));
-                      $$ = result;
+                      result.emplace_back(driver.build.pair_keyword(self, $1, std::move(err)));
+                      result.emplace_back(std::move($2));
+                      $$ = std::move(result);
                     }
                 | assocs tCOMMA assoc
                     {
                       auto &list = $1;
-                      list->emplace_back(std::move($3));
-                      $$ = list;
+                      list.emplace_back(std::move($3));
+                      $$ = std::move(list);
                     }
                 | assocs tCOMMA error
                     {
-                      $$ = $1;
+                      $$ = std::move($1);
                       driver.replace_last_diagnostic(dlevel::ERROR, dclass::UnexpectedToken, diagnostic::range(@2.beginPos(), @2.endPos()), "\",\"");
                     }
                 | assocs tCOMMA tIDENTIFIER error
                     {
                       auto &list = $1;
-                      auto err = driver.build.call_method(self, nullptr, nullptr, $3, nullptr, nullptr, nullptr);
-                      list->emplace_back(driver.build.pair_keyword(self, $3, std::move(err)));
-                      $$ = list;
+                      auto err = driver.build.call_method(self, nullptr, nullptr, $3, nullptr, {}, nullptr);
+                      list.emplace_back(driver.build.pair_keyword(self, $3, std::move(err)));
+                      $$ = std::move(list);
                       driver.replace_last_diagnostic(dlevel::ERROR, dclass::PositionalAfterKeyword, diagnostic::range(@3.beginPos(), @3.endPos()), $3->asString());
                       driver.rewind_and_reset_to_beg(@3.endPos());
                       driver.lex.unadvance($2);
@@ -4389,17 +4384,17 @@ f_opt_paren_args: f_paren_args { $$ = std::move($1); }
                 // or in the middle.
                 | tLABEL fcall error assoc
                     {
-                      auto result = driver.alloc.node_list(driver.build.assoc_error(self, $1, $2));
-                      result->emplace_back(std::move($4));
-                      $$ = result;
+                      auto result = ruby_parser::node_list(driver.build.assoc_error(self, $1, $2));
+                      result.emplace_back(std::move($4));
+                      $$ = std::move(result);
                       driver.replace_last_diagnostic(dlevel::ERROR, dclass::MissingToken, diagnostic::range(@2.endPos(), @3.beginPos()), "\",\"");
                     }
                 | assocs tCOMMA tLABEL fcall error assoc
                     {
                       auto &list = $1;
-                      list->emplace_back(driver.build.assoc_error(self, $3, $4));
-                      list->emplace_back(std::move($6));
-                      $$ = list;
+                      list.emplace_back(driver.build.assoc_error(self, $3, $4));
+                      list.emplace_back(std::move($6));
+                      $$ = std::move(list);
                       driver.replace_last_diagnostic(dlevel::ERROR, dclass::MissingToken, diagnostic::range(@4.endPos(), @5.beginPos()), "\",\"");
                     }
 
@@ -4417,7 +4412,7 @@ f_opt_paren_args: f_paren_args { $$ = std::move($1); }
                     }
                 | tSTRING_BEG string_contents tLABEL_END arg_value
                     {
-                      $$ = driver.build.pair_quoted(self, $1, $2, $3, std::move($4));
+                      $$ = driver.build.pair_quoted(self, $1, std::move($2), $3, std::move($4));
                     }
                 | tDSTAR arg_value
                     {
@@ -4489,7 +4484,7 @@ f_opt_paren_args: f_paren_args { $$ = std::move($1); }
 
        list_none: // nothing
                   {
-                    $$ = nullptr;
+                    $$ = {};
                   }
 
 %%

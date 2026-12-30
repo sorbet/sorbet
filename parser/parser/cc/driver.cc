@@ -175,7 +175,7 @@ NodePtr base_driver::rewind_and_munge_body_if_dedented(SelfPtr self, token_t beg
     } else if (this->lex.compare_indent_level(bodyStartToken, beginToken) <= 0) {
         // Not even the very first thing in the body is indented. Treat this like empty method.
         this->rewind_and_reset(headerEndPos);
-        auto emptyBody = this->build.compstmt(self, this->alloc.node_list());
+        auto emptyBody = this->build.compstmt(self, {});
         return emptyBody;
     } else if (lastTokBeforeDedent != nullptr) {
         // Something in the body is dedented. Only put the properly indented stmts in the method.
@@ -187,7 +187,7 @@ NodePtr base_driver::rewind_and_munge_body_if_dedented(SelfPtr self, token_t beg
             // bodystmt had opt_else and/or opt_rescue; this is unhandled.
             // give up, and say that the method body was empty
             this->rewind_and_reset(headerEndPos);
-            auto emptyBody = this->build.compstmt(self, this->alloc.node_list());
+            auto emptyBody = this->build.compstmt(self, {});
             return emptyBody;
         }
     } else {
