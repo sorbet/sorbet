@@ -32,7 +32,7 @@ using namespace std::string_literals;
 }
 %define api.namespace {ruby_parser::bison::TYPEDRUBY}
 %define api.prefix {TYPEDRUBY}
-%define api.value.type { union parser_value }
+%define api.value.type variant
 %define api.location.type { location }
 %define api.token.constructor false
 %define parse.error simple
@@ -40,7 +40,7 @@ using namespace std::string_literals;
 // without --debug (which turns on %parse.trace) instead.
 
 // The lexer follows this declaration order; driver.cc checks its token kinds against both parsers.
-%token <token>
+%token <ruby_parser::token_t>
   eof                 0       "end of file"
   kCLASS "class"
   kMODULE "module"
@@ -196,7 +196,7 @@ using namespace std::string_literals;
 %printer { yyo << $$->view() << ":"; } tLABEL
 %printer { yyo << ":\"" << $$->view() << "\""; } tSYMBOL
 
-%type <node>
+%type <ruby_parser::ForeignPtr>
   arg
   arg_rhs
   arg_value
@@ -282,7 +282,7 @@ using namespace std::string_literals;
   xstring
   rel_expr
 
-%type <list>
+%type <ruby_parser::node_list *>
   aref_args
   args
   args_tail
@@ -341,7 +341,7 @@ using namespace std::string_literals;
   word_list
   xstring_contents
 
-%type <token>
+%type <ruby_parser::token_t>
   args_forward
   array_premature_end
   blkarg_mark
@@ -377,13 +377,13 @@ using namespace std::string_literals;
   until
   while
 
-%type <delimited_list>
+%type <ruby_parser::delimited_node_list *>
   defs_head_pre
   opt_paren_args
   paren_args
   stmts
 
-%type <delimited_block>
+%type <ruby_parser::delimited_block *>
   bodystmt
   brace_block
   brace_body
@@ -394,7 +394,7 @@ using namespace std::string_literals;
   lambda_body
   begin_block
 
-%type <with_token>
+%type <ruby_parser::node_with_token *>
   exc_var
   if_tail
   opt_else
@@ -402,11 +402,11 @@ using namespace std::string_literals;
   superclass
   expr_value_do
 
-%type <node_with_context>
+%type <ruby_parser::node_with_context *>
   defn_head
   defs_head
 
-%type <token_with_context>
+%type <ruby_parser::token_with_context *>
   def_name
   k_class
   k_module
@@ -418,7 +418,7 @@ using namespace std::string_literals;
   t_lambda
   t_lambeg
 
-%type <case_body>
+%type <ruby_parser::case_body *>
   case_body
   cases
   p_case_body
@@ -446,31 +446,6 @@ using namespace std::string_literals;
 %right    tUNARY_NUM tUMINUS
 %right    tPOW
 %right    tBANG tTILDE tUPLUS
-
-%code requires {
-
-namespace ruby_parser {
-namespace bison {
-namespace TYPEDRUBY {
-union parser_value {
-  ruby_parser::token *token;
-  ruby_parser::delimited_node_list *delimited_list;
-  ruby_parser::delimited_block *delimited_block;
-  ruby_parser::node_with_token *with_token;
-  ruby_parser::node_with_context *node_with_context;
-  ruby_parser::token_with_context *token_with_context;
-  ruby_parser::case_body *case_body;
-  ruby_parser::ForeignPtr node;
-  ruby_parser::node_list *list;
-  ruby_parser::state_stack *stack;
-  size_t size;
-  bool boolean;
-};
-}
-}
-}
-
-}
 
 %code {
 namespace ruby_parser {
@@ -529,14 +504,8 @@ int yylex(parser::semantic_type *lval, ruby_parser::location *lloc, ruby_parser:
   driver.last_token = token;
   int token_type = static_cast<int>(token->type());
   assert(token_type >= 0);
-  // This is a bit redundant. lval is a (C) union type, so lval->token is saying that the semantic
-  // value produced by lexing is a token (not e.g., a node or a list). When things get reduced,
-  // we might not have access to the token anymore.
-  lval->token = token;
-  // meanwhile, these assign into the location, which is always available regardless of the semantic
-  // value's type. So while we could just use @1.begin in all places where we're currently using $1
-  // for tokens, since the semantic_type is a union, there's no memory savings there. So we may as
-  // well have both lval->token and lloc->begin
+  // Tokens are borrowed from the lexer for the lifetime of the parse.
+  lval->emplace<token_t>(token);
   lloc->begin = token;
   lloc->end = token;
   return token_type < 0 ? 0 : token_type;
@@ -866,33 +835,33 @@ int yylex(parser::semantic_type *lval, ruby_parser::location *lloc, ruby_parser:
                       $$ = driver.build.not_op(self, $1, nullptr, $2, nullptr);
                     }
                 | arg tASSOC
-                    {
+                    <bool> {
                       driver.lex.set_state_expr_beg();
                       driver.lex.unset_command_start();
                       driver.pattern_variables.push();
                       driver.pattern_hash_keys.push();
 
-                      $<boolean>$ = driver.lex.context.inKwarg;
+                      $$ = driver.lex.context.inKwarg;
                       driver.lex.context.inKwarg = true;
                     }
                   p_top_expr_body
                     {
-                      driver.lex.context.inKwarg = $<boolean>3;
+                      driver.lex.context.inKwarg = $3;
                       $$ = driver.build.match_pattern(self, $1, $2, $4);
                     }
                 | arg kIN
-                    {
+                    <bool> {
                       driver.lex.set_state_expr_beg();
                       driver.lex.unset_command_start();
                       driver.pattern_variables.push();
                       driver.pattern_hash_keys.push();
 
-                      $<boolean>$ = driver.lex.context.inKwarg;
+                      $$ = driver.lex.context.inKwarg;
                       driver.lex.context.inKwarg = true;
                     }
                   p_top_expr_body
                     {
-                      driver.lex.context.inKwarg = $<boolean>3;
+                      driver.lex.context.inKwarg = $3;
                       $$ = driver.build.match_pattern_p(self, $1, $2, $4);
                     }
                 | arg %prec tLBRACE_ARG
@@ -905,10 +874,12 @@ int yylex(parser::semantic_type *lval, ruby_parser::location *lloc, ruby_parser:
            // a token must be lexed assuming this side effect has taken place.
            while: kWHILE
                     {
+                      $$ = $1;
                       driver.lex.cond.push(true);
                     }
            until: kUNTIL
                     {
+                      $$ = $1;
                       driver.lex.cond.push(true);
                     }
 
@@ -2043,13 +2014,13 @@ array_premature_end: eof
                       $$ = driver.build.call_method(self, nullptr, nullptr, $1, nullptr, nullptr, nullptr);
                     }
                 | kBEGIN
-                    {
-                      $<stack>$ = driver.copy_stack();
+                    <ruby_parser::state_stack *> {
+                      $$ = driver.copy_stack();
                       driver.lex.cmdarg.clear();
                     }
                     bodystmt kend_or_eof
                     {
-                      driver.replace_stack($<stack>2);
+                      driver.replace_stack($2);
                       $$ = driver.build.beginKeyword(self, $1, $3->body, $4);
                       driver.rewind_if_dedented($1, $4);
                     }
@@ -2434,6 +2405,7 @@ array_premature_end: eof
                         driver.diagnostics.emplace_back(dlevel::ERROR, dclass::InvalidReturn, $1);
                         YYERROR;
                       }
+                      $$ = $1;
                     }
 
      kend_or_eof: kEND
@@ -2729,6 +2701,7 @@ opt_block_args_tail:
                     }
                 | block_param_def
                     {
+                      $$ = $1;
                       driver.lex.set_state_expr_value();
                     }
 
@@ -3114,17 +3087,17 @@ lcurly_block_start:
                 | case_body
 
      p_case_body: kIN
-                    {
+                    <bool> {
                       driver.lex.set_state_expr_beg();
                       driver.lex.unset_command_start();
                       driver.pattern_variables.push();
                       driver.pattern_hash_keys.push();
-                      $<boolean>$ = driver.lex.context.inKwarg;
+                      $$ = driver.lex.context.inKwarg;
                       driver.lex.context.inKwarg = true;
                     }
                   p_top_expr then
                     {
-                      driver.lex.context.inKwarg = $<boolean>2;
+                      driver.lex.context.inKwarg = $2;
                     }
                   compstmt p_cases
                     {
@@ -3269,15 +3242,15 @@ lcurly_block_start:
                       $$ = driver.build.array_pattern(self, $1, list, $2);
                     }
                 | tLBRACE
-                    {
+                    <bool> {
                       driver.pattern_hash_keys.push();
-                      $<boolean>$ = driver.lex.context.inKwarg;
+                      $$ = driver.lex.context.inKwarg;
                       driver.lex.context.inKwarg = false;
                     }
                   p_kwargs rbrace
                     {
                       driver.pattern_hash_keys.pop();
-                      driver.lex.context.inKwarg = $<boolean>2;
+                      driver.lex.context.inKwarg = $2;
                       $$ = driver.build.hash_pattern(self, $1, $3, $4);
                     }
                 | tLBRACE rbrace
@@ -3319,8 +3292,6 @@ lcurly_block_start:
                       $$->concat($4);
                     }
                 | p_args_tail
-                    {
-                    }
      p_args_head: p_arg tCOMMA
                     {
                       // array patterns that end with comma
@@ -3911,14 +3882,14 @@ f_opt_paren_args: f_paren_args
                       driver.lex.context.inArgDef = false;
                     }
        f_arglist: f_paren_args
-                |   {
-                      $<boolean>$ = driver.lex.context.inKwarg;
+                |   <bool> {
+                      $$ = driver.lex.context.inKwarg;
                       driver.lex.context.inKwarg = true;
                       driver.lex.context.inArgDef = true;
                     }
                   f_args term
                     {
-                      driver.lex.context.inKwarg = $<boolean>1;
+                      driver.lex.context.inKwarg = $1;
                       driver.lex.context.inArgDef = false;
                       $$ = driver.build.args(self, nullptr, $2, nullptr, true);
                       DIAGCHECK();
@@ -4500,6 +4471,7 @@ f_opt_paren_args: f_paren_args
 
             term: tSEMI
                   {
+                    $$ = $1;
                     yyerrok;
                   }
                 | tNL
