@@ -8,12 +8,10 @@ ragel(
     src = "cc/lexer.rl",
     language = "c++",
     ragel_options = select({
-        # emscripten builds are usually dealing with small amounts of Ruby source,
-        # so they don't need a super-fast parser.
-        #
-        # This must be `:wasm_opt` rather than `@platforms//cpu:wasm32`: wasm builds
-        # also use `compilation_mode=opt`, and only `:wasm_opt` is more specific than `:opt`.
+        # Emscripten builds and payload generation usually parse little Ruby.
+        # Both exceptions include compilation_mode so they take precedence over :opt.
         "@com_stripe_ruby_typer//tools/config:wasm_opt": [],
+        "@com_stripe_ruby_typer//tools/config:table_lexer_opt": [],
         "@com_stripe_ruby_typer//tools/config:opt": ["-G1"],
         "//conditions:default": [],
     }),

@@ -36,6 +36,14 @@ config_setting(
 )
 
 config_setting(
+    name = "table_lexer_opt",
+    values = {
+        "compilation_mode": "opt",
+        "features": "sorbet_table_lexer",
+    },
+)
+
+config_setting(
     name = "dbg",
     values = {"compilation_mode": "dbg"},
 )
