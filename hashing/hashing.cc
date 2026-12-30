@@ -84,7 +84,8 @@ unique_ptr<core::FileHash> computeFileHashForAST(spdlog::logger &logger, core::G
 
     auto foundClassesHash = foundHashesResult.foundClassesHash;
     core::FoundDefHashes foundHashes = move(foundHashesResult);
-    return make_unique<core::FileHash>(move(*lgs.hash(foundClassesHash)), move(usageHash), move(foundHashes));
+    return make_unique<core::FileHash>(move(*lgs.hash(foundClassesHash, realmain::pipeline::fileHashBaseline(logger))),
+                                       move(usageHash), move(foundHashes));
 }
 
 // Note: lgs is an outparameter.

@@ -31,6 +31,7 @@ class TypeMemberRef;
 class NameSubstitution;
 class ErrorQueue;
 struct LocalSymbolTableHashes;
+struct SymbolHash;
 
 namespace lsp {
 class TypecheckEpochManager;
@@ -708,7 +709,8 @@ public:
 
     void trace(std::string_view msg) const;
 
-    std::unique_ptr<LocalSymbolTableHashes> hash(uint32_t foundClassesHash) const;
+    std::unique_ptr<LocalSymbolTableHashes> hash(uint32_t foundClassesHash,
+                                                 absl::Span<const SymbolHash> baseline) const;
     absl::Span<const std::shared_ptr<File>> getFiles() const {
         return this->files->span();
     }

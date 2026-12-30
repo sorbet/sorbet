@@ -213,22 +213,17 @@ TEST_CASE_FIXTURE(CacheProtocolTest, "LSPUsesCache") {
         CHECK_FALSE(gs->wasNameTableModified());
 
         core::File file{string(filePath), fileContents, core::File::Type::Normal};
-        auto tree = core::serialize::Serializer::loadTree(*gs, file, *contents,
-                                                          realmain::pipeline::fileHashBaseline(gs->tracer()));
+        auto tree = core::serialize::Serializer::loadTree(*gs, file, *contents);
         CHECK_NE(tree, nullptr);
         CHECK_NE(file.getFileHash(), nullptr);
 
         // Loading should fail if file is too small
         core::File smallFile{"", "", core::File::Type::Normal};
-        CHECK_EQ(core::serialize::Serializer::loadTree(*gs, smallFile, *contents,
-                                                       realmain::pipeline::fileHashBaseline(gs->tracer())),
-                 nullptr);
+        CHECK_EQ(core::serialize::Serializer::loadTree(*gs, smallFile, *contents), nullptr);
 
         // Loading should fail if we use the updated text.
         core::File updatedFile{string(filePath), updatedFileContents, core::File::Type::Normal};
-        CHECK_EQ(core::serialize::Serializer::loadTree(*gs, updatedFile, *contents,
-                                                       realmain::pipeline::fileHashBaseline(gs->tracer())),
-                 nullptr);
+        CHECK_EQ(core::serialize::Serializer::loadTree(*gs, updatedFile, *contents), nullptr);
     }
 
     // LSP should read from the cache when files on disk match. There should be no cache misses this time since disk
@@ -273,8 +268,7 @@ TEST_CASE_FIXTURE(CacheProtocolTest, "LSPUsesCache") {
         payload::createInitialGlobalState(*gs, *opts, kvstore);
 
         core::File file{string(filePath), updatedFileContents, core::File::Type::Normal};
-        auto cachedFile = core::serialize::Serializer::loadTree(*gs, file, *updatedFileData,
-                                                                realmain::pipeline::fileHashBaseline(gs->tracer()));
+        auto cachedFile = core::serialize::Serializer::loadTree(*gs, file, *updatedFileData);
         CHECK_NE(cachedFile, nullptr);
         CHECK_NE(file.getFileHash(), nullptr);
     }
@@ -312,13 +306,69 @@ end
     REQUIRE(builtin != baseline.end());
     REQUIRE(redefined != expected.end());
     REQUIRE_NE(redefined->symbolHash, builtin->symbolHash);
+    REQUIRE_NE(redefined->symbolHash, core::SymbolHash::MISSING);
 
     auto record = kvstore->read(core::serialize::Serializer::fileKey(*fresh));
     REQUIRE(record.has_value());
     core::File cached(string(path), source, core::File::Type::Normal);
-    REQUIRE(core::serialize::Serializer::loadTree(*gs, cached, *record, baseline) != nullptr);
+    REQUIRE(core::serialize::Serializer::loadTree(*gs, cached, *record) != nullptr);
     REQUIRE(cached.getFileHash() != nullptr);
     CHECK(cached.getFileHash()->localSymbolTableHashes.retypecheckableSymbolHashes == expected);
+}
+
+TEST_CASE_FIXTURE(CacheProtocolTest, "Cold and warm FileHashes invalidate the same files on edit") {
+    const string original = "# typed: true\nclass BasicObject\n  extend T::Sig\n  def cache_probe; 1; end\nend\n";
+    const string bodyEdit = absl::StrReplaceAll(original, {{"1", "2"}});
+    const string withOverride =
+        absl::StrReplaceAll(bodyEdit, {{"\nend", "\n  sig {void}\n  def initialize; end\nend"}});
+    const vector<pair<string, string>> files = {
+        {"edited.rb", original},
+        {"caller.rb", "# typed: true\nT.unsafe(nil).initialize\n"},
+        {"unrelated.rb", "# typed: true\nObject\n"},
+    };
+    const auto edited = fmt::format("{}/edited.rb", rootPath);
+    const auto caller = fmt::format("{}/caller.rb", rootPath);
+    for (bool warm : {false, true}) {
+        CAPTURE(warm);
+        if (warm) {
+            resetState();
+        }
+        writeFilesToFS(files);
+        for (const auto &[path, _] : files) {
+            lspWrapper->opts->inputFileNames.emplace_back(fmt::format("{}/{}", rootPath, path));
+        }
+        auto options = make_unique<SorbetInitializationOptions>();
+        options->enableTypecheckInfo = true;
+        assertErrorDiagnostics(initializeLSP(true, true, move(options)), {});
+        auto counters = getCounters();
+        REQUIRE_EQ(counters.getCounter("types.input.files.kvstore.hit"), warm ? files.size() : 0);
+
+        auto checkEdit = [&](unique_ptr<LSPMessage> edit, vector<string> expected) {
+            auto messages = send(*edit);
+            int completed = 0;
+            for (const auto &msg : messages) {
+                if (!msg->isNotification() || msg->method() != LSPMethod::SorbetTypecheckRunInfo) {
+                    continue;
+                }
+                const auto &run = get<unique_ptr<SorbetTypecheckRunInfo>>(msg->asNotification().params);
+                if (run->status == SorbetTypecheckRunStatus::Ended) {
+                    ++completed;
+                    CHECK_EQ(run->typecheckingPath, TypecheckingPath::Fast);
+                    INFO(fmt::format("Expected [{}]; rechecked [{}]", fmt::join(expected, ", "),
+                                     fmt::join(run->filesTypechecked, ", ")));
+                    CHECK(ranges::is_permutation(run->filesTypechecked, expected));
+                }
+            }
+            CHECK_EQ(completed, 1);
+            assertErrorDiagnostics(move(messages), {});
+        };
+        checkEdit(openFile("edited.rb", bodyEdit), {edited});
+        checkEdit(changeFile("edited.rb", withOverride, 2), {edited, caller});
+        const auto overrideBodyEdit =
+            absl::StrReplaceAll(withOverride, {{"def initialize; end", "def initialize; nil; end"}});
+        checkEdit(changeFile("edited.rb", overrideBodyEdit, 3), {edited});
+        checkEdit(changeFile("edited.rb", bodyEdit, 4), {edited, caller});
+    }
 }
 
 TEST_CASE_FIXTURE(CacheProtocolTest, "LSPUsesSessionCacheIfSharedCacheModified") {
@@ -364,8 +414,7 @@ TEST_CASE_FIXTURE(CacheProtocolTest, "LSPUsesSessionCacheIfSharedCacheModified")
         CHECK_FALSE(gs->wasNameTableModified());
 
         core::File file{string(filePath), fileContents, core::File::Type::Normal};
-        auto tree = core::serialize::Serializer::loadTree(*gs, file, *contents,
-                                                          realmain::pipeline::fileHashBaseline(gs->tracer()));
+        auto tree = core::serialize::Serializer::loadTree(*gs, file, *contents);
         CHECK_NE(tree, nullptr);
         CHECK_NE(file.getFileHash(), nullptr);
     }

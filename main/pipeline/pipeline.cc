@@ -56,7 +56,7 @@ const vector<core::SymbolHash> &fileHashBaseline(spdlog::logger &logger) {
         // FileHashes describe symbols after resolution, which fills in superclasses and type members
         // even when there are no user definitions.
         resolve(*gs, {}, options::Options{}, *workers);
-        return move(gs->hash(/* foundClassesHash */ 0)->retypecheckableSymbolHashes);
+        return move(gs->hash(/* foundClassesHash */ 0, /* baseline */ {})->retypecheckableSymbolHashes);
     }();
     return baseline;
 }
@@ -240,7 +240,7 @@ ast::ExpressionPtr fetchTreeFromCache(core::GlobalState &gs, core::FileRef fref,
         return nullptr;
     }
 
-    auto tree = core::serialize::Serializer::loadTree(gs, file, *maybeCached, fileHashBaseline(gs.tracer()));
+    auto tree = core::serialize::Serializer::loadTree(gs, file, *maybeCached);
     if (tree == nullptr) {
         prodCounterInc("types.input.files.kvstore.miss");
         return nullptr;

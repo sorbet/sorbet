@@ -15,7 +15,7 @@ class PreemptionTaskManager;
 
 namespace sorbet::realmain::pipeline {
 
-// Sorted built-in symbols after resolution, shared by all disk-cached trees for this build.
+// Sorted built-in symbols after resolution, relative to which each file records changes.
 const std::vector<core::SymbolHash> &fileHashBaseline(spdlog::logger &logger);
 
 // Copy any relevant options from the options to GlobalState

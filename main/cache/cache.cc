@@ -35,7 +35,7 @@ unique_ptr<KeyValueStore> openCache(shared_ptr<::spdlog::logger> logger, string 
     const auto &baseline = pipeline::fileHashBaseline(*logger);
     // SymbolHash consists of two 32-bit words with no padding. Different byte orders safely invalidate the cache.
     auto fingerprint = XXH3_64bits(baseline.data(), baseline.size() * sizeof(core::SymbolHash));
-    auto version = fmt::format("{}|{}|symbol-hashes-varint-v1:{:016x}", sorbet::full_version_string,
+    auto version = fmt::format("{}|{}|sparse-symbol-hashes-v2:{:016x}", sorbet::full_version_string,
                                opts.cacheSensitiveOptions.serialize(), fingerprint);
     return make_unique<KeyValueStore>(std::move(logger), version, std::move(cacheDir), flavor, opts.maxCacheSizeBytes);
 }
@@ -155,8 +155,7 @@ bool cacheTreesAndFiles(const core::GlobalState &gs, WorkerPool &workers, absl::
                     auto &file = job->file.data(gs);
                     if (!job->cached() && !file.hasIndexErrors()) {
                         threadResult.emplace_back(core::serialize::Serializer::fileKey(file),
-                                                  core::serialize::Serializer::storeTree(
-                                                      file, *job, pipeline::fileHashBaseline(gs.tracer())));
+                                                  core::serialize::Serializer::storeTree(file, *job));
                         // Stream out compressed files so that writes happen in parallel with processing.
                         if (processedByThread > 100) {
                             resultq->push(move(threadResult), processedByThread);

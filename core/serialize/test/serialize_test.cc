@@ -93,7 +93,7 @@ TEST_CASE("LocOffset zigzag encoding for trees") {
     }
     ast::ParsedFile tree{ast::make_expression<ast::Array>(rootLoc, move(elems)), FileRef{}};
 
-    auto decoded = Serializer::loadTree(gs, file, Serializer::storeTree(file, tree, {}), {});
+    auto decoded = Serializer::loadTree(gs, file, Serializer::storeTree(file, tree));
     auto &array = ast::cast_tree_nonnull<ast::Array>(decoded);
     CHECK(array.loc == rootLoc);
     REQUIRE_EQ(array.elems.size(), std::size(locs));
@@ -102,47 +102,40 @@ TEST_CASE("LocOffset zigzag encoding for trees") {
     }
 }
 
-TEST_CASE("Cached trees restore the exact file-local symbol hashes") {
+TEST_CASE("FileHash stores only changes from the built-ins, including missing names") {
     auto gs = GlobalState::makeEmptyGlobalStateForHashing(*logger);
-    auto baseline = gs->hash(0)->retypecheckableSymbolHashes;
-    REQUIRE_GT(baseline.size(), 2);
-    auto expected = baseline;
-    WithoutUniqueNameHash newName;
-    newName._hashValue = 1;
-    REQUIRE_LT(newName, expected.front().nameHash);
-    bool expectSmallRecord = false;
+    auto full = gs->hash(0, {})->retypecheckableSymbolHashes;
+    REQUIRE_GT(full.size(), 2);
+    auto baseline = full;
+    vector<SymbolHash> expected;
 
-    SUBCASE("all built-ins are unchanged") {
-        expectSmallRecord = true;
+    bool invalidParse = false;
+    SUBCASE("all names match") {}
+    SUBCASE("an invalid parse also has no names but must still take the slow path") {
+        invalidParse = true;
     }
-    SUBCASE("one new name and two changed built-ins") {
-        expected.front().symbolHash ^= 1;
-        expected.back().symbolHash ^= 1;
-        expected.insert(expected.begin(), {newName, 123});
-        expectSmallRecord = true;
-    }
-    SUBCASE("a missing built-in, even with the same number of names") {
-        expected.erase(expected.begin() + 1);
-        expected.insert(expected.begin(), {newName, 123});
-    }
-    SUBCASE("no names") {
-        expected.clear();
+    SUBCASE("added, redefined, and missing names") {
+        // Model a file that introduces the first name, changes the last one and lacks one built-in.
+        baseline.erase(baseline.begin());
+        baseline.back().symbolHash ^= 1;
+        WithoutUniqueNameHash missing;
+        missing._hashValue = 1;
+        REQUIRE_LT(missing, full.front().nameHash);
+        baseline.insert(baseline.begin(), {missing, 123});
+        expected = {{missing, SymbolHash::MISSING}, full.front(), full.back()};
     }
 
     auto hash = make_unique<FileHash>();
-    hash->localSymbolTableHashes.retypecheckableSymbolHashes = expected;
+    hash->localSymbolTableHashes = invalidParse ? LocalSymbolTableHashes::invalidParse() : move(*gs->hash(0, baseline));
+    CHECK(hash->localSymbolTableHashes.retypecheckableSymbolHashes == expected);
     File src("test.rb", "# typed: true", File::Type::Normal);
     src.setFileHash(move(hash));
-    auto bytes = Serializer::storeTree(src, {ast::MK::EmptyTree(), FileRef()}, baseline);
-    if (expectSmallRecord) {
-        // Even one 32-bit word per built-in would be much larger than the whole record.
-        CHECK_LT(bytes.size(), baseline.size() * sizeof(uint32_t));
-    }
-
+    auto bytes = Serializer::storeTree(src, {ast::MK::EmptyTree(), FileRef()});
     File dst("test.rb", "# typed: true", File::Type::Normal);
-    REQUIRE(Serializer::loadTree(*gs, dst, bytes, baseline) != nullptr);
+    REQUIRE(Serializer::loadTree(*gs, dst, bytes) != nullptr);
     REQUIRE(dst.getFileHash() != nullptr);
     CHECK(dst.getFileHash()->localSymbolTableHashes.retypecheckableSymbolHashes == expected);
+    CHECK_EQ(dst.getFileHash()->localSymbolTableHashes.isInvalidParse(), invalidParse);
 }
 
 TEST_CASE("Symbol flags") {

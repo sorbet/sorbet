@@ -11,9 +11,7 @@
 #include "core/Symbols.h"
 #include "core/serialize/pickler.h"
 #include "lib/lz4.h"
-#include <algorithm>
 #include <bit>
-#include <iterator>
 
 template class std::vector<uint32_t>;
 
@@ -60,7 +58,7 @@ public:
     static void pickle(TreePickler &p, const File &f, const ast::ExpressionPtr &what);
     static void pickle(TreePickler &p, core::LocOffsets loc);
     static void pickle(Pickler &p, core::Loc loc);
-    static void pickle(Pickler &p, shared_ptr<const FileHash> fh, absl::Span<const SymbolHash> baseline);
+    static void pickle(Pickler &p, shared_ptr<const FileHash> fh);
     static void pickle(TreePickler &p, const File &f, const ast::UnresolvedConstantLit &lit);
 
     static shared_ptr<File> unpickleFile(UnPickler &p);
@@ -81,7 +79,7 @@ public:
     static Loc unpickleLoc(UnPickler &p);
     static ast::ExpressionPtr unpickleExpr(TreeUnPickler &p, const GlobalState &);
     static NameRef unpickleNameRef(UnPickler &p);
-    static unique_ptr<const FileHash> unpickleFileHash(UnPickler &p, absl::Span<const SymbolHash> baseline);
+    static unique_ptr<const FileHash> unpickleFileHash(UnPickler &p);
     static unique_ptr<ast::UnresolvedConstantLit> unpickleUnresolvedConstantLit(TreeUnPickler &p,
                                                                                 const GlobalState &gs);
 
@@ -300,37 +298,7 @@ uint64_t UnPickler::getU8() {
     return res;
 }
 
-namespace {
-enum class SymbolHashEncoding : uint8_t { Full, Relative };
-
-bool byName(const SymbolHash &left, const SymbolHash &right) {
-    return left.nameHash < right.nameHash;
-}
-
-void writeSymbolHashes(Pickler &p, SymbolHashEncoding encoding, const vector<SymbolHash> &symbols) {
-    p.putU1(static_cast<uint8_t>(encoding));
-    p.putU4(symbols.size());
-    for (const auto &[key, value] : symbols) {
-        p.putU4(key._hashValue);
-        p.putU4(value);
-    }
-}
-
-void pickleSymbolHashes(Pickler &p, const vector<SymbolHash> &symbols, absl::Span<const SymbolHash> baseline) {
-    // An overlay cannot delete a built-in. Fall back to the full table if a name is missing
-    // (for example, an invalid parse has no symbols).
-    if (baseline.empty() || !ranges::includes(symbols, baseline, byName)) {
-        writeSymbolHashes(p, SymbolHashEncoding::Full, symbols);
-        return;
-    }
-
-    vector<SymbolHash> changes;
-    ranges::set_difference(symbols, baseline, back_inserter(changes));
-    writeSymbolHashes(p, SymbolHashEncoding::Relative, changes);
-}
-} // namespace
-
-void SerializerImpl::pickle(Pickler &p, shared_ptr<const FileHash> fh, absl::Span<const SymbolHash> baseline) {
+void SerializerImpl::pickle(Pickler &p, shared_ptr<const FileHash> fh) {
     if (fh == nullptr) {
         p.putU1(0);
         return;
@@ -343,7 +311,11 @@ void SerializerImpl::pickle(Pickler &p, shared_ptr<const FileHash> fh, absl::Spa
     p.putU4(fh->localSymbolTableHashes.staticFieldHash);
     p.putU4(fh->localSymbolTableHashes.classAliasHash);
     p.putU4(fh->localSymbolTableHashes.methodHash);
-    pickleSymbolHashes(p, fh->localSymbolTableHashes.retypecheckableSymbolHashes, baseline);
+    p.putU4(fh->localSymbolTableHashes.retypecheckableSymbolHashes.size());
+    for (const auto &[key, value] : fh->localSymbolTableHashes.retypecheckableSymbolHashes) {
+        p.putU4(key._hashValue);
+        p.putU4(value);
+    }
     p.putU4(fh->usages.nameHashes.size());
     for (const auto &e : fh->usages.nameHashes) {
         p.putU4(e._hashValue);
@@ -380,33 +352,7 @@ void SerializerImpl::pickle(Pickler &p, shared_ptr<const FileHash> fh, absl::Spa
     }
 }
 
-namespace {
-vector<SymbolHash> unpickleSymbolHashes(UnPickler &p, absl::Span<const SymbolHash> baseline) {
-    auto encoding = static_cast<SymbolHashEncoding>(p.getU1());
-    size_t count = p.getU4();
-    vector<SymbolHash> stored;
-    stored.reserve(count);
-    for (size_t i = 0; i < count; i++) {
-        WithoutUniqueNameHash key;
-        key._hashValue = p.getU4();
-        stored.emplace_back(key, p.getU4());
-    }
-    if (encoding == SymbolHashEncoding::Full) {
-        return stored;
-    }
-    if (encoding != SymbolHashEncoding::Relative || baseline.empty()) {
-        Exception::raise("Invalid symbol hash encoding or missing baseline: {}", static_cast<uint8_t>(encoding));
-    }
-
-    vector<SymbolHash> symbols;
-    symbols.reserve(baseline.size() + stored.size());
-    // Compare by name only: set_union takes the first range's value when both contain the name.
-    ranges::set_union(stored, baseline, back_inserter(symbols), byName);
-    return symbols;
-}
-} // namespace
-
-unique_ptr<const FileHash> SerializerImpl::unpickleFileHash(UnPickler &p, absl::Span<const SymbolHash> baseline) {
+unique_ptr<const FileHash> SerializerImpl::unpickleFileHash(UnPickler &p) {
     auto hadIt = p.getU1() != 0;
     if (!hadIt) {
         return nullptr;
@@ -420,7 +366,13 @@ unique_ptr<const FileHash> SerializerImpl::unpickleFileHash(UnPickler &p, absl::
     ret.localSymbolTableHashes.staticFieldHash = p.getU4();
     ret.localSymbolTableHashes.classAliasHash = p.getU4();
     ret.localSymbolTableHashes.methodHash = p.getU4();
-    ret.localSymbolTableHashes.retypecheckableSymbolHashes = unpickleSymbolHashes(p, baseline);
+    auto retypecheckableSymbolHashSize = p.getU4();
+    ret.localSymbolTableHashes.retypecheckableSymbolHashes.reserve(retypecheckableSymbolHashSize);
+    for (int it = 0; it < retypecheckableSymbolHashSize; it++) {
+        WithoutUniqueNameHash key;
+        key._hashValue = p.getU4();
+        ret.localSymbolTableHashes.retypecheckableSymbolHashes.emplace_back(key, p.getU4());
+    }
     auto constantsSize = p.getU4();
     ret.usages.nameHashes.reserve(constantsSize);
     for (int it = 0; it < constantsSize; it++) {
@@ -479,15 +431,14 @@ void SerializerImpl::pickle(Pickler &p, const File &what) {
     p.putU1((uint8_t)what.sourceType);
     p.putStr(what.path());
     p.putStr(what.source());
-    // The embedded payload may be generated on a different architecture. Keep it self-contained.
-    pickle(p, what.getFileHash(), /* baseline */ {});
+    pickle(p, what.getFileHash());
 }
 
 shared_ptr<File> SerializerImpl::unpickleFile(UnPickler &p) {
     auto t = (File::Type)p.getU1();
     auto path = string(p.getStr());
     auto ret = make_shared<File>(std::move(path), p.getStr(), t);
-    ret->setFileHash(SerializerImpl::unpickleFileHash(p, /* baseline */ {}));
+    ret->setFileHash(SerializerImpl::unpickleFileHash(p));
     return ret;
 }
 
@@ -1307,21 +1258,19 @@ string Serializer::fileKey(const core::File &file) {
     return string(file.path());
 }
 
-vector<uint8_t> Serializer::storeTree(const core::File &file, const ast::ParsedFile &tree,
-                                      absl::Span<const SymbolHash> baseline) {
+vector<uint8_t> Serializer::storeTree(const core::File &file, const ast::ParsedFile &tree) {
     TreePickler p;
 
     // See comment in `serialize.h` above `loadTree`.
     p.putU4(file.sourceSize());
     p.putBytes(file.sourceHash());
 
-    SerializerImpl::pickle(p, file.getFileHash(), baseline);
+    SerializerImpl::pickle(p, file.getFileHash());
     SerializerImpl::pickle(p, file, tree.tree);
     return p.result();
 }
 
-ast::ExpressionPtr Serializer::loadTree(const core::GlobalState &gs, core::File &file, absl::Span<const uint8_t> data,
-                                        absl::Span<const SymbolHash> baseline) {
+ast::ExpressionPtr Serializer::loadTree(const core::GlobalState &gs, core::File &file, absl::Span<const uint8_t> data) {
     TreeUnPickler p{UnPickler::create(data, gs.tracer())};
 
     // See comment in `serialize.h` above `loadTree`.
@@ -1337,7 +1286,7 @@ ast::ExpressionPtr Serializer::loadTree(const core::GlobalState &gs, core::File 
         return nullptr;
     }
 
-    file.setFileHash(SerializerImpl::unpickleFileHash(p, baseline));
+    file.setFileHash(SerializerImpl::unpickleFileHash(p));
     return SerializerImpl::unpickleExpr(p, gs);
 }
 

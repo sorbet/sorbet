@@ -2513,7 +2513,8 @@ packages::UnfreezePackages GlobalState::unfreezePackages() {
     return packageDB_.unfreeze();
 }
 
-unique_ptr<LocalSymbolTableHashes> GlobalState::hash(uint32_t foundClassesHash) const {
+unique_ptr<LocalSymbolTableHashes> GlobalState::hash(uint32_t foundClassesHash,
+                                                     absl::Span<const SymbolHash> baseline) const {
     constexpr bool DEBUG_HASHING_TAIL = false;
     uint32_t hierarchyHash = foundClassesHash;
     uint32_t classModuleHash = 0;
@@ -2615,12 +2616,21 @@ unique_ptr<LocalSymbolTableHashes> GlobalState::hash(uint32_t foundClassesHash) 
     }
 
     unique_ptr<LocalSymbolTableHashes> result = make_unique<LocalSymbolTableHashes>();
-    result->retypecheckableSymbolHashes.reserve(retypecheckableSymbolHashesMap.size());
+    auto &changes = result->retypecheckableSymbolHashes;
+    for (const auto &[nameHash, builtinHash] : baseline) {
+        auto it = retypecheckableSymbolHashesMap.find(nameHash);
+        if (it == retypecheckableSymbolHashesMap.end()) {
+            changes.emplace_back(nameHash, SymbolHash::MISSING);
+        } else if (LocalSymbolTableHashes::patchHash(it->second) == builtinHash) {
+            retypecheckableSymbolHashesMap.erase(it);
+        }
+    }
+    changes.reserve(changes.size() + retypecheckableSymbolHashesMap.size());
     for (const auto &[nameHash, symbolHash] : retypecheckableSymbolHashesMap) {
-        result->retypecheckableSymbolHashes.emplace_back(nameHash, LocalSymbolTableHashes::patchHash(symbolHash));
+        changes.emplace_back(nameHash, LocalSymbolTableHashes::patchHash(symbolHash));
     }
     // Sort the hashes. Semantically important for quickly diffing hashes.
-    fast_sort(result->retypecheckableSymbolHashes);
+    fast_sort(changes);
 
     result->hierarchyHash = LocalSymbolTableHashes::patchHash(hierarchyHash);
     result->classModuleHash = LocalSymbolTableHashes::patchHash(classModuleHash);
