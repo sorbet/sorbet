@@ -109,9 +109,10 @@ struct token_with_context {
 
 struct case_body {
     case_body() = default;
-    case_body(std::optional<node_with_token> else_) : els(std::move(else_)) {}
+    case_body(std::optional<node_with_token> else_) : els(std::move(else_).value_or(node_with_token{})) {}
     node_list whens;
-    std::optional<node_with_token> els;
+    // An absent else has no token. An explicitly empty else retains its token and has no body.
+    node_with_token els;
 };
 
 /*

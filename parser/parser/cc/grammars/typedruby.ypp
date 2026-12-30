@@ -2192,22 +2192,16 @@ array_premature_end: eof
                     }
                 | kCASE expr_value opt_terms case_body kend_or_eof
                     {
-                      auto &case_body = $4;
-                      auto &else_ = case_body.els;
-                      $$ = driver.build.case_(self, $1, std::move($2),
-                        std::move(case_body.whens),
-                        else_ ? else_->tok : nullptr,
-			                  else_ ? std::move(else_->nod) : nullptr, $5);
+                      auto &body = $4;
+                      $$ = driver.build.case_(self, $1, std::move($2), std::move(body.whens),
+                                              body.els.tok, std::move(body.els.nod), $5);
                       driver.rewind_if_dedented($1, $5);
                     }
                 | kCASE            opt_terms case_body kend_or_eof
                     {
-                      auto &case_body = $3;
-                      auto &else_ = case_body.els;
-                      $$ = driver.build.case_(self, $1, nullptr,
-                        std::move(case_body.whens),
-                        else_ ? else_->tok : nullptr,
-			                  else_ ? std::move(else_->nod) : nullptr, $4);
+                      auto &body = $3;
+                      $$ = driver.build.case_(self, $1, nullptr, std::move(body.whens),
+                                              body.els.tok, std::move(body.els.nod), $4);
                       driver.rewind_if_dedented($1, $4);
                     }
                 | kCASE expr_value opt_terms           kend_or_eof
@@ -2235,12 +2229,9 @@ array_premature_end: eof
                     }
                 | kCASE expr_value opt_terms p_case_body kend_or_eof
                     {
-                      auto &case_body = $4;
-                      auto &else_ = case_body.els;
-                      $$ = driver.build.case_match(self, $1, std::move($2),
-                        std::move(case_body.whens),
-                        else_ ? else_->tok : nullptr,
-			                  else_ ? std::move(else_->nod) : nullptr, $5);
+                      auto &body = $4;
+                      $$ = driver.build.case_match(self, $1, std::move($2), std::move(body.whens),
+                                                   body.els.tok, std::move(body.els.nod), $5);
                       driver.rewind_if_dedented($1, $5);
                     }
                 | kFOR for_var kIN
