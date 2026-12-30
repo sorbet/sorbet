@@ -5,6 +5,7 @@
 #include "common/common.h"
 #include "core/core.h"
 #include <memory>
+#include <ruby_parser/node.hh>
 #include <string>
 
 namespace sorbet::parser {
@@ -21,12 +22,12 @@ enum class BlockStyle : uint8_t {
 
 std::string_view showBlockStyle(BlockStyle style);
 
-class Node {
+class Node : public ruby_parser::ForeignNode {
 public:
     Node(core::LocOffsets loc) : loc(loc) {
         ENFORCE(loc.exists(), "Location of parser node is none");
     }
-    virtual ~Node() = default;
+    ~Node() override = default;
     virtual std::string toStringWithTabs(const core::GlobalState &gs, int tabs = 0) const = 0;
     std::string toString(const core::GlobalState &gs) const {
         return toStringWithTabs(gs);

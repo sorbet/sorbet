@@ -139,9 +139,9 @@ bool base_driver::rewind_if_different_line(token_t token1, token_t token2) {
 //
 // Most other uses of rewind_and_reset don't currently suffer as acutely from this problem, because
 // they just back up over the last one or two tokens, not potentially back to the top of the file.
-ForeignPtr base_driver::rewind_and_munge_body_if_dedented(SelfPtr self, token_t beginToken, size_t headerEndPos,
-                                                          ForeignPtr body, token_t bodyStartToken,
-                                                          token_t lastTokBeforeDedent, token_t endToken) {
+NodePtr base_driver::rewind_and_munge_body_if_dedented(SelfPtr self, token_t beginToken, size_t headerEndPos,
+                                                       NodePtr body, token_t bodyStartToken,
+                                                       token_t lastTokBeforeDedent, token_t endToken) {
     if (!this->indentationAware) {
         return body;
     }
@@ -179,7 +179,7 @@ ForeignPtr base_driver::rewind_and_munge_body_if_dedented(SelfPtr self, token_t 
         return emptyBody;
     } else if (lastTokBeforeDedent != nullptr) {
         // Something in the body is dedented. Only put the properly indented stmts in the method.
-        auto truncatedBody = this->build.truncateBodyStmt(self, body, lastTokBeforeDedent);
+        auto truncatedBody = this->build.truncateBodyStmt(self, std::move(body), lastTokBeforeDedent);
         if (truncatedBody != nullptr) {
             this->rewind_and_reset(lastTokBeforeDedent->end());
             return truncatedBody;
@@ -237,21 +237,21 @@ typedruby_release::typedruby_release(std::string_view source, sorbet::StableStri
                                      const struct builder &builder, bool traceLexer, bool indentationAware)
     : base_driver(source, scratch, builder, traceLexer, indentationAware) {}
 
-ForeignPtr typedruby_release::parse(SelfPtr self, bool) {
+NodePtr typedruby_release::parse(SelfPtr self, bool) {
     bison::typedruby_release::parser p(*this, self);
     p.parse();
-    return ast;
+    return std::move(ast);
 }
 
 typedruby_debug::typedruby_debug(std::string_view source, sorbet::StableStringStorage<> &scratch,
                                  const struct builder &builder, bool traceLexer, bool indentationAware)
     : base_driver(source, scratch, builder, traceLexer, indentationAware) {}
 
-ForeignPtr typedruby_debug::parse(SelfPtr self, bool traceParser) {
+NodePtr typedruby_debug::parse(SelfPtr self, bool traceParser) {
     bison::typedruby_debug::parser p(*this, self);
     p.set_debug_level(traceParser ? 1 : 0);
     p.parse();
-    return ast;
+    return std::move(ast);
 }
 
 } // namespace ruby_parser

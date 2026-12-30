@@ -1,201 +1,192 @@
 #ifndef RUBY_PARSER_BUILDER_HH
 #define RUBY_PARSER_BUILDER_HH
 
-#include <memory>
+#include "node.hh"
 #include <type_traits>
 #include <vector>
 
 namespace ruby_parser {
 
-using ForeignPtr = const void *;
 using SelfPtr = const void *;
 
 struct node_list;
 class token;
 
 struct builder {
-    ForeignPtr (*accessible)(SelfPtr builder, ForeignPtr node);
-    ForeignPtr (*alias)(SelfPtr builder, const token *alias, ForeignPtr to, ForeignPtr from);
-    ForeignPtr (*arg)(SelfPtr builder, const token *name);
-    ForeignPtr (*args)(SelfPtr builder, const token *begin, const node_list *args, const token *end, bool check_args);
-    ForeignPtr (*array)(SelfPtr builder, const token *begin, const node_list *elements, const token *end);
-    ForeignPtr (*array_pattern)(SelfPtr builder, const token *begin, const node_list *elements, const token *end);
-    ForeignPtr (*assign)(SelfPtr builder, ForeignPtr lhs, const token *eql, ForeignPtr rhs);
-    ForeignPtr (*assignable)(SelfPtr builder, ForeignPtr node);
-    ForeignPtr (*associate)(SelfPtr builder, const token *begin, const node_list *pairs, const token *end);
-    ForeignPtr (*assoc_error)(SelfPtr builder, const token *label, const token *fcall);
-    ForeignPtr (*attrAsgn)(SelfPtr builder, ForeignPtr receiver, const token *dot, const token *selector, bool masgn);
-    ForeignPtr (*backRef)(SelfPtr builder, const token *tok);
-    ForeignPtr (*begin)(SelfPtr builder, const token *begin, ForeignPtr body, const token *end);
-    ForeignPtr (*beginBody)(SelfPtr builder, ForeignPtr body, const node_list *rescueBodies, const token *elseTok,
-                            ForeignPtr else_, const token *ensure_tok, ForeignPtr ensure);
-    ForeignPtr (*beginKeyword)(SelfPtr builder, const token *begin, ForeignPtr body, const token *end);
-    ForeignPtr (*binaryOp)(SelfPtr builder, ForeignPtr receiver, const token *oper, ForeignPtr arg);
-    ForeignPtr (*block)(SelfPtr builder, ForeignPtr methodCall, const token *begin, ForeignPtr args, ForeignPtr body,
-                        const token *end);
-    ForeignPtr (*blockPass)(SelfPtr builder, const token *amper, ForeignPtr arg);
-    ForeignPtr (*blockarg)(SelfPtr builder, const token *amper, const token *name);
-    ForeignPtr (*callLambda)(SelfPtr builder, const token *lambda);
-    ForeignPtr (*call_method)(SelfPtr builder, ForeignPtr receiver, const token *dot, const token *selector,
-                              const token *lparen, const node_list *args, const token *rparen);
-    ForeignPtr (*call_method_error)(SelfPtr builder, ForeignPtr receiver, const token *dot);
-    ForeignPtr (*case_)(SelfPtr builder, const token *case_, ForeignPtr expr, const node_list *whenBodies,
-                        const token *elseTok, ForeignPtr elseBody, const token *end);
-    ForeignPtr (*case_error)(SelfPtr builder, const token *case_, ForeignPtr cond, const token *end);
-    ForeignPtr (*case_match)(SelfPtr builder, const token *case_, ForeignPtr expr, const node_list *inBodies,
-                             const token *elseTok, ForeignPtr elseBody, const token *end);
-    ForeignPtr (*character)(SelfPtr builder, const token *char_);
-    ForeignPtr (*complex)(SelfPtr builder, const token *tok);
-    ForeignPtr (*compstmt)(SelfPtr builder, const node_list *node);
-    ForeignPtr (*condition)(SelfPtr builder, const token *cond_tok, ForeignPtr cond, const token *then,
-                            ForeignPtr ifTrue, const token *else_, ForeignPtr ifFalse, const token *end);
-    ForeignPtr (*conditionMod)(SelfPtr builder, ForeignPtr ifTrue, ForeignPtr ifFalse, ForeignPtr cond);
-    ForeignPtr (*const_)(SelfPtr builder, const token *name);
-    ForeignPtr (*const_pattern)(SelfPtr builder, ForeignPtr const_, const token *begin, ForeignPtr pattern,
-                                const token *end);
-    ForeignPtr (*constFetch)(SelfPtr builder, ForeignPtr scope, const token *colon, const token *name);
-    ForeignPtr (*constFetchError)(SelfPtr builder, ForeignPtr scope, const token *colon);
-    ForeignPtr (*constGlobal)(SelfPtr builder, const token *colon, const token *name);
-    ForeignPtr (*constOpAssignable)(SelfPtr builder, ForeignPtr node);
-    ForeignPtr (*cvar)(SelfPtr builder, const token *tok);
-    ForeignPtr (*dedentString)(SelfPtr builder, ForeignPtr node, size_t dedentLevel);
-    ForeignPtr (*def_class)(SelfPtr builder, const token *class_, ForeignPtr name, const token *lt_,
-                            ForeignPtr superclass, ForeignPtr body, const token *end_);
-    ForeignPtr (*defEndlessMethod)(SelfPtr builder, ForeignPtr defHead, ForeignPtr args, const token *equal,
-                                   ForeignPtr body);
-    ForeignPtr (*defEndlessSingleton)(SelfPtr builder, ForeignPtr defHead, ForeignPtr args, const token *equal,
-                                      ForeignPtr body);
-    ForeignPtr (*defMethod)(SelfPtr builder, ForeignPtr defHead, ForeignPtr args, ForeignPtr body, const token *end);
-    ForeignPtr (*defModule)(SelfPtr builder, const token *module, ForeignPtr name, ForeignPtr body, const token *end_);
-    ForeignPtr (*defnHead)(SelfPtr builder, const token *def, const token *name);
-    ForeignPtr (*defnHeadError)(SelfPtr builder, const token *def);
-    ForeignPtr (*def_sclass)(SelfPtr builder, const token *class_, const token *lshft_, ForeignPtr expr,
-                             ForeignPtr body, const token *end_);
-    ForeignPtr (*defsHead)(SelfPtr builder, const token *def, ForeignPtr definee, const token *dot, const token *name);
-    ForeignPtr (*defsHeadError)(SelfPtr builder, const token *def, ForeignPtr definee, const token *dot);
-    ForeignPtr (*defSingleton)(SelfPtr builder, ForeignPtr defHead, ForeignPtr args, ForeignPtr body, const token *end);
-    ForeignPtr (*empty_else)(SelfPtr builder, const token *tok);
-    ForeignPtr (*encodingLiteral)(SelfPtr builder, const token *tok);
-    ForeignPtr (*error_node)(SelfPtr builder, size_t begin, size_t end);
-    ForeignPtr (*false_)(SelfPtr builder, const token *tok);
-    ForeignPtr (*find_pattern)(SelfPtr builder, const token *lbrack_t, const node_list *elements,
-                               const token *rbrack_t);
-    ForeignPtr (*fileLiteral)(SelfPtr builder, const token *tok);
-    ForeignPtr (*float_)(SelfPtr builder, const token *tok);
-    ForeignPtr (*floatComplex)(SelfPtr builder, const token *tok);
-    ForeignPtr (*for_)(SelfPtr builder, const token *for_, ForeignPtr iterator, const token *in_, ForeignPtr iteratee,
-                       const token *do_, ForeignPtr body, const token *end);
-    ForeignPtr (*forward_arg)(SelfPtr builder, const token *begin, const token *dots, const token *end);
-    ForeignPtr (*forwarded_args)(SelfPtr builder, const token *dots);
-    ForeignPtr (*forwarded_restarg)(SelfPtr builder, const token *star);
-    ForeignPtr (*forwarded_kwrestarg)(SelfPtr builder, const token *dstar);
-    ForeignPtr (*gvar)(SelfPtr builder, const token *tok);
-    ForeignPtr (*hash_pattern)(SelfPtr builder, const token *begin, const node_list *kwargs, const token *end);
-    ForeignPtr (*ident)(SelfPtr builder, const token *tok);
-    ForeignPtr (*if_guard)(SelfPtr builder, const token *tok, ForeignPtr ifBody);
-    ForeignPtr (*in_pattern)(SelfPtr builders, const token *tok, ForeignPtr pattern, ForeignPtr guard,
-                             const token *thenToken, ForeignPtr body);
-    ForeignPtr (*index)(SelfPtr builder, ForeignPtr receiver, const token *lbrack, const node_list *indexes,
-                        const token *rbrack);
-    ForeignPtr (*indexAsgn)(SelfPtr builder, ForeignPtr receiver, const token *lbrack, const node_list *indexes,
-                            const token *rbrack);
-    ForeignPtr (*integer)(SelfPtr builder, const token *tok);
-    ForeignPtr (*itparams)(SelfPtr builder, const token *tok, const node_list *declaringNodes);
-    ForeignPtr (*ivar)(SelfPtr builder, const token *tok);
-    ForeignPtr (*keywordBreak)(SelfPtr builder, const token *keyword, const token *lparen, const node_list *args,
-                               const token *rparen);
-    ForeignPtr (*keywordDefined)(SelfPtr builder, const token *keyword, const token *lparen, ForeignPtr arg,
-                                 const token *rparen);
-    ForeignPtr (*keywordNext)(SelfPtr builder, const token *keyword, const token *lparen, const node_list *args,
+    NodePtr (*accessible)(SelfPtr builder, NodePtr node);
+    NodePtr (*alias)(SelfPtr builder, const token *alias, NodePtr to, NodePtr from);
+    NodePtr (*arg)(SelfPtr builder, const token *name);
+    NodePtr (*args)(SelfPtr builder, const token *begin, node_list *args, const token *end, bool check_args);
+    NodePtr (*array)(SelfPtr builder, const token *begin, node_list *elements, const token *end);
+    NodePtr (*array_pattern)(SelfPtr builder, const token *begin, node_list *elements, const token *end);
+    NodePtr (*assign)(SelfPtr builder, NodePtr lhs, const token *eql, NodePtr rhs);
+    NodePtr (*assignable)(SelfPtr builder, NodePtr node);
+    NodePtr (*associate)(SelfPtr builder, const token *begin, node_list *pairs, const token *end);
+    NodePtr (*assoc_error)(SelfPtr builder, const token *label, const token *fcall);
+    NodePtr (*attrAsgn)(SelfPtr builder, NodePtr receiver, const token *dot, const token *selector, bool masgn);
+    NodePtr (*backRef)(SelfPtr builder, const token *tok);
+    NodePtr (*begin)(SelfPtr builder, const token *begin, NodePtr body, const token *end);
+    NodePtr (*beginBody)(SelfPtr builder, NodePtr body, node_list *rescueBodies, const token *elseTok, NodePtr else_,
+                         const token *ensure_tok, NodePtr ensure);
+    NodePtr (*beginKeyword)(SelfPtr builder, const token *begin, NodePtr body, const token *end);
+    NodePtr (*binaryOp)(SelfPtr builder, NodePtr receiver, const token *oper, NodePtr arg);
+    NodePtr (*block)(SelfPtr builder, NodePtr methodCall, const token *begin, NodePtr args, NodePtr body,
+                     const token *end);
+    NodePtr (*blockPass)(SelfPtr builder, const token *amper, NodePtr arg);
+    NodePtr (*blockarg)(SelfPtr builder, const token *amper, const token *name);
+    NodePtr (*callLambda)(SelfPtr builder, const token *lambda);
+    NodePtr (*call_method)(SelfPtr builder, NodePtr receiver, const token *dot, const token *selector,
+                           const token *lparen, node_list *args, const token *rparen);
+    NodePtr (*call_method_error)(SelfPtr builder, NodePtr receiver, const token *dot);
+    NodePtr (*case_)(SelfPtr builder, const token *case_, NodePtr expr, node_list *whenBodies, const token *elseTok,
+                     NodePtr elseBody, const token *end);
+    NodePtr (*case_error)(SelfPtr builder, const token *case_, NodePtr cond, const token *end);
+    NodePtr (*case_match)(SelfPtr builder, const token *case_, NodePtr expr, node_list *inBodies, const token *elseTok,
+                          NodePtr elseBody, const token *end);
+    NodePtr (*character)(SelfPtr builder, const token *char_);
+    NodePtr (*complex)(SelfPtr builder, const token *tok);
+    NodePtr (*compstmt)(SelfPtr builder, node_list *node);
+    NodePtr (*condition)(SelfPtr builder, const token *cond_tok, NodePtr cond, const token *then, NodePtr ifTrue,
+                         const token *else_, NodePtr ifFalse, const token *end);
+    NodePtr (*conditionMod)(SelfPtr builder, NodePtr ifTrue, NodePtr ifFalse, NodePtr cond);
+    NodePtr (*const_)(SelfPtr builder, const token *name);
+    NodePtr (*const_pattern)(SelfPtr builder, NodePtr const_, const token *begin, NodePtr pattern, const token *end);
+    NodePtr (*constFetch)(SelfPtr builder, NodePtr scope, const token *colon, const token *name);
+    NodePtr (*constFetchError)(SelfPtr builder, NodePtr scope, const token *colon);
+    NodePtr (*constGlobal)(SelfPtr builder, const token *colon, const token *name);
+    NodePtr (*constOpAssignable)(SelfPtr builder, NodePtr node);
+    NodePtr (*cvar)(SelfPtr builder, const token *tok);
+    NodePtr (*dedentString)(SelfPtr builder, NodePtr node, size_t dedentLevel);
+    NodePtr (*def_class)(SelfPtr builder, const token *class_, NodePtr name, const token *lt_, NodePtr superclass,
+                         NodePtr body, const token *end_);
+    NodePtr (*defEndlessMethod)(SelfPtr builder, NodePtr defHead, NodePtr args, const token *equal, NodePtr body);
+    NodePtr (*defEndlessSingleton)(SelfPtr builder, NodePtr defHead, NodePtr args, const token *equal, NodePtr body);
+    NodePtr (*defMethod)(SelfPtr builder, NodePtr defHead, NodePtr args, NodePtr body, const token *end);
+    NodePtr (*defModule)(SelfPtr builder, const token *module, NodePtr name, NodePtr body, const token *end_);
+    NodePtr (*defnHead)(SelfPtr builder, const token *def, const token *name);
+    NodePtr (*defnHeadError)(SelfPtr builder, const token *def);
+    NodePtr (*def_sclass)(SelfPtr builder, const token *class_, const token *lshft_, NodePtr expr, NodePtr body,
+                          const token *end_);
+    NodePtr (*defsHead)(SelfPtr builder, const token *def, NodePtr definee, const token *dot, const token *name);
+    NodePtr (*defsHeadError)(SelfPtr builder, const token *def, NodePtr definee, const token *dot);
+    NodePtr (*defSingleton)(SelfPtr builder, NodePtr defHead, NodePtr args, NodePtr body, const token *end);
+    NodePtr (*empty_else)(SelfPtr builder, const token *tok);
+    NodePtr (*encodingLiteral)(SelfPtr builder, const token *tok);
+    NodePtr (*error_node)(SelfPtr builder, size_t begin, size_t end);
+    NodePtr (*false_)(SelfPtr builder, const token *tok);
+    NodePtr (*find_pattern)(SelfPtr builder, const token *lbrack_t, node_list *elements, const token *rbrack_t);
+    NodePtr (*fileLiteral)(SelfPtr builder, const token *tok);
+    NodePtr (*float_)(SelfPtr builder, const token *tok);
+    NodePtr (*floatComplex)(SelfPtr builder, const token *tok);
+    NodePtr (*for_)(SelfPtr builder, const token *for_, NodePtr iterator, const token *in_, NodePtr iteratee,
+                    const token *do_, NodePtr body, const token *end);
+    NodePtr (*forward_arg)(SelfPtr builder, const token *begin, const token *dots, const token *end);
+    NodePtr (*forwarded_args)(SelfPtr builder, const token *dots);
+    NodePtr (*forwarded_restarg)(SelfPtr builder, const token *star);
+    NodePtr (*forwarded_kwrestarg)(SelfPtr builder, const token *dstar);
+    NodePtr (*gvar)(SelfPtr builder, const token *tok);
+    NodePtr (*hash_pattern)(SelfPtr builder, const token *begin, node_list *kwargs, const token *end);
+    NodePtr (*ident)(SelfPtr builder, const token *tok);
+    NodePtr (*if_guard)(SelfPtr builder, const token *tok, NodePtr ifBody);
+    NodePtr (*in_pattern)(SelfPtr builders, const token *tok, NodePtr pattern, NodePtr guard, const token *thenToken,
+                          NodePtr body);
+    NodePtr (*index)(SelfPtr builder, NodePtr receiver, const token *lbrack, node_list *indexes, const token *rbrack);
+    NodePtr (*indexAsgn)(SelfPtr builder, NodePtr receiver, const token *lbrack, node_list *indexes,
+                         const token *rbrack);
+    NodePtr (*integer)(SelfPtr builder, const token *tok);
+    NodePtr (*itparams)(SelfPtr builder, const token *tok, node_list *declaringNodes);
+    NodePtr (*ivar)(SelfPtr builder, const token *tok);
+    NodePtr (*keywordBreak)(SelfPtr builder, const token *keyword, const token *lparen, node_list *args,
+                            const token *rparen);
+    NodePtr (*keywordDefined)(SelfPtr builder, const token *keyword, const token *lparen, NodePtr arg,
                               const token *rparen);
-    ForeignPtr (*keywordRedo)(SelfPtr builder, const token *keyword);
-    ForeignPtr (*keywordRetry)(SelfPtr builder, const token *keyword);
-    ForeignPtr (*keywordReturn)(SelfPtr builder, const token *keyword, const token *lparen, const node_list *args,
-                                const token *rparen);
-    ForeignPtr (*keywordSuper)(SelfPtr builder, const token *keyword, const token *lparen, const node_list *args,
-                               const token *rparen);
-    ForeignPtr (*keywordYield)(SelfPtr builder, const token *keyword, const token *lparen, const node_list *args,
-                               const token *rparen);
-    ForeignPtr (*keywordZsuper)(SelfPtr builder, const token *keyword);
-    ForeignPtr (*kwarg)(SelfPtr builder, const token *name);
-    ForeignPtr (*kwoptarg)(SelfPtr builder, const token *name, ForeignPtr value);
-    ForeignPtr (*kwnilarg)(SelfPtr builder, ForeignPtr node);
-    ForeignPtr (*kwrestarg)(SelfPtr builder, const token *dstar, const token *name);
-    ForeignPtr (*kwsplat)(SelfPtr builder, const token *dstar, ForeignPtr arg);
-    ForeignPtr (*line_literal)(SelfPtr builder, const token *tok);
-    ForeignPtr (*logicalAnd)(SelfPtr builder, ForeignPtr lhs, const token *op, ForeignPtr rhs);
-    ForeignPtr (*logicalOr)(SelfPtr builder, ForeignPtr lhs, const token *op, ForeignPtr rhs);
-    ForeignPtr (*loopUntil)(SelfPtr builder, const token *keyword, ForeignPtr cond, const token *do_, ForeignPtr body,
-                            const token *end);
-    ForeignPtr (*loopUntil_mod)(SelfPtr builder, ForeignPtr body, ForeignPtr cond);
-    ForeignPtr (*loop_while)(SelfPtr builder, const token *keyword, ForeignPtr cond, const token *do_, ForeignPtr body,
-                             const token *end);
-    ForeignPtr (*loop_while_mod)(SelfPtr builder, ForeignPtr body, ForeignPtr cond);
-    ForeignPtr (*match_alt)(SelfPtr builder, ForeignPtr left, const token *pipe, ForeignPtr right);
-    ForeignPtr (*match_as)(SelfPtr builder, ForeignPtr value, const token *assoc, ForeignPtr as);
-    ForeignPtr (*match_label)(SelfPtr builder, ForeignPtr label);
-    ForeignPtr (*match_pattern)(SelfPtr builder, ForeignPtr lhs, const token *tok, ForeignPtr rhs);
-    ForeignPtr (*match_pattern_p)(SelfPtr builder, ForeignPtr lhs, const token *tok, ForeignPtr rhs);
-    ForeignPtr (*match_nil_pattern)(SelfPtr builder, const token *dstar, const token *nil);
-    ForeignPtr (*match_op)(SelfPtr builder, ForeignPtr receiver, const token *oper, ForeignPtr arg);
-    ForeignPtr (*match_pair)(SelfPtr builder, ForeignPtr label, ForeignPtr value);
-    ForeignPtr (*match_rest)(SelfPtr builder, const token *star, const token *name);
-    ForeignPtr (*match_var)(SelfPtr builder, const token *name);
-    ForeignPtr (*match_with_trailing_comma)(SelfPtr builder, ForeignPtr match);
-    ForeignPtr (*multi_assign)(SelfPtr builder, ForeignPtr mlhs, ForeignPtr rhs);
-    ForeignPtr (*multi_lhs)(SelfPtr builder, const token *begin, const node_list *items, const token *end);
-    ForeignPtr (*multi_lhs1)(SelfPtr builder, const token *begin, ForeignPtr item, const token *end);
-    ForeignPtr (*nil)(SelfPtr builder, const token *tok);
-    ForeignPtr (*not_op)(SelfPtr builder, const token *not_, const token *begin, ForeignPtr receiver, const token *end);
-    ForeignPtr (*nth_ref)(SelfPtr builder, const token *tok);
-    ForeignPtr (*numparams)(SelfPtr builder, const token *tok, const node_list *declaringNodes);
-    ForeignPtr (*numblock)(SelfPtr builder, ForeignPtr methodCall, const token *begin, ForeignPtr args, ForeignPtr body,
-                           const token *end);
-    ForeignPtr (*op_assign)(SelfPtr builder, ForeignPtr lhs, const token *op, ForeignPtr rhs);
-    ForeignPtr (*optarg)(SelfPtr builder, const token *name, const token *eql, ForeignPtr value);
-    ForeignPtr (*p_ident)(SelfPtr builder, const token *tok);
-    ForeignPtr (*pair)(SelfPtr builder, ForeignPtr key, const token *assoc, ForeignPtr value);
-    ForeignPtr (*pair_keyword)(SelfPtr builder, const token *key, ForeignPtr value);
-    ForeignPtr (*pair_label)(SelfPtr builder, const token *key);
-    ForeignPtr (*pair_quoted)(SelfPtr builder, const token *begin, const node_list *parts, const token *end,
-                              ForeignPtr value);
-    ForeignPtr (*pin)(SelfPtr builder, const token *tok, ForeignPtr var);
-    ForeignPtr (*postexe)(SelfPtr builder, const token *begin, ForeignPtr node, const token *rbrace);
-    ForeignPtr (*preexe)(SelfPtr builder, const token *begin, ForeignPtr node, const token *rbrace);
-    ForeignPtr (*procarg0)(SelfPtr builder, ForeignPtr arg);
-    ForeignPtr (*range_exclusive)(SelfPtr builder, ForeignPtr lhs, const token *oper, ForeignPtr rhs);
-    ForeignPtr (*range_inclusive)(SelfPtr builder, ForeignPtr lhs, const token *oper, ForeignPtr rhs);
-    ForeignPtr (*rational)(SelfPtr builder, const token *tok);
-    ForeignPtr (*regexp_compose)(SelfPtr builder, const token *begin, const node_list *parts, const token *end,
-                                 ForeignPtr options);
-    ForeignPtr (*regexp_options)(SelfPtr builder, const token *regopt);
-    ForeignPtr (*rescue_body)(SelfPtr builder, const token *rescue, ForeignPtr excList, const token *assoc,
-                              ForeignPtr excVar, const token *then, ForeignPtr body);
-    ForeignPtr (*restarg)(SelfPtr builder, const token *star, const token *name);
-    ForeignPtr (*implicit_restarg)(SelfPtr builder, const token *trailingComma);
-    ForeignPtr (*self_)(SelfPtr builder, const token *tok);
-    ForeignPtr (*shadowarg)(SelfPtr builder, const token *name);
-    ForeignPtr (*splat)(SelfPtr builder, const token *star, ForeignPtr arg);
-    ForeignPtr (*splat_mlhs)(SelfPtr builder, const token *star, ForeignPtr arg);
-    ForeignPtr (*string)(SelfPtr builder, const token *string_);
-    ForeignPtr (*string_compose)(SelfPtr builder, const token *begin, const node_list *parts, const token *end);
-    ForeignPtr (*string_internal)(SelfPtr builder, const token *string_);
-    ForeignPtr (*symbol)(SelfPtr builder, const token *symbol);
-    ForeignPtr (*symbol_compose)(SelfPtr builder, const token *begin, const node_list *parts, const token *end);
-    ForeignPtr (*symbol_internal)(SelfPtr builder, const token *symbol);
-    ForeignPtr (*symbols_compose)(SelfPtr builder, const token *begin, const node_list *parts, const token *end);
-    ForeignPtr (*ternary)(SelfPtr builder, ForeignPtr cond, const token *question, ForeignPtr ifTrue,
-                          const token *colon, ForeignPtr ifFalse);
-    ForeignPtr (*true_)(SelfPtr builder, const token *tok);
-    ForeignPtr (*truncateBodyStmt)(SelfPtr builder, ForeignPtr body, const token *truncateTok);
-    ForeignPtr (*unary_op)(SelfPtr builder, const token *oper, ForeignPtr receiver);
-    ForeignPtr (*undefMethod)(SelfPtr builder, const token *undef, const node_list *name_list);
-    ForeignPtr (*unless_guard)(SelfPtr builder, const token *unlessGuard, ForeignPtr unlessBody);
-    ForeignPtr (*when)(SelfPtr builder, const token *when, const node_list *patterns, const token *then,
-                       ForeignPtr body);
-    ForeignPtr (*word)(SelfPtr builder, const node_list *parts);
-    ForeignPtr (*words_compose)(SelfPtr builder, const token *begin, const node_list *parts, const token *end);
-    ForeignPtr (*xstring_compose)(SelfPtr builder, const token *begin, const node_list *parts, const token *end);
+    NodePtr (*keywordNext)(SelfPtr builder, const token *keyword, const token *lparen, node_list *args,
+                           const token *rparen);
+    NodePtr (*keywordRedo)(SelfPtr builder, const token *keyword);
+    NodePtr (*keywordRetry)(SelfPtr builder, const token *keyword);
+    NodePtr (*keywordReturn)(SelfPtr builder, const token *keyword, const token *lparen, node_list *args,
+                             const token *rparen);
+    NodePtr (*keywordSuper)(SelfPtr builder, const token *keyword, const token *lparen, node_list *args,
+                            const token *rparen);
+    NodePtr (*keywordYield)(SelfPtr builder, const token *keyword, const token *lparen, node_list *args,
+                            const token *rparen);
+    NodePtr (*keywordZsuper)(SelfPtr builder, const token *keyword);
+    NodePtr (*kwarg)(SelfPtr builder, const token *name);
+    NodePtr (*kwoptarg)(SelfPtr builder, const token *name, NodePtr value);
+    NodePtr (*kwnilarg)(SelfPtr builder, NodePtr node);
+    NodePtr (*kwrestarg)(SelfPtr builder, const token *dstar, const token *name);
+    NodePtr (*kwsplat)(SelfPtr builder, const token *dstar, NodePtr arg);
+    NodePtr (*line_literal)(SelfPtr builder, const token *tok);
+    NodePtr (*logicalAnd)(SelfPtr builder, NodePtr lhs, const token *op, NodePtr rhs);
+    NodePtr (*logicalOr)(SelfPtr builder, NodePtr lhs, const token *op, NodePtr rhs);
+    NodePtr (*loopUntil)(SelfPtr builder, const token *keyword, NodePtr cond, const token *do_, NodePtr body,
+                         const token *end);
+    NodePtr (*loopUntil_mod)(SelfPtr builder, NodePtr body, NodePtr cond);
+    NodePtr (*loop_while)(SelfPtr builder, const token *keyword, NodePtr cond, const token *do_, NodePtr body,
+                          const token *end);
+    NodePtr (*loop_while_mod)(SelfPtr builder, NodePtr body, NodePtr cond);
+    NodePtr (*match_alt)(SelfPtr builder, NodePtr left, const token *pipe, NodePtr right);
+    NodePtr (*match_as)(SelfPtr builder, NodePtr value, const token *assoc, NodePtr as);
+    NodePtr (*match_label)(SelfPtr builder, NodePtr label);
+    NodePtr (*match_pattern)(SelfPtr builder, NodePtr lhs, const token *tok, NodePtr rhs);
+    NodePtr (*match_pattern_p)(SelfPtr builder, NodePtr lhs, const token *tok, NodePtr rhs);
+    NodePtr (*match_nil_pattern)(SelfPtr builder, const token *dstar, const token *nil);
+    NodePtr (*match_op)(SelfPtr builder, NodePtr receiver, const token *oper, NodePtr arg);
+    NodePtr (*match_pair)(SelfPtr builder, NodePtr label, NodePtr value);
+    NodePtr (*match_rest)(SelfPtr builder, const token *star, const token *name);
+    NodePtr (*match_var)(SelfPtr builder, const token *name);
+    NodePtr (*match_with_trailing_comma)(SelfPtr builder, NodePtr match);
+    NodePtr (*multi_assign)(SelfPtr builder, NodePtr mlhs, NodePtr rhs);
+    NodePtr (*multi_lhs)(SelfPtr builder, const token *begin, node_list *items, const token *end);
+    NodePtr (*multi_lhs1)(SelfPtr builder, const token *begin, NodePtr item, const token *end);
+    NodePtr (*nil)(SelfPtr builder, const token *tok);
+    NodePtr (*not_op)(SelfPtr builder, const token *not_, const token *begin, NodePtr receiver, const token *end);
+    NodePtr (*nth_ref)(SelfPtr builder, const token *tok);
+    NodePtr (*numparams)(SelfPtr builder, const token *tok, node_list *declaringNodes);
+    NodePtr (*numblock)(SelfPtr builder, NodePtr methodCall, const token *begin, NodePtr args, NodePtr body,
+                        const token *end);
+    NodePtr (*op_assign)(SelfPtr builder, NodePtr lhs, const token *op, NodePtr rhs);
+    NodePtr (*optarg)(SelfPtr builder, const token *name, const token *eql, NodePtr value);
+    NodePtr (*p_ident)(SelfPtr builder, const token *tok);
+    NodePtr (*pair)(SelfPtr builder, NodePtr key, const token *assoc, NodePtr value);
+    NodePtr (*pair_keyword)(SelfPtr builder, const token *key, NodePtr value);
+    NodePtr (*pair_label)(SelfPtr builder, const token *key);
+    NodePtr (*pair_quoted)(SelfPtr builder, const token *begin, node_list *parts, const token *end, NodePtr value);
+    NodePtr (*pin)(SelfPtr builder, const token *tok, NodePtr var);
+    NodePtr (*postexe)(SelfPtr builder, const token *begin, NodePtr node, const token *rbrace);
+    NodePtr (*preexe)(SelfPtr builder, const token *begin, NodePtr node, const token *rbrace);
+    NodePtr (*procarg0)(SelfPtr builder, NodePtr arg);
+    NodePtr (*range_exclusive)(SelfPtr builder, NodePtr lhs, const token *oper, NodePtr rhs);
+    NodePtr (*range_inclusive)(SelfPtr builder, NodePtr lhs, const token *oper, NodePtr rhs);
+    NodePtr (*rational)(SelfPtr builder, const token *tok);
+    NodePtr (*regexp_compose)(SelfPtr builder, const token *begin, node_list *parts, const token *end, NodePtr options);
+    NodePtr (*regexp_options)(SelfPtr builder, const token *regopt);
+    NodePtr (*rescue_body)(SelfPtr builder, const token *rescue, NodePtr excList, const token *assoc, NodePtr excVar,
+                           const token *then, NodePtr body);
+    NodePtr (*restarg)(SelfPtr builder, const token *star, const token *name);
+    NodePtr (*implicit_restarg)(SelfPtr builder, const token *trailingComma);
+    NodePtr (*self_)(SelfPtr builder, const token *tok);
+    NodePtr (*shadowarg)(SelfPtr builder, const token *name);
+    NodePtr (*splat)(SelfPtr builder, const token *star, NodePtr arg);
+    NodePtr (*splat_mlhs)(SelfPtr builder, const token *star, NodePtr arg);
+    NodePtr (*string)(SelfPtr builder, const token *string_);
+    NodePtr (*string_compose)(SelfPtr builder, const token *begin, node_list *parts, const token *end);
+    NodePtr (*string_internal)(SelfPtr builder, const token *string_);
+    NodePtr (*symbol)(SelfPtr builder, const token *symbol);
+    NodePtr (*symbol_compose)(SelfPtr builder, const token *begin, node_list *parts, const token *end);
+    NodePtr (*symbol_internal)(SelfPtr builder, const token *symbol);
+    NodePtr (*symbols_compose)(SelfPtr builder, const token *begin, node_list *parts, const token *end);
+    NodePtr (*ternary)(SelfPtr builder, NodePtr cond, const token *question, NodePtr ifTrue, const token *colon,
+                       NodePtr ifFalse);
+    NodePtr (*true_)(SelfPtr builder, const token *tok);
+    NodePtr (*truncateBodyStmt)(SelfPtr builder, NodePtr body, const token *truncateTok);
+    NodePtr (*unary_op)(SelfPtr builder, const token *oper, NodePtr receiver);
+    NodePtr (*undefMethod)(SelfPtr builder, const token *undef, node_list *name_list);
+    NodePtr (*unless_guard)(SelfPtr builder, const token *unlessGuard, NodePtr unlessBody);
+    NodePtr (*when)(SelfPtr builder, const token *when, node_list *patterns, const token *then, NodePtr body);
+    NodePtr (*word)(SelfPtr builder, node_list *parts);
+    NodePtr (*words_compose)(SelfPtr builder, const token *begin, node_list *parts, const token *end);
+    NodePtr (*xstring_compose)(SelfPtr builder, const token *begin, node_list *parts, const token *end);
 };
 
 static_assert(std::is_trivial_v<builder> && std::is_standard_layout_v<builder>, "`builder` must be a POD type");

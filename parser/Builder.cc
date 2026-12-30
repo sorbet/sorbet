@@ -15,8 +15,8 @@
 #include <regex>
 #include <typeinfo>
 
-using ruby_parser::ForeignPtr;
 using ruby_parser::node_list;
+using ruby_parser::NodePtr;
 using ruby_parser::SelfPtr;
 using ruby_parser::token;
 
@@ -27,6 +27,14 @@ using std::string_view;
 using std::type_info;
 using std::unique_ptr;
 using std::vector;
+
+namespace {
+// All nodes produced by this builder are Sorbet parse nodes.
+unique_ptr<sorbet::parser::Node> takeNode(NodePtr node) {
+    return unique_ptr<sorbet::parser::Node>(static_cast<sorbet::parser::Node *>(node.release()));
+}
+
+} // namespace
 
 namespace sorbet::parser {
 
@@ -103,15 +111,12 @@ class Builder::Impl {
 public:
     Impl(GlobalState &gs, core::FileRef file) : gs_(gs), file_(file) {
         this->maxOff_ = file.data(gs).sourceSize();
-        foreignNodes_.emplace_back();
     }
 
     GlobalState &gs_;
     core::FileRef file_;
     uint32_t maxOff_;
     ruby_parser::base_driver *driver_;
-
-    vector<unique_ptr<Node>> foreignNodes_;
 
     uint32_t clamp(uint32_t off) {
         return std::min(off, maxOff_);
@@ -264,7 +269,7 @@ public:
                 driver_->lex.declare(name_str);
                 auto intro = make_unique<LVar>(node->loc, id->name);
                 auto decls = driver_->alloc.node_list();
-                decls->emplace_back(toForeign(std::move(intro)));
+                decls->emplace_back(std::move(intro));
                 driver_->numparam_stack.regis(name_str[1] - '0', std::move(decls));
             } else if (isItParam && driver_->lex.context.allowNumparams && !driver_->numparam_stack.seen_it_param()) {
                 // Handle 'it' parameter (Ruby 3.4+) - allow in nested blocks, but not duplicate in same scope
@@ -282,7 +287,7 @@ public:
                 driver_->lex.declare(name_str);
                 auto intro = make_unique<LVar>(node->loc, id->name);
                 auto decls = driver_->alloc.node_list();
-                decls->emplace_back(toForeign(std::move(intro)));
+                decls->emplace_back(std::move(intro));
                 // Register 'it' as implicit parameter 1
                 driver_->numparam_stack.regis(1, std::move(decls));
                 // Mark that 'it' is being used in this scope
@@ -1755,27 +1760,7 @@ public:
 
     /* End callback methods */
 
-    /* methods for marshalling to and from the parser's foreign pointers */
-
-    unique_ptr<Node> cast_node(ForeignPtr node) {
-        auto off = reinterpret_cast<size_t>(node);
-        if (off == 0) {
-            return nullptr;
-        }
-
-        ENFORCE(foreignNodes_[off] != nullptr);
-        return std::move(foreignNodes_[off]);
-    }
-
-    ForeignPtr toForeign(unique_ptr<Node> node) {
-        if (node == nullptr) {
-            return reinterpret_cast<ForeignPtr>(0);
-        }
-        foreignNodes_.emplace_back(std::move(node));
-        return reinterpret_cast<ForeignPtr>(foreignNodes_.size() - 1);
-    }
-
-    sorbet::parser::NodeVec convertNodeList(const node_list *cargs) {
+    sorbet::parser::NodeVec convertNodeList(node_list *cargs) {
         sorbet::parser::NodeVec out;
         if (cargs == nullptr) {
             return out;
@@ -1783,8 +1768,8 @@ public:
 
         auto nodes = cargs->nodes();
         out.reserve(nodes.size());
-        for (auto node : nodes) {
-            out.emplace_back(cast_node(node));
+        for (auto &node : nodes) {
+            out.emplace_back(takeNode(std::move(node)));
         }
         return out;
     }
@@ -1969,813 +1954,797 @@ Builder::Impl *cast_builder(SelfPtr builder) {
     return const_cast<Builder::Impl *>(reinterpret_cast<const Builder::Impl *>(builder));
 }
 
-ForeignPtr accessible(SelfPtr builder, ForeignPtr node) {
+NodePtr accessible(SelfPtr builder, NodePtr node) {
     auto build = cast_builder(builder);
-    return build->toForeign(build->accessible(build->cast_node(node)));
+    return build->accessible(takeNode(std::move(node)));
 }
 
-ForeignPtr alias(SelfPtr builder, const token *alias, ForeignPtr to, ForeignPtr from) {
+NodePtr alias(SelfPtr builder, const token *alias, NodePtr to, NodePtr from) {
     auto build = cast_builder(builder);
-    return build->toForeign(build->alias(alias, build->cast_node(to), build->cast_node(from)));
+    return build->alias(alias, takeNode(std::move(to)), takeNode(std::move(from)));
 }
 
-ForeignPtr arg(SelfPtr builder, const token *name) {
+NodePtr arg(SelfPtr builder, const token *name) {
     auto build = cast_builder(builder);
-    return build->toForeign(build->arg(name));
+    return build->arg(name);
 }
 
-ForeignPtr args(SelfPtr builder, const token *begin, const node_list *args, const token *end, bool check_args) {
+NodePtr args(SelfPtr builder, const token *begin, node_list *args, const token *end, bool check_args) {
     auto build = cast_builder(builder);
-    return build->toForeign(build->args(begin, build->convertNodeList(args), end, check_args));
+    return build->args(begin, build->convertNodeList(args), end, check_args);
 }
 
-ForeignPtr array(SelfPtr builder, const token *begin, const node_list *elements, const token *end) {
+NodePtr array(SelfPtr builder, const token *begin, node_list *elements, const token *end) {
     auto build = cast_builder(builder);
-    return build->toForeign(build->array(begin, build->convertNodeList(elements), end));
+    return build->array(begin, build->convertNodeList(elements), end);
 }
 
-ForeignPtr array_pattern(SelfPtr builder, const token *begin, const node_list *elements, const token *end) {
+NodePtr array_pattern(SelfPtr builder, const token *begin, node_list *elements, const token *end) {
     auto build = cast_builder(builder);
-    return build->toForeign(build->array_pattern(begin, build->convertNodeList(elements), end));
+    return build->array_pattern(begin, build->convertNodeList(elements), end);
 }
 
-ForeignPtr assign(SelfPtr builder, ForeignPtr lhs, const token *eql, ForeignPtr rhs) {
+NodePtr assign(SelfPtr builder, NodePtr lhs, const token *eql, NodePtr rhs) {
     auto build = cast_builder(builder);
-    return build->toForeign(build->assign(build->cast_node(lhs), eql, build->cast_node(rhs)));
+    return build->assign(takeNode(std::move(lhs)), eql, takeNode(std::move(rhs)));
 }
 
-ForeignPtr assignable(SelfPtr builder, ForeignPtr node) {
+NodePtr assignable(SelfPtr builder, NodePtr node) {
     auto build = cast_builder(builder);
-    return build->toForeign(build->assignable(build->cast_node(node)));
+    return build->assignable(takeNode(std::move(node)));
 }
 
-ForeignPtr associate(SelfPtr builder, const token *begin, const node_list *pairs, const token *end) {
+NodePtr associate(SelfPtr builder, const token *begin, node_list *pairs, const token *end) {
     auto build = cast_builder(builder);
-    return build->toForeign(build->associate(begin, build->convertNodeList(pairs), end));
+    return build->associate(begin, build->convertNodeList(pairs), end);
 }
 
-ForeignPtr assoc_error(SelfPtr builder, const token *label, const token *fcall) {
+NodePtr assoc_error(SelfPtr builder, const token *label, const token *fcall) {
     auto build = cast_builder(builder);
-    return build->toForeign(build->assoc_error(label, fcall));
+    return build->assoc_error(label, fcall);
 }
 
-ForeignPtr attrAsgn(SelfPtr builder, ForeignPtr receiver, const token *dot, const token *selector, bool masgn) {
+NodePtr attrAsgn(SelfPtr builder, NodePtr receiver, const token *dot, const token *selector, bool masgn) {
     auto build = cast_builder(builder);
-    return build->toForeign(build->attrAsgn(build->cast_node(receiver), dot, selector, masgn));
+    return build->attrAsgn(takeNode(std::move(receiver)), dot, selector, masgn);
 }
 
-ForeignPtr backRef(SelfPtr builder, const token *tok) {
+NodePtr backRef(SelfPtr builder, const token *tok) {
     auto build = cast_builder(builder);
-    return build->toForeign(build->backRef(tok));
+    return build->backRef(tok);
 }
 
-ForeignPtr begin(SelfPtr builder, const token *begin, ForeignPtr body, const token *end) {
+NodePtr begin(SelfPtr builder, const token *begin, NodePtr body, const token *end) {
     auto build = cast_builder(builder);
-    return build->toForeign(build->begin(begin, build->cast_node(body), end));
+    return build->begin(begin, takeNode(std::move(body)), end);
 }
 
-ForeignPtr beginBody(SelfPtr builder, ForeignPtr body, const node_list *rescueBodies, const token *elseTok,
-                     ForeignPtr else_, const token *ensure_tok, ForeignPtr ensure) {
+NodePtr beginBody(SelfPtr builder, NodePtr body, node_list *rescueBodies, const token *elseTok, NodePtr else_,
+                  const token *ensure_tok, NodePtr ensure) {
     auto build = cast_builder(builder);
-    return build->toForeign(build->beginBody(build->cast_node(body), build->convertNodeList(rescueBodies), elseTok,
-                                             build->cast_node(else_), ensure_tok, build->cast_node(ensure)));
+    return build->beginBody(takeNode(std::move(body)), build->convertNodeList(rescueBodies), elseTok,
+                            takeNode(std::move(else_)), ensure_tok, takeNode(std::move(ensure)));
 }
 
-ForeignPtr beginKeyword(SelfPtr builder, const token *begin, ForeignPtr body, const token *end) {
+NodePtr beginKeyword(SelfPtr builder, const token *begin, NodePtr body, const token *end) {
     auto build = cast_builder(builder);
-    return build->toForeign(build->beginKeyword(begin, build->cast_node(body), end));
+    return build->beginKeyword(begin, takeNode(std::move(body)), end);
 }
 
-ForeignPtr binaryOp(SelfPtr builder, ForeignPtr receiver, const token *oper, ForeignPtr arg) {
+NodePtr binaryOp(SelfPtr builder, NodePtr receiver, const token *oper, NodePtr arg) {
     auto build = cast_builder(builder);
-    return build->toForeign(build->binaryOp(build->cast_node(receiver), oper, build->cast_node(arg)));
+    return build->binaryOp(takeNode(std::move(receiver)), oper, takeNode(std::move(arg)));
 }
 
-ForeignPtr block(SelfPtr builder, ForeignPtr methodCall, const token *begin, ForeignPtr args, ForeignPtr body,
+NodePtr block(SelfPtr builder, NodePtr methodCall, const token *begin, NodePtr args, NodePtr body, const token *end) {
+    auto build = cast_builder(builder);
+    return build->block(takeNode(std::move(methodCall)), begin, takeNode(std::move(args)), takeNode(std::move(body)),
+                        end);
+}
+
+NodePtr blockPass(SelfPtr builder, const token *amper, NodePtr arg) {
+    auto build = cast_builder(builder);
+    return build->blockPass(amper, takeNode(std::move(arg)));
+}
+
+NodePtr blockarg(SelfPtr builder, const token *amper, const token *name) {
+    auto build = cast_builder(builder);
+    return build->blockarg(amper, name);
+}
+
+NodePtr callLambda(SelfPtr builder, const token *lambda) {
+    auto build = cast_builder(builder);
+    return build->callLambda(lambda);
+}
+
+NodePtr call_method(SelfPtr builder, NodePtr receiver, const token *dot, const token *selector, const token *lparen,
+                    node_list *args, const token *rparen) {
+    auto build = cast_builder(builder);
+    return build->call_method(takeNode(std::move(receiver)), dot, selector, lparen, build->convertNodeList(args),
+                              rparen);
+}
+
+NodePtr call_method_error(SelfPtr builder, NodePtr receiver, const token *dot) {
+    auto build = cast_builder(builder);
+    return build->call_method_error(takeNode(std::move(receiver)), dot);
+}
+
+NodePtr case_(SelfPtr builder, const token *case_, NodePtr expr, node_list *whenBodies, const token *elseTok,
+              NodePtr elseBody, const token *end) {
+    auto build = cast_builder(builder);
+    return build->case_(case_, takeNode(std::move(expr)), build->convertNodeList(whenBodies), elseTok,
+                        takeNode(std::move(elseBody)), end);
+}
+
+NodePtr case_error(SelfPtr builder, const token *case_, NodePtr cond, const token *end) {
+    auto build = cast_builder(builder);
+    return build->case_error(case_, takeNode(std::move(cond)), end);
+}
+
+NodePtr case_match(SelfPtr builder, const token *case_, NodePtr expr, node_list *inBodies, const token *elseTok,
+                   NodePtr elseBody, const token *end) {
+    auto build = cast_builder(builder);
+    return build->case_match(case_, takeNode(std::move(expr)), build->convertNodeList(inBodies), elseTok,
+                             takeNode(std::move(elseBody)), end);
+}
+
+NodePtr character(SelfPtr builder, const token *char_) {
+    auto build = cast_builder(builder);
+    return build->character(char_);
+}
+
+NodePtr complex(SelfPtr builder, const token *tok) {
+    // The token can include include an 'r' suffix (e.g. "1r" for `1ri`),
+    // which later gets stripped out during desugar.
+    auto build = cast_builder(builder);
+    return build->complex(tok);
+}
+
+NodePtr compstmt(SelfPtr builder, node_list *node) {
+    auto build = cast_builder(builder);
+    return build->compstmt(build->convertNodeList(node));
+}
+
+NodePtr condition(SelfPtr builder, const token *cond_tok, NodePtr cond, const token *then, NodePtr ifTrue,
+                  const token *else_, NodePtr ifFalse, const token *end) {
+    auto build = cast_builder(builder);
+    return build->condition(cond_tok, takeNode(std::move(cond)), then, takeNode(std::move(ifTrue)), else_,
+                            takeNode(std::move(ifFalse)), end);
+}
+
+NodePtr conditionMod(SelfPtr builder, NodePtr ifTrue, NodePtr ifFalse, NodePtr cond) {
+    auto build = cast_builder(builder);
+    return build->conditionMod(takeNode(std::move(ifTrue)), takeNode(std::move(ifFalse)), takeNode(std::move(cond)));
+}
+
+NodePtr const_(SelfPtr builder, const token *name) {
+    auto build = cast_builder(builder);
+    return build->const_(name);
+}
+
+NodePtr constFetch(SelfPtr builder, NodePtr scope, const token *colon, const token *name) {
+    auto build = cast_builder(builder);
+    return build->constFetch(takeNode(std::move(scope)), colon, name);
+}
+
+NodePtr constFetchError(SelfPtr builder, NodePtr scope, const token *colon) {
+    auto build = cast_builder(builder);
+    return build->constFetchError(takeNode(std::move(scope)), colon);
+}
+
+NodePtr const_pattern(SelfPtr builder, NodePtr const_, const token *begin, NodePtr pattern, const token *end) {
+    auto build = cast_builder(builder);
+    return build->const_pattern(takeNode(std::move(const_)), begin, takeNode(std::move(pattern)), end);
+}
+
+NodePtr constGlobal(SelfPtr builder, const token *colon, const token *name) {
+    auto build = cast_builder(builder);
+    return build->constGlobal(colon, name);
+}
+
+NodePtr constOpAssignable(SelfPtr builder, NodePtr node) {
+    auto build = cast_builder(builder);
+    return build->constOpAssignable(takeNode(std::move(node)));
+}
+
+NodePtr cvar(SelfPtr builder, const token *tok) {
+    auto build = cast_builder(builder);
+    return build->cvar(tok);
+}
+
+NodePtr dedentString(SelfPtr builder, NodePtr node, size_t dedentLevel) {
+    auto build = cast_builder(builder);
+    return build->dedentString(takeNode(std::move(node)), dedentLevel);
+}
+
+NodePtr def_class(SelfPtr builder, const token *class_, NodePtr name, const token *lt_, NodePtr superclass,
+                  NodePtr body, const token *end_) {
+    auto build = cast_builder(builder);
+    return build->def_class(class_, takeNode(std::move(name)), lt_, takeNode(std::move(superclass)),
+                            takeNode(std::move(body)), end_);
+}
+
+NodePtr defMethod(SelfPtr builder, NodePtr defHead, NodePtr args, NodePtr body, const token *end) {
+    auto build = cast_builder(builder);
+    return build->defMethod(takeNode(std::move(defHead)), takeNode(std::move(args)), takeNode(std::move(body)), end);
+}
+
+NodePtr defModule(SelfPtr builder, const token *module, NodePtr name, NodePtr body, const token *end_) {
+    auto build = cast_builder(builder);
+    return build->defModule(module, takeNode(std::move(name)), takeNode(std::move(body)), end_);
+}
+
+NodePtr defnHead(SelfPtr builder, const token *def, const token *name) {
+    auto build = cast_builder(builder);
+    return build->defnHead(def, name);
+}
+
+NodePtr defnHeadError(SelfPtr builder, const token *def) {
+    auto build = cast_builder(builder);
+    return build->defnHeadError(def);
+}
+
+NodePtr def_sclass(SelfPtr builder, const token *class_, const token *lshft_, NodePtr expr, NodePtr body,
+                   const token *end_) {
+    auto build = cast_builder(builder);
+    return build->def_sclass(class_, lshft_, takeNode(std::move(expr)), takeNode(std::move(body)), end_);
+}
+
+NodePtr defsHead(SelfPtr builder, const token *def, NodePtr definee, const token *dot, const token *name) {
+    auto build = cast_builder(builder);
+    return build->defsHead(def, takeNode(std::move(definee)), dot, name);
+}
+
+NodePtr defsHeadError(SelfPtr builder, const token *def, NodePtr definee, const token *dot) {
+    auto build = cast_builder(builder);
+    return build->defsHeadError(def, takeNode(std::move(definee)), dot);
+}
+
+NodePtr defEndlessMethod(SelfPtr builder, NodePtr defHead, NodePtr args, const token *equal, NodePtr body) {
+    auto build = cast_builder(builder);
+    return build->defEndlessMethod(takeNode(std::move(defHead)), takeNode(std::move(args)), equal,
+                                   takeNode(std::move(body)));
+}
+
+NodePtr defEndlessSingleton(SelfPtr builder, NodePtr defHead, NodePtr args, const token *equal, NodePtr body) {
+    auto build = cast_builder(builder);
+    return build->defEndlessSingleton(takeNode(std::move(defHead)), takeNode(std::move(args)), equal,
+                                      takeNode(std::move(body)));
+}
+
+NodePtr defSingleton(SelfPtr builder, NodePtr defHead, NodePtr args, NodePtr body, const token *end) {
+    auto build = cast_builder(builder);
+    return build->defSingleton(takeNode(std::move(defHead)), takeNode(std::move(args)), takeNode(std::move(body)), end);
+}
+
+NodePtr empty_else(SelfPtr builder, const token *tok) {
+    auto build = cast_builder(builder);
+    return build->empty_else(tok);
+}
+
+NodePtr encodingLiteral(SelfPtr builder, const token *tok) {
+    auto build = cast_builder(builder);
+    return build->encodingLiteral(tok);
+}
+
+NodePtr error_node(SelfPtr builder, size_t begin, size_t end) {
+    auto build = cast_builder(builder);
+    return build->error_node(begin, end);
+}
+
+NodePtr false_(SelfPtr builder, const token *tok) {
+    auto build = cast_builder(builder);
+    return build->false_(tok);
+}
+
+NodePtr find_pattern(SelfPtr builder, const token *lbrack_t, node_list *elements, const token *rbrack_t) {
+    auto build = cast_builder(builder);
+    return build->find_pattern(lbrack_t, build->convertNodeList(elements), rbrack_t);
+}
+
+NodePtr fileLiteral(SelfPtr builder, const token *tok) {
+    auto build = cast_builder(builder);
+    return build->fileLiteral(tok);
+}
+
+NodePtr float_(SelfPtr builder, const token *tok) {
+    auto build = cast_builder(builder);
+    return build->float_(tok);
+}
+
+NodePtr floatComplex(SelfPtr builder, const token *tok) {
+    // The token can include include an 'r' suffix (e.g. "1r" for `1ri`),
+    // which later gets stripped out during desugar.
+    auto build = cast_builder(builder);
+    return build->floatComplex(tok);
+}
+
+NodePtr for_(SelfPtr builder, const token *for_, NodePtr iterator, const token *in_, NodePtr iteratee, const token *do_,
+             NodePtr body, const token *end) {
+    auto build = cast_builder(builder);
+    return build->for_(for_, takeNode(std::move(iterator)), in_, takeNode(std::move(iteratee)), do_,
+                       takeNode(std::move(body)), end);
+}
+
+NodePtr forward_arg(SelfPtr builder, const token *begin, const token *dots, const token *end) {
+    auto build = cast_builder(builder);
+    return build->forward_arg(begin, dots, end);
+}
+
+NodePtr forwarded_args(SelfPtr builder, const token *dots) {
+    auto build = cast_builder(builder);
+    return build->forwarded_args(dots);
+}
+
+NodePtr forwarded_restarg(SelfPtr builder, const token *star) {
+    auto build = cast_builder(builder);
+    return build->forwarded_restarg(star);
+}
+
+NodePtr forwarded_kwrestarg(SelfPtr builder, const token *dstar) {
+    auto build = cast_builder(builder);
+    return build->forwarded_kwrestarg(dstar);
+}
+
+NodePtr gvar(SelfPtr builder, const token *tok) {
+    auto build = cast_builder(builder);
+    return build->gvar(tok);
+}
+
+NodePtr hash_pattern(SelfPtr builder, const token *begin, node_list *kwargs, const token *end) {
+    auto build = cast_builder(builder);
+    return build->hash_pattern(begin, build->convertNodeList(kwargs), end);
+}
+
+NodePtr if_guard(SelfPtr builder, const token *tok, NodePtr ifBody) {
+    auto build = cast_builder(builder);
+    return build->if_guard(tok, takeNode(std::move(ifBody)));
+}
+
+NodePtr ident(SelfPtr builder, const token *tok) {
+    auto build = cast_builder(builder);
+    return build->ident(tok);
+}
+
+NodePtr in_pattern(SelfPtr builder, const token *tok, NodePtr pattern, NodePtr guard, const token *thenToken,
+                   NodePtr body) {
+    auto build = cast_builder(builder);
+    return build->in_pattern(tok, takeNode(std::move(pattern)), takeNode(std::move(guard)), thenToken,
+                             takeNode(std::move(body)));
+}
+
+NodePtr index(SelfPtr builder, NodePtr receiver, const token *lbrack, node_list *indexes, const token *rbrack) {
+    auto build = cast_builder(builder);
+    return build->index(takeNode(std::move(receiver)), lbrack, build->convertNodeList(indexes), rbrack);
+}
+
+NodePtr indexAsgn(SelfPtr builder, NodePtr receiver, const token *lbrack, node_list *indexes, const token *rbrack) {
+    auto build = cast_builder(builder);
+    return build->indexAsgn(takeNode(std::move(receiver)), lbrack, build->convertNodeList(indexes), rbrack);
+}
+
+NodePtr integer(SelfPtr builder, const token *tok) {
+    auto build = cast_builder(builder);
+    return build->integer(tok);
+}
+
+NodePtr itparams(SelfPtr builder, const token *tok, node_list *declaringNodes) {
+    auto build = cast_builder(builder);
+    return build->itparams(tok, build->convertNodeList(declaringNodes));
+}
+
+NodePtr ivar(SelfPtr builder, const token *tok) {
+    auto build = cast_builder(builder);
+    return build->ivar(tok);
+}
+
+NodePtr keywordBreak(SelfPtr builder, const token *keyword, const token *lparen, node_list *args, const token *rparen) {
+    auto build = cast_builder(builder);
+    return build->keywordBreak(keyword, lparen, build->convertNodeList(args), rparen);
+}
+
+NodePtr keywordDefined(SelfPtr builder, const token *keyword, const token *lparen, NodePtr arg, const token *rparen) {
+    auto build = cast_builder(builder);
+    return build->keywordDefined(keyword, lparen, takeNode(std::move(arg)), rparen);
+}
+
+NodePtr keywordNext(SelfPtr builder, const token *keyword, const token *lparen, node_list *args, const token *rparen) {
+    auto build = cast_builder(builder);
+    return build->keywordNext(keyword, lparen, build->convertNodeList(args), rparen);
+}
+
+NodePtr keywordRedo(SelfPtr builder, const token *keyword) {
+    auto build = cast_builder(builder);
+    return build->keywordRedo(keyword);
+}
+
+NodePtr keywordRetry(SelfPtr builder, const token *keyword) {
+    auto build = cast_builder(builder);
+    return build->keywordRetry(keyword);
+}
+
+NodePtr keywordReturn(SelfPtr builder, const token *keyword, const token *lparen, node_list *args,
+                      const token *rparen) {
+    auto build = cast_builder(builder);
+    return build->keywordReturn(keyword, lparen, build->convertNodeList(args), rparen);
+}
+
+NodePtr keywordSuper(SelfPtr builder, const token *keyword, const token *lparen, node_list *args, const token *rparen) {
+    auto build = cast_builder(builder);
+    return build->keywordSuper(keyword, lparen, build->convertNodeList(args), rparen);
+}
+
+NodePtr keywordYield(SelfPtr builder, const token *keyword, const token *lparen, node_list *args, const token *rparen) {
+    auto build = cast_builder(builder);
+    return build->keywordYield(keyword, lparen, build->convertNodeList(args), rparen);
+}
+
+NodePtr keywordZsuper(SelfPtr builder, const token *keyword) {
+    auto build = cast_builder(builder);
+    return build->keywordZsuper(keyword);
+}
+
+NodePtr kwarg(SelfPtr builder, const token *name) {
+    auto build = cast_builder(builder);
+    return build->kwarg(name);
+}
+
+NodePtr kwoptarg(SelfPtr builder, const token *name, NodePtr value) {
+    auto build = cast_builder(builder);
+    return build->kwoptarg(name, takeNode(std::move(value)));
+}
+
+NodePtr kwnilarg(SelfPtr builder, NodePtr node) {
+    auto build = cast_builder(builder);
+    return build->kwnilarg(takeNode(std::move(node)));
+}
+
+NodePtr kwrestarg(SelfPtr builder, const token *dstar, const token *name) {
+    auto build = cast_builder(builder);
+    return build->kwrestarg(dstar, name);
+}
+
+NodePtr kwsplat(SelfPtr builder, const token *dstar, NodePtr arg) {
+    auto build = cast_builder(builder);
+    return build->kwsplat(dstar, takeNode(std::move(arg)));
+}
+
+NodePtr line_literal(SelfPtr builder, const token *tok) {
+    auto build = cast_builder(builder);
+    return build->line_literal(tok);
+}
+
+NodePtr logicalAnd(SelfPtr builder, NodePtr lhs, const token *op, NodePtr rhs) {
+    auto build = cast_builder(builder);
+    return build->logicalAnd(takeNode(std::move(lhs)), op, takeNode(std::move(rhs)));
+}
+
+NodePtr logicalOr(SelfPtr builder, NodePtr lhs, const token *op, NodePtr rhs) {
+    auto build = cast_builder(builder);
+    return build->logicalOr(takeNode(std::move(lhs)), op, takeNode(std::move(rhs)));
+}
+
+NodePtr loopUntil(SelfPtr builder, const token *keyword, NodePtr cond, const token *do_, NodePtr body,
+                  const token *end) {
+    auto build = cast_builder(builder);
+    return build->loopUntil(keyword, takeNode(std::move(cond)), do_, takeNode(std::move(body)), end);
+}
+
+NodePtr loopUntil_mod(SelfPtr builder, NodePtr body, NodePtr cond) {
+    auto build = cast_builder(builder);
+    return build->loopUntil_mod(takeNode(std::move(body)), takeNode(std::move(cond)));
+}
+
+NodePtr loop_while(SelfPtr builder, const token *keyword, NodePtr cond, const token *do_, NodePtr body,
+                   const token *end) {
+    auto build = cast_builder(builder);
+    return build->loop_while(keyword, takeNode(std::move(cond)), do_, takeNode(std::move(body)), end);
+}
+
+NodePtr loop_while_mod(SelfPtr builder, NodePtr body, NodePtr cond) {
+    auto build = cast_builder(builder);
+    return build->loop_while_mod(takeNode(std::move(body)), takeNode(std::move(cond)));
+}
+
+NodePtr match_alt(SelfPtr builder, NodePtr left, const token *pipe, NodePtr right) {
+    auto build = cast_builder(builder);
+    return build->match_alt(takeNode(std::move(left)), pipe, takeNode(std::move(right)));
+}
+
+NodePtr match_as(SelfPtr builder, NodePtr value, const token *assoc, NodePtr as) {
+    auto build = cast_builder(builder);
+    return build->match_as(takeNode(std::move(value)), assoc, takeNode(std::move(as)));
+}
+
+NodePtr match_label(SelfPtr builder, NodePtr label) {
+    auto build = cast_builder(builder);
+    return build->match_label(takeNode(std::move(label)));
+}
+
+NodePtr match_pattern(SelfPtr builder, NodePtr lhs, const token *tok, NodePtr rhs) {
+    auto build = cast_builder(builder);
+    return build->match_pattern(takeNode(std::move(lhs)), tok, takeNode(std::move(rhs)));
+}
+
+NodePtr match_pattern_p(SelfPtr builder, NodePtr lhs, const token *tok, NodePtr rhs) {
+    auto build = cast_builder(builder);
+    return build->match_pattern_p(takeNode(std::move(lhs)), tok, takeNode(std::move(rhs)));
+}
+
+NodePtr match_nil_pattern(SelfPtr builder, const token *dstar, const token *nil) {
+    auto build = cast_builder(builder);
+    return build->match_nil_pattern(dstar, nil);
+}
+
+NodePtr match_op(SelfPtr builder, NodePtr receiver, const token *oper, NodePtr arg) {
+    auto build = cast_builder(builder);
+    return build->match_op(takeNode(std::move(receiver)), oper, takeNode(std::move(arg)));
+}
+
+NodePtr match_pair(SelfPtr builder, NodePtr label, NodePtr value) {
+    auto build = cast_builder(builder);
+    return build->match_pair(takeNode(std::move(label)), takeNode(std::move(value)));
+}
+
+NodePtr match_rest(SelfPtr builder, const token *star, const token *name) {
+    auto build = cast_builder(builder);
+    return build->match_rest(star, name);
+}
+
+NodePtr match_var(SelfPtr builder, const token *name) {
+    auto build = cast_builder(builder);
+    return build->match_var(name);
+}
+
+NodePtr match_with_trailing_comma(SelfPtr builder, NodePtr match) {
+    auto build = cast_builder(builder);
+    return build->match_with_trailing_comma(takeNode(std::move(match)));
+}
+
+NodePtr multi_assign(SelfPtr builder, NodePtr mlhs, NodePtr rhs) {
+    auto build = cast_builder(builder);
+    return build->multi_assign(takeNode(std::move(mlhs)), takeNode(std::move(rhs)));
+}
+
+NodePtr multi_lhs(SelfPtr builder, const token *begin, node_list *items, const token *end) {
+    auto build = cast_builder(builder);
+    return build->multi_lhs(begin, build->convertNodeList(items), end);
+}
+
+NodePtr multi_lhs1(SelfPtr builder, const token *begin, NodePtr item, const token *end) {
+    auto build = cast_builder(builder);
+    return build->multi_lhs1(begin, takeNode(std::move(item)), end);
+}
+
+NodePtr nil(SelfPtr builder, const token *tok) {
+    auto build = cast_builder(builder);
+    return build->nil(tok);
+}
+
+NodePtr not_op(SelfPtr builder, const token *not_, const token *begin, NodePtr receiver, const token *end) {
+    auto build = cast_builder(builder);
+    return build->not_op(not_, begin, takeNode(std::move(receiver)), end);
+}
+
+NodePtr nth_ref(SelfPtr builder, const token *tok) {
+    auto build = cast_builder(builder);
+    return build->nth_ref(tok);
+}
+
+NodePtr numparams(SelfPtr builder, const token *tok, node_list *declaringNodes) {
+    auto build = cast_builder(builder);
+    return build->numparams(tok, build->convertNodeList(declaringNodes));
+}
+
+NodePtr numblock(SelfPtr builder, NodePtr methodCall, const token *begin, NodePtr args, NodePtr body,
                  const token *end) {
     auto build = cast_builder(builder);
-    return build->toForeign(
-        build->block(build->cast_node(methodCall), begin, build->cast_node(args), build->cast_node(body), end));
+    return build->block(takeNode(std::move(methodCall)), begin, takeNode(std::move(args)), takeNode(std::move(body)),
+                        end);
 }
 
-ForeignPtr blockPass(SelfPtr builder, const token *amper, ForeignPtr arg) {
+NodePtr op_assign(SelfPtr builder, NodePtr lhs, const token *op, NodePtr rhs) {
     auto build = cast_builder(builder);
-    return build->toForeign(build->blockPass(amper, build->cast_node(arg)));
+    return build->op_assign(takeNode(std::move(lhs)), op, takeNode(std::move(rhs)));
 }
 
-ForeignPtr blockarg(SelfPtr builder, const token *amper, const token *name) {
+NodePtr optarg_(SelfPtr builder, const token *name, const token *eql, NodePtr value) {
     auto build = cast_builder(builder);
-    return build->toForeign(build->blockarg(amper, name));
+    return build->optarg_(name, eql, takeNode(std::move(value)));
 }
 
-ForeignPtr callLambda(SelfPtr builder, const token *lambda) {
+NodePtr p_ident(SelfPtr builder, const token *tok) {
     auto build = cast_builder(builder);
-    return build->toForeign(build->callLambda(lambda));
+    return build->p_ident(tok);
 }
 
-ForeignPtr call_method(SelfPtr builder, ForeignPtr receiver, const token *dot, const token *selector,
-                       const token *lparen, const node_list *args, const token *rparen) {
+NodePtr pair(SelfPtr builder, NodePtr key, const token *assoc, NodePtr value) {
     auto build = cast_builder(builder);
-    return build->toForeign(
-        build->call_method(build->cast_node(receiver), dot, selector, lparen, build->convertNodeList(args), rparen));
+    return build->pair(takeNode(std::move(key)), assoc, takeNode(std::move(value)));
 }
 
-ForeignPtr call_method_error(SelfPtr builder, ForeignPtr receiver, const token *dot) {
+NodePtr pair_keyword(SelfPtr builder, const token *key, NodePtr value) {
     auto build = cast_builder(builder);
-    return build->toForeign(build->call_method_error(build->cast_node(receiver), dot));
+    return build->pair_keyword(key, takeNode(std::move(value)));
 }
 
-ForeignPtr case_(SelfPtr builder, const token *case_, ForeignPtr expr, const node_list *whenBodies,
-                 const token *elseTok, ForeignPtr elseBody, const token *end) {
+NodePtr pair_label(SelfPtr builder, const token *key) {
     auto build = cast_builder(builder);
-    return build->toForeign(build->case_(case_, build->cast_node(expr), build->convertNodeList(whenBodies), elseTok,
-                                         build->cast_node(elseBody), end));
+    return build->pair_label(key);
 }
 
-ForeignPtr case_error(SelfPtr builder, const token *case_, ForeignPtr cond, const token *end) {
+NodePtr pair_quoted(SelfPtr builder, const token *begin, node_list *parts, const token *end, NodePtr value) {
     auto build = cast_builder(builder);
-    return build->toForeign(build->case_error(case_, build->cast_node(cond), end));
+    return build->pair_quoted(begin, build->convertNodeList(parts), end, takeNode(std::move(value)));
 }
 
-ForeignPtr case_match(SelfPtr builder, const token *case_, ForeignPtr expr, const node_list *inBodies,
-                      const token *elseTok, ForeignPtr elseBody, const token *end) {
+NodePtr pin(SelfPtr builder, const token *tok, NodePtr var) {
     auto build = cast_builder(builder);
-    return build->toForeign(build->case_match(case_, build->cast_node(expr), build->convertNodeList(inBodies), elseTok,
-                                              build->cast_node(elseBody), end));
+    return build->pin(tok, takeNode(std::move(var)));
 }
 
-ForeignPtr character(SelfPtr builder, const token *char_) {
+NodePtr postexe(SelfPtr builder, const token *begin, NodePtr node, const token *rbrace) {
     auto build = cast_builder(builder);
-    return build->toForeign(build->character(char_));
+    return build->postexe(begin, takeNode(std::move(node)), rbrace);
 }
 
-ForeignPtr complex(SelfPtr builder, const token *tok) {
-    // The token can include include an 'r' suffix (e.g. "1r" for `1ri`),
-    // which later gets stripped out during desugar.
+NodePtr preexe(SelfPtr builder, const token *begin, NodePtr node, const token *rbrace) {
     auto build = cast_builder(builder);
-    return build->toForeign(build->complex(tok));
+    return build->preexe(begin, takeNode(std::move(node)), rbrace);
 }
 
-ForeignPtr compstmt(SelfPtr builder, const node_list *node) {
+NodePtr procarg0(SelfPtr builder, NodePtr arg) {
     auto build = cast_builder(builder);
-    return build->toForeign(build->compstmt(build->convertNodeList(node)));
+    return build->procarg0(takeNode(std::move(arg)));
 }
 
-ForeignPtr condition(SelfPtr builder, const token *cond_tok, ForeignPtr cond, const token *then, ForeignPtr ifTrue,
-                     const token *else_, ForeignPtr ifFalse, const token *end) {
+NodePtr range_exclusive(SelfPtr builder, NodePtr lhs, const token *oper, NodePtr rhs) {
     auto build = cast_builder(builder);
-    return build->toForeign(build->condition(cond_tok, build->cast_node(cond), then, build->cast_node(ifTrue), else_,
-                                             build->cast_node(ifFalse), end));
+    return build->range_exclusive(takeNode(std::move(lhs)), oper, takeNode(std::move(rhs)));
 }
 
-ForeignPtr conditionMod(SelfPtr builder, ForeignPtr ifTrue, ForeignPtr ifFalse, ForeignPtr cond) {
+NodePtr range_inclusive(SelfPtr builder, NodePtr lhs, const token *oper, NodePtr rhs) {
     auto build = cast_builder(builder);
-    return build->toForeign(
-        build->conditionMod(build->cast_node(ifTrue), build->cast_node(ifFalse), build->cast_node(cond)));
+    return build->range_inclusive(takeNode(std::move(lhs)), oper, takeNode(std::move(rhs)));
 }
 
-ForeignPtr const_(SelfPtr builder, const token *name) {
+NodePtr rational(SelfPtr builder, const token *tok) {
     auto build = cast_builder(builder);
-    return build->toForeign(build->const_(name));
+    return build->rational(tok);
 }
 
-ForeignPtr constFetch(SelfPtr builder, ForeignPtr scope, const token *colon, const token *name) {
+NodePtr regexp_compose(SelfPtr builder, const token *begin, node_list *parts, const token *end, NodePtr options) {
     auto build = cast_builder(builder);
-    return build->toForeign(build->constFetch(build->cast_node(scope), colon, name));
+    return build->regexp_compose(begin, build->convertNodeList(parts), end, takeNode(std::move(options)));
 }
 
-ForeignPtr constFetchError(SelfPtr builder, ForeignPtr scope, const token *colon) {
+NodePtr regexp_options(SelfPtr builder, const token *regopt) {
     auto build = cast_builder(builder);
-    return build->toForeign(build->constFetchError(build->cast_node(scope), colon));
+    return build->regexp_options(regopt);
 }
 
-ForeignPtr const_pattern(SelfPtr builder, ForeignPtr const_, const token *begin, ForeignPtr pattern, const token *end) {
+NodePtr rescue_body(SelfPtr builder, const token *rescue, NodePtr excList, const token *assoc, NodePtr excVar,
+                    const token *then, NodePtr body) {
     auto build = cast_builder(builder);
-    return build->toForeign(build->const_pattern(build->cast_node(const_), begin, build->cast_node(pattern), end));
+    return build->rescue_body(rescue, takeNode(std::move(excList)), assoc, takeNode(std::move(excVar)), then,
+                              takeNode(std::move(body)));
 }
 
-ForeignPtr constGlobal(SelfPtr builder, const token *colon, const token *name) {
+NodePtr restarg(SelfPtr builder, const token *star, const token *name) {
     auto build = cast_builder(builder);
-    return build->toForeign(build->constGlobal(colon, name));
+    return build->restarg(star, name);
 }
 
-ForeignPtr constOpAssignable(SelfPtr builder, ForeignPtr node) {
+NodePtr implicit_restarg(SelfPtr builder, const token *trailingComma) {
     auto build = cast_builder(builder);
-    return build->toForeign(build->constOpAssignable(build->cast_node(node)));
+    return build->implicit_restarg(trailingComma);
 }
 
-ForeignPtr cvar(SelfPtr builder, const token *tok) {
+NodePtr self_(SelfPtr builder, const token *tok) {
     auto build = cast_builder(builder);
-    return build->toForeign(build->cvar(tok));
+    return build->self_(tok);
 }
 
-ForeignPtr dedentString(SelfPtr builder, ForeignPtr node, size_t dedentLevel) {
+NodePtr shadowarg(SelfPtr builder, const token *name) {
     auto build = cast_builder(builder);
-    return build->toForeign(build->dedentString(build->cast_node(node), dedentLevel));
+    return build->shadowarg(name);
 }
 
-ForeignPtr def_class(SelfPtr builder, const token *class_, ForeignPtr name, const token *lt_, ForeignPtr superclass,
-                     ForeignPtr body, const token *end_) {
+NodePtr splat(SelfPtr builder, const token *star, NodePtr arg) {
     auto build = cast_builder(builder);
-    return build->toForeign(build->def_class(class_, build->cast_node(name), lt_, build->cast_node(superclass),
-                                             build->cast_node(body), end_));
+    return build->splat(star, takeNode(std::move(arg)));
 }
 
-ForeignPtr defMethod(SelfPtr builder, ForeignPtr defHead, ForeignPtr args, ForeignPtr body, const token *end) {
+NodePtr splat_mlhs(SelfPtr builder, const token *star, NodePtr arg) {
     auto build = cast_builder(builder);
-    return build->toForeign(
-        build->defMethod(build->cast_node(defHead), build->cast_node(args), build->cast_node(body), end));
+    return build->splat_mlhs(star, takeNode(std::move(arg)));
 }
 
-ForeignPtr defModule(SelfPtr builder, const token *module, ForeignPtr name, ForeignPtr body, const token *end_) {
+NodePtr string_(SelfPtr builder, const token *string_) {
     auto build = cast_builder(builder);
-    return build->toForeign(build->defModule(module, build->cast_node(name), build->cast_node(body), end_));
+    return build->string(string_);
 }
 
-ForeignPtr defnHead(SelfPtr builder, const token *def, const token *name) {
+NodePtr string_compose(SelfPtr builder, const token *begin, node_list *parts, const token *end) {
     auto build = cast_builder(builder);
-    return build->toForeign(build->defnHead(def, name));
+    return build->string_compose(begin, build->convertNodeList(parts), end);
 }
 
-ForeignPtr defnHeadError(SelfPtr builder, const token *def) {
+NodePtr string_internal(SelfPtr builder, const token *string_) {
     auto build = cast_builder(builder);
-    return build->toForeign(build->defnHeadError(def));
+    return build->string_internal(string_);
 }
 
-ForeignPtr def_sclass(SelfPtr builder, const token *class_, const token *lshft_, ForeignPtr expr, ForeignPtr body,
-                      const token *end_) {
+NodePtr symbol(SelfPtr builder, const token *symbol) {
     auto build = cast_builder(builder);
-    return build->toForeign(build->def_sclass(class_, lshft_, build->cast_node(expr), build->cast_node(body), end_));
+    return build->symbol(symbol);
 }
 
-ForeignPtr defsHead(SelfPtr builder, const token *def, ForeignPtr definee, const token *dot, const token *name) {
+NodePtr symbol_compose(SelfPtr builder, const token *begin, node_list *parts, const token *end) {
     auto build = cast_builder(builder);
-    return build->toForeign(build->defsHead(def, build->cast_node(definee), dot, name));
+    return build->symbol_compose(begin, build->convertNodeList(parts), end);
 }
 
-ForeignPtr defsHeadError(SelfPtr builder, const token *def, ForeignPtr definee, const token *dot) {
+NodePtr symbol_internal(SelfPtr builder, const token *symbol) {
     auto build = cast_builder(builder);
-    return build->toForeign(build->defsHeadError(def, build->cast_node(definee), dot));
+    return build->symbol_internal(symbol);
 }
 
-ForeignPtr defEndlessMethod(SelfPtr builder, ForeignPtr defHead, ForeignPtr args, const token *equal, ForeignPtr body) {
+NodePtr symbols_compose(SelfPtr builder, const token *begin, node_list *parts, const token *end) {
     auto build = cast_builder(builder);
-    return build->toForeign(
-        build->defEndlessMethod(build->cast_node(defHead), build->cast_node(args), equal, build->cast_node(body)));
+    return build->symbols_compose(begin, build->convertNodeList(parts), end);
 }
 
-ForeignPtr defEndlessSingleton(SelfPtr builder, ForeignPtr defHead, ForeignPtr args, const token *equal,
-                               ForeignPtr body) {
+NodePtr ternary(SelfPtr builder, NodePtr cond, const token *question, NodePtr ifTrue, const token *colon,
+                NodePtr ifFalse) {
     auto build = cast_builder(builder);
-    return build->toForeign(
-        build->defEndlessSingleton(build->cast_node(defHead), build->cast_node(args), equal, build->cast_node(body)));
+    return build->ternary(takeNode(std::move(cond)), question, takeNode(std::move(ifTrue)), colon,
+                          takeNode(std::move(ifFalse)));
 }
 
-ForeignPtr defSingleton(SelfPtr builder, ForeignPtr defHead, ForeignPtr args, ForeignPtr body, const token *end) {
+NodePtr true_(SelfPtr builder, const token *tok) {
     auto build = cast_builder(builder);
-    return build->toForeign(
-        build->defSingleton(build->cast_node(defHead), build->cast_node(args), build->cast_node(body), end));
+    return build->true_(tok);
 }
 
-ForeignPtr empty_else(SelfPtr builder, const token *tok) {
+NodePtr truncateBodyStmt(SelfPtr builder, NodePtr body, const token *truncateToken) {
     auto build = cast_builder(builder);
-    return build->toForeign(build->empty_else(tok));
+    return build->truncateBodyStmt(takeNode(std::move(body)), truncateToken);
 }
 
-ForeignPtr encodingLiteral(SelfPtr builder, const token *tok) {
+NodePtr unary_op(SelfPtr builder, const token *oper, NodePtr receiver) {
     auto build = cast_builder(builder);
-    return build->toForeign(build->encodingLiteral(tok));
+    return build->unary_op(oper, takeNode(std::move(receiver)));
 }
 
-ForeignPtr error_node(SelfPtr builder, size_t begin, size_t end) {
+NodePtr undefMethod(SelfPtr builder, const token *undef, node_list *name_list) {
     auto build = cast_builder(builder);
-    return build->toForeign(build->error_node(begin, end));
+    return build->undefMethod(undef, build->convertNodeList(name_list));
 }
 
-ForeignPtr false_(SelfPtr builder, const token *tok) {
+NodePtr unless_guard(SelfPtr builder, const token *unlessGuard, NodePtr unlessBody) {
     auto build = cast_builder(builder);
-    return build->toForeign(build->false_(tok));
+    return build->unless_guard(unlessGuard, takeNode(std::move(unlessBody)));
 }
 
-ForeignPtr find_pattern(SelfPtr builder, const token *lbrack_t, const node_list *elements, const token *rbrack_t) {
+NodePtr when(SelfPtr builder, const token *when, node_list *patterns, const token *then, NodePtr body) {
     auto build = cast_builder(builder);
-    return build->toForeign(build->find_pattern(lbrack_t, build->convertNodeList(elements), rbrack_t));
+    return build->when(when, build->convertNodeList(patterns), then, takeNode(std::move(body)));
 }
 
-ForeignPtr fileLiteral(SelfPtr builder, const token *tok) {
+NodePtr word(SelfPtr builder, node_list *parts) {
     auto build = cast_builder(builder);
-    return build->toForeign(build->fileLiteral(tok));
+    return build->word(build->convertNodeList(parts));
 }
 
-ForeignPtr float_(SelfPtr builder, const token *tok) {
+NodePtr words_compose(SelfPtr builder, const token *begin, node_list *parts, const token *end) {
     auto build = cast_builder(builder);
-    return build->toForeign(build->float_(tok));
+    return build->words_compose(begin, build->convertNodeList(parts), end);
 }
 
-ForeignPtr floatComplex(SelfPtr builder, const token *tok) {
-    // The token can include include an 'r' suffix (e.g. "1r" for `1ri`),
-    // which later gets stripped out during desugar.
+NodePtr xstring_compose(SelfPtr builder, const token *begin, node_list *parts, const token *end) {
     auto build = cast_builder(builder);
-    return build->toForeign(build->floatComplex(tok));
-}
-
-ForeignPtr for_(SelfPtr builder, const token *for_, ForeignPtr iterator, const token *in_, ForeignPtr iteratee,
-                const token *do_, ForeignPtr body, const token *end) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->for_(for_, build->cast_node(iterator), in_, build->cast_node(iteratee), do_,
-                                        build->cast_node(body), end));
-}
-
-ForeignPtr forward_arg(SelfPtr builder, const token *begin, const token *dots, const token *end) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->forward_arg(begin, dots, end));
-}
-
-ForeignPtr forwarded_args(SelfPtr builder, const token *dots) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->forwarded_args(dots));
-}
-
-ForeignPtr forwarded_restarg(SelfPtr builder, const token *star) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->forwarded_restarg(star));
-}
-
-ForeignPtr forwarded_kwrestarg(SelfPtr builder, const token *dstar) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->forwarded_kwrestarg(dstar));
-}
-
-ForeignPtr gvar(SelfPtr builder, const token *tok) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->gvar(tok));
-}
-
-ForeignPtr hash_pattern(SelfPtr builder, const token *begin, const node_list *kwargs, const token *end) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->hash_pattern(begin, build->convertNodeList(kwargs), end));
-}
-
-ForeignPtr if_guard(SelfPtr builder, const token *tok, ForeignPtr ifBody) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->if_guard(tok, build->cast_node(ifBody)));
-}
-
-ForeignPtr ident(SelfPtr builder, const token *tok) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->ident(tok));
-}
-
-ForeignPtr in_pattern(SelfPtr builder, const token *tok, ForeignPtr pattern, ForeignPtr guard, const token *thenToken,
-                      ForeignPtr body) {
-    auto build = cast_builder(builder);
-    return build->toForeign(
-        build->in_pattern(tok, build->cast_node(pattern), build->cast_node(guard), thenToken, build->cast_node(body)));
-}
-
-ForeignPtr index(SelfPtr builder, ForeignPtr receiver, const token *lbrack, const node_list *indexes,
-                 const token *rbrack) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->index(build->cast_node(receiver), lbrack, build->convertNodeList(indexes), rbrack));
-}
-
-ForeignPtr indexAsgn(SelfPtr builder, ForeignPtr receiver, const token *lbrack, const node_list *indexes,
-                     const token *rbrack) {
-    auto build = cast_builder(builder);
-    return build->toForeign(
-        build->indexAsgn(build->cast_node(receiver), lbrack, build->convertNodeList(indexes), rbrack));
-}
-
-ForeignPtr integer(SelfPtr builder, const token *tok) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->integer(tok));
-}
-
-ForeignPtr itparams(SelfPtr builder, const token *tok, const node_list *declaringNodes) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->itparams(tok, build->convertNodeList(declaringNodes)));
-}
-
-ForeignPtr ivar(SelfPtr builder, const token *tok) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->ivar(tok));
-}
-
-ForeignPtr keywordBreak(SelfPtr builder, const token *keyword, const token *lparen, const node_list *args,
-                        const token *rparen) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->keywordBreak(keyword, lparen, build->convertNodeList(args), rparen));
-}
-
-ForeignPtr keywordDefined(SelfPtr builder, const token *keyword, const token *lparen, ForeignPtr arg,
-                          const token *rparen) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->keywordDefined(keyword, lparen, build->cast_node(arg), rparen));
-}
-
-ForeignPtr keywordNext(SelfPtr builder, const token *keyword, const token *lparen, const node_list *args,
-                       const token *rparen) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->keywordNext(keyword, lparen, build->convertNodeList(args), rparen));
-}
-
-ForeignPtr keywordRedo(SelfPtr builder, const token *keyword) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->keywordRedo(keyword));
-}
-
-ForeignPtr keywordRetry(SelfPtr builder, const token *keyword) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->keywordRetry(keyword));
-}
-
-ForeignPtr keywordReturn(SelfPtr builder, const token *keyword, const token *lparen, const node_list *args,
-                         const token *rparen) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->keywordReturn(keyword, lparen, build->convertNodeList(args), rparen));
-}
-
-ForeignPtr keywordSuper(SelfPtr builder, const token *keyword, const token *lparen, const node_list *args,
-                        const token *rparen) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->keywordSuper(keyword, lparen, build->convertNodeList(args), rparen));
-}
-
-ForeignPtr keywordYield(SelfPtr builder, const token *keyword, const token *lparen, const node_list *args,
-                        const token *rparen) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->keywordYield(keyword, lparen, build->convertNodeList(args), rparen));
-}
-
-ForeignPtr keywordZsuper(SelfPtr builder, const token *keyword) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->keywordZsuper(keyword));
-}
-
-ForeignPtr kwarg(SelfPtr builder, const token *name) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->kwarg(name));
-}
-
-ForeignPtr kwoptarg(SelfPtr builder, const token *name, ForeignPtr value) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->kwoptarg(name, build->cast_node(value)));
-}
-
-ForeignPtr kwnilarg(SelfPtr builder, ForeignPtr node) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->kwnilarg(build->cast_node(node)));
-}
-
-ForeignPtr kwrestarg(SelfPtr builder, const token *dstar, const token *name) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->kwrestarg(dstar, name));
-}
-
-ForeignPtr kwsplat(SelfPtr builder, const token *dstar, ForeignPtr arg) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->kwsplat(dstar, build->cast_node(arg)));
-}
-
-ForeignPtr line_literal(SelfPtr builder, const token *tok) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->line_literal(tok));
-}
-
-ForeignPtr logicalAnd(SelfPtr builder, ForeignPtr lhs, const token *op, ForeignPtr rhs) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->logicalAnd(build->cast_node(lhs), op, build->cast_node(rhs)));
-}
-
-ForeignPtr logicalOr(SelfPtr builder, ForeignPtr lhs, const token *op, ForeignPtr rhs) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->logicalOr(build->cast_node(lhs), op, build->cast_node(rhs)));
-}
-
-ForeignPtr loopUntil(SelfPtr builder, const token *keyword, ForeignPtr cond, const token *do_, ForeignPtr body,
-                     const token *end) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->loopUntil(keyword, build->cast_node(cond), do_, build->cast_node(body), end));
-}
-
-ForeignPtr loopUntil_mod(SelfPtr builder, ForeignPtr body, ForeignPtr cond) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->loopUntil_mod(build->cast_node(body), build->cast_node(cond)));
-}
-
-ForeignPtr loop_while(SelfPtr builder, const token *keyword, ForeignPtr cond, const token *do_, ForeignPtr body,
-                      const token *end) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->loop_while(keyword, build->cast_node(cond), do_, build->cast_node(body), end));
-}
-
-ForeignPtr loop_while_mod(SelfPtr builder, ForeignPtr body, ForeignPtr cond) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->loop_while_mod(build->cast_node(body), build->cast_node(cond)));
-}
-
-ForeignPtr match_alt(SelfPtr builder, ForeignPtr left, const token *pipe, ForeignPtr right) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->match_alt(build->cast_node(left), pipe, build->cast_node(right)));
-}
-
-ForeignPtr match_as(SelfPtr builder, ForeignPtr value, const token *assoc, ForeignPtr as) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->match_as(build->cast_node(value), assoc, build->cast_node(as)));
-}
-
-ForeignPtr match_label(SelfPtr builder, ForeignPtr label) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->match_label(build->cast_node(label)));
-}
-
-ForeignPtr match_pattern(SelfPtr builder, ForeignPtr lhs, const token *tok, ForeignPtr rhs) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->match_pattern(build->cast_node(lhs), tok, build->cast_node(rhs)));
-}
-
-ForeignPtr match_pattern_p(SelfPtr builder, ForeignPtr lhs, const token *tok, ForeignPtr rhs) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->match_pattern_p(build->cast_node(lhs), tok, build->cast_node(rhs)));
-}
-
-ForeignPtr match_nil_pattern(SelfPtr builder, const token *dstar, const token *nil) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->match_nil_pattern(dstar, nil));
-}
-
-ForeignPtr match_op(SelfPtr builder, ForeignPtr receiver, const token *oper, ForeignPtr arg) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->match_op(build->cast_node(receiver), oper, build->cast_node(arg)));
-}
-
-ForeignPtr match_pair(SelfPtr builder, ForeignPtr label, ForeignPtr value) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->match_pair(build->cast_node(label), build->cast_node(value)));
-}
-
-ForeignPtr match_rest(SelfPtr builder, const token *star, const token *name) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->match_rest(star, name));
-}
-
-ForeignPtr match_var(SelfPtr builder, const token *name) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->match_var(name));
-}
-
-ForeignPtr match_with_trailing_comma(SelfPtr builder, ForeignPtr match) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->match_with_trailing_comma(build->cast_node(match)));
-}
-
-ForeignPtr multi_assign(SelfPtr builder, ForeignPtr mlhs, ForeignPtr rhs) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->multi_assign(build->cast_node(mlhs), build->cast_node(rhs)));
-}
-
-ForeignPtr multi_lhs(SelfPtr builder, const token *begin, const node_list *items, const token *end) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->multi_lhs(begin, build->convertNodeList(items), end));
-}
-
-ForeignPtr multi_lhs1(SelfPtr builder, const token *begin, ForeignPtr item, const token *end) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->multi_lhs1(begin, build->cast_node(item), end));
-}
-
-ForeignPtr nil(SelfPtr builder, const token *tok) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->nil(tok));
-}
-
-ForeignPtr not_op(SelfPtr builder, const token *not_, const token *begin, ForeignPtr receiver, const token *end) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->not_op(not_, begin, build->cast_node(receiver), end));
-}
-
-ForeignPtr nth_ref(SelfPtr builder, const token *tok) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->nth_ref(tok));
-}
-
-ForeignPtr numparams(SelfPtr builder, const token *tok, const node_list *declaringNodes) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->numparams(tok, build->convertNodeList(declaringNodes)));
-}
-
-ForeignPtr numblock(SelfPtr builder, ForeignPtr methodCall, const token *begin, ForeignPtr args, ForeignPtr body,
-                    const token *end) {
-    auto build = cast_builder(builder);
-    return build->toForeign(
-        build->block(build->cast_node(methodCall), begin, build->cast_node(args), build->cast_node(body), end));
-}
-
-ForeignPtr op_assign(SelfPtr builder, ForeignPtr lhs, const token *op, ForeignPtr rhs) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->op_assign(build->cast_node(lhs), op, build->cast_node(rhs)));
-}
-
-ForeignPtr optarg_(SelfPtr builder, const token *name, const token *eql, ForeignPtr value) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->optarg_(name, eql, build->cast_node(value)));
-}
-
-ForeignPtr p_ident(SelfPtr builder, const token *tok) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->p_ident(tok));
-}
-
-ForeignPtr pair(SelfPtr builder, ForeignPtr key, const token *assoc, ForeignPtr value) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->pair(build->cast_node(key), assoc, build->cast_node(value)));
-}
-
-ForeignPtr pair_keyword(SelfPtr builder, const token *key, ForeignPtr value) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->pair_keyword(key, build->cast_node(value)));
-}
-
-ForeignPtr pair_label(SelfPtr builder, const token *key) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->pair_label(key));
-}
-
-ForeignPtr pair_quoted(SelfPtr builder, const token *begin, const node_list *parts, const token *end,
-                       ForeignPtr value) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->pair_quoted(begin, build->convertNodeList(parts), end, build->cast_node(value)));
-}
-
-ForeignPtr pin(SelfPtr builder, const token *tok, ForeignPtr var) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->pin(tok, build->cast_node(var)));
-}
-
-ForeignPtr postexe(SelfPtr builder, const token *begin, ForeignPtr node, const token *rbrace) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->postexe(begin, build->cast_node(node), rbrace));
-}
-
-ForeignPtr preexe(SelfPtr builder, const token *begin, ForeignPtr node, const token *rbrace) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->preexe(begin, build->cast_node(node), rbrace));
-}
-
-ForeignPtr procarg0(SelfPtr builder, ForeignPtr arg) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->procarg0(build->cast_node(arg)));
-}
-
-ForeignPtr range_exclusive(SelfPtr builder, ForeignPtr lhs, const token *oper, ForeignPtr rhs) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->range_exclusive(build->cast_node(lhs), oper, build->cast_node(rhs)));
-}
-
-ForeignPtr range_inclusive(SelfPtr builder, ForeignPtr lhs, const token *oper, ForeignPtr rhs) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->range_inclusive(build->cast_node(lhs), oper, build->cast_node(rhs)));
-}
-
-ForeignPtr rational(SelfPtr builder, const token *tok) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->rational(tok));
-}
-
-ForeignPtr regexp_compose(SelfPtr builder, const token *begin, const node_list *parts, const token *end,
-                          ForeignPtr options) {
-    auto build = cast_builder(builder);
-    return build->toForeign(
-        build->regexp_compose(begin, build->convertNodeList(parts), end, build->cast_node(options)));
-}
-
-ForeignPtr regexp_options(SelfPtr builder, const token *regopt) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->regexp_options(regopt));
-}
-
-ForeignPtr rescue_body(SelfPtr builder, const token *rescue, ForeignPtr excList, const token *assoc, ForeignPtr excVar,
-                       const token *then, ForeignPtr body) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->rescue_body(rescue, build->cast_node(excList), assoc, build->cast_node(excVar), then,
-                                               build->cast_node(body)));
-}
-
-ForeignPtr restarg(SelfPtr builder, const token *star, const token *name) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->restarg(star, name));
-}
-
-ForeignPtr implicit_restarg(SelfPtr builder, const token *trailingComma) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->implicit_restarg(trailingComma));
-}
-
-ForeignPtr self_(SelfPtr builder, const token *tok) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->self_(tok));
-}
-
-ForeignPtr shadowarg(SelfPtr builder, const token *name) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->shadowarg(name));
-}
-
-ForeignPtr splat(SelfPtr builder, const token *star, ForeignPtr arg) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->splat(star, build->cast_node(arg)));
-}
-
-ForeignPtr splat_mlhs(SelfPtr builder, const token *star, ForeignPtr arg) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->splat_mlhs(star, build->cast_node(arg)));
-}
-
-ForeignPtr string_(SelfPtr builder, const token *string_) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->string(string_));
-}
-
-ForeignPtr string_compose(SelfPtr builder, const token *begin, const node_list *parts, const token *end) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->string_compose(begin, build->convertNodeList(parts), end));
-}
-
-ForeignPtr string_internal(SelfPtr builder, const token *string_) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->string_internal(string_));
-}
-
-ForeignPtr symbol(SelfPtr builder, const token *symbol) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->symbol(symbol));
-}
-
-ForeignPtr symbol_compose(SelfPtr builder, const token *begin, const node_list *parts, const token *end) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->symbol_compose(begin, build->convertNodeList(parts), end));
-}
-
-ForeignPtr symbol_internal(SelfPtr builder, const token *symbol) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->symbol_internal(symbol));
-}
-
-ForeignPtr symbols_compose(SelfPtr builder, const token *begin, const node_list *parts, const token *end) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->symbols_compose(begin, build->convertNodeList(parts), end));
-}
-
-ForeignPtr ternary(SelfPtr builder, ForeignPtr cond, const token *question, ForeignPtr ifTrue, const token *colon,
-                   ForeignPtr ifFalse) {
-    auto build = cast_builder(builder);
-    return build->toForeign(
-        build->ternary(build->cast_node(cond), question, build->cast_node(ifTrue), colon, build->cast_node(ifFalse)));
-}
-
-ForeignPtr true_(SelfPtr builder, const token *tok) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->true_(tok));
-}
-
-ForeignPtr truncateBodyStmt(SelfPtr builder, ForeignPtr body, const token *truncateToken) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->truncateBodyStmt(build->cast_node(body), truncateToken));
-}
-
-ForeignPtr unary_op(SelfPtr builder, const token *oper, ForeignPtr receiver) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->unary_op(oper, build->cast_node(receiver)));
-}
-
-ForeignPtr undefMethod(SelfPtr builder, const token *undef, const node_list *name_list) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->undefMethod(undef, build->convertNodeList(name_list)));
-}
-
-ForeignPtr unless_guard(SelfPtr builder, const token *unlessGuard, ForeignPtr unlessBody) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->unless_guard(unlessGuard, build->cast_node(unlessBody)));
-}
-
-ForeignPtr when(SelfPtr builder, const token *when, const node_list *patterns, const token *then, ForeignPtr body) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->when(when, build->convertNodeList(patterns), then, build->cast_node(body)));
-}
-
-ForeignPtr word(SelfPtr builder, const node_list *parts) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->word(build->convertNodeList(parts)));
-}
-
-ForeignPtr words_compose(SelfPtr builder, const token *begin, const node_list *parts, const token *end) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->words_compose(begin, build->convertNodeList(parts), end));
-}
-
-ForeignPtr xstring_compose(SelfPtr builder, const token *begin, const node_list *parts, const token *end) {
-    auto build = cast_builder(builder);
-    return build->toForeign(build->xstring_compose(begin, build->convertNodeList(parts), end));
+    return build->xstring_compose(begin, build->convertNodeList(parts), end);
 }
 }; // namespace
 
@@ -2783,7 +2752,7 @@ namespace sorbet::parser {
 
 unique_ptr<Node> Builder::build(ruby_parser::base_driver *driver, bool trace) const {
     impl_->driver_ = driver;
-    return impl_->cast_node(driver->parse(impl_.get(), trace));
+    return takeNode(driver->parse(impl_.get(), trace));
 }
 
 struct ruby_parser::builder Builder::interface = {

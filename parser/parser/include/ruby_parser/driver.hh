@@ -18,12 +18,9 @@ namespace ruby_parser {
 
 struct node_list {
     node_list() = default;
-    node_list(ForeignPtr node) {
-        nodes_.emplace_back(node);
+    node_list(NodePtr node) {
+        nodes_.emplace_back(std::move(node));
     }
-
-    node_list &operator=(const ForeignPtr &other) = delete;
-    node_list &operator=(ForeignPtr &&other) = delete;
 
     inline size_t size() const {
         return nodes_.size();
@@ -33,20 +30,20 @@ struct node_list {
         return nodes_.empty();
     }
 
-    inline void emplace_back(const ForeignPtr &ptr) {
-        nodes_.emplace_back(ptr);
+    inline void emplace_back(NodePtr ptr) {
+        nodes_.emplace_back(std::move(ptr));
     }
 
-    inline void push_front(const ForeignPtr &ptr) {
-        nodes_.insert(nodes_.begin(), ptr);
+    inline void push_front(NodePtr ptr) {
+        nodes_.insert(nodes_.begin(), std::move(ptr));
     }
 
-    inline absl::Span<const ForeignPtr> nodes() const {
+    inline absl::Span<NodePtr> nodes() {
         return absl::MakeSpan(nodes_);
     }
 
-    inline ForeignPtr at(size_t n) const {
-        return nodes_.at(n);
+    inline NodePtr take(size_t n) {
+        return std::move(nodes_.at(n));
     }
 
     inline void concat(node_list *other) {
@@ -55,7 +52,7 @@ struct node_list {
     }
 
 protected:
-    std::vector<ForeignPtr> nodes_;
+    std::vector<NodePtr> nodes_;
 };
 
 struct delimited_node_list {
@@ -70,28 +67,28 @@ struct delimited_node_list {
 
 struct delimited_block {
     delimited_block() = default;
-    delimited_block(const token_t &begin, ForeignPtr args, ForeignPtr body, const token_t &end)
-        : begin(begin), args(args), body(body), end(end) {}
+    delimited_block(const token_t &begin, NodePtr args, NodePtr body, const token_t &end)
+        : begin(begin), args(std::move(args)), body(std::move(body)), end(end) {}
 
     token_t begin = nullptr;
-    ForeignPtr args = nullptr;
-    ForeignPtr body = nullptr;
+    NodePtr args = nullptr;
+    NodePtr body = nullptr;
     token_t end = nullptr;
 };
 
 struct node_with_token {
     node_with_token() = default;
-    node_with_token(const token_t &token_, ForeignPtr node_) : tok(token_), nod(node_) {}
+    node_with_token(const token_t &token_, NodePtr node_) : tok(token_), nod(std::move(node_)) {}
 
     token_t tok = nullptr;
-    ForeignPtr nod = nullptr;
+    NodePtr nod = nullptr;
 };
 
 struct node_with_context {
     node_with_context() = default;
-    node_with_context(ForeignPtr node, Context context) : node(node), context(context) {}
+    node_with_context(NodePtr node, Context context) : node(std::move(node)), context(context) {}
 
-    ForeignPtr node = nullptr;
+    NodePtr node = nullptr;
     Context context;
 };
 
@@ -341,7 +338,7 @@ public:
 
     bool pending_error;
     size_t def_level;
-    ForeignPtr ast;
+    NodePtr ast;
     // true when in indentation-aware error recovery mode
     bool indentationAware;
     token_t last_token;
@@ -352,7 +349,7 @@ public:
     base_driver(std::string_view source, sorbet::StableStringStorage<> &scratch, const struct builder &builder,
                 bool traceLexer, bool indentationAware);
     virtual ~base_driver() {}
-    virtual ForeignPtr parse(SelfPtr self, bool traceParser) = 0;
+    virtual NodePtr parse(SelfPtr self, bool traceParser) = 0;
 
     bool valid_kwarg_name(const token *name) {
         char c = name->view().at(0);
@@ -441,8 +438,8 @@ public:
     //
     // `headerEndPos` should be the end of the line immediately before the start of the body. It's
     // what we rewind to if even the first thing in the body is improperly indented.
-    ForeignPtr rewind_and_munge_body_if_dedented(SelfPtr self, token_t defToken, size_t headerEndPos, ForeignPtr body,
-                                                 token_t bodyStartToken, token_t lastTokBeforeDedent, token_t endToken);
+    NodePtr rewind_and_munge_body_if_dedented(SelfPtr self, token_t defToken, size_t headerEndPos, NodePtr body,
+                                              token_t bodyStartToken, token_t lastTokBeforeDedent, token_t endToken);
 
     void local_push();
     void local_pop();
@@ -467,7 +464,7 @@ class typedruby_release : public base_driver {
 public:
     typedruby_release(std::string_view source, sorbet::StableStringStorage<> &scratch, const struct builder &builder,
                       bool traceLexer, bool indentationAware);
-    virtual ForeignPtr parse(SelfPtr self, bool traceParser);
+    virtual NodePtr parse(SelfPtr self, bool traceParser);
     ~typedruby_release() {}
 };
 
@@ -475,7 +472,7 @@ class typedruby_debug : public base_driver {
 public:
     typedruby_debug(std::string_view source, sorbet::StableStringStorage<> &scratch, const struct builder &builder,
                     bool traceLexer, bool indentationAware);
-    virtual ForeignPtr parse(SelfPtr self, bool traceParser);
+    virtual NodePtr parse(SelfPtr self, bool traceParser);
     ~typedruby_debug() {}
 };
 
