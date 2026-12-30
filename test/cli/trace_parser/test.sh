@@ -9,4 +9,6 @@ trap 'rm -f "$tmp"' EXIT
 # The full output is too dependent on the productions in the parser.
 main/sorbet --silence-dev-message --trace-parser test/cli/trace_parser/trace_parser.rb > "$tmp" 2>&1
 
-head -n 4 "$tmp"
+grep -m 1 -x 'Starting parse' "$tmp"
+grep -m 1 -Eq '^Shifting token "?class"? ' "$tmp"
+echo "Shifted class token"

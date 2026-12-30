@@ -128,20 +128,7 @@ m4_register_toolchains(
     ],
 )
 
-load("@rules_bison//bison:bison.bzl", "bison_register_toolchains")
-
-bison_register_toolchains(
-    extra_copts = [
-        # Bundled gnulib formatting code triggers the macOS SDK's sprintf
-        # deprecation warning. Revisit when upgrading Bison's gnulib.
-        "-Wno-deprecated-declarations",
-        # Bison 3.3.2's bundled gnulib triggers this warning; remove for 3.8.2.
-        "-Wno-implicit-const-int-float-conversion",
-        # Bison 3.3.2's generated parse-gram.c sets gram_nerrs without using
-        # it. Revisit this suppression when upgrading the generator.
-        "-Wno-unused-but-set-variable",
-    ],
-)
+register_toolchains("//third_party/bison:toolchain")
 
 load("@com_google_protobuf//:protobuf_deps.bzl", "protobuf_deps")
 
