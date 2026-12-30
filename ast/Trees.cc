@@ -186,11 +186,11 @@ bool isa_reference(const ExpressionPtr &what) {
  */
 
 ClassDef::ClassDef(core::LocOffsets loc, core::LocOffsets declLoc, core::ClassOrModuleRef symbol, ExpressionPtr name,
-                   ANCESTORS_store ancestors, RHS_store rhs, ClassDef::Kind kind)
-    : loc(loc), declLoc(declLoc), symbol(symbol), kind(kind), rhs(std::move(rhs)), name(std::move(name)),
+                   ANCESTORS_store ancestors, RHS_store rhs, Flags flags)
+    : loc(loc), declLoc(declLoc), symbol(symbol), flags(flags), rhs(std::move(rhs)), name(std::move(name)),
       ancestors(std::move(ancestors)) {
     categoryCounterInc("trees", "classdef");
-    histogramInc("trees.classdef.kind", (int)kind);
+    histogramInc("trees.classdef.kind", (int)flags.kind);
     histogramInc("trees.classdef.ancestors", this->ancestors.size());
     histogramInc("trees.classdef.rhs", this->rhs.size());
     _sanityCheck();
@@ -273,15 +273,83 @@ Assign::Assign(core::LocOffsets loc, ExpressionPtr lhs, ExpressionPtr rhs)
 }
 
 Send::Send(core::LocOffsets loc, ExpressionPtr recv, core::NameRef fun, core::LocOffsets funLoc, uint16_t numPosArgs,
-           Send::ARGS_store args, Flags flags)
-    : loc(loc), fun(fun), funLoc(funLoc), flags(flags), numPosArgs_(numPosArgs), recv(std::move(recv)),
-      args(std::move(args)) {
+           Flags flags, InitArgs)
+    : loc(loc), fun(fun), funLoc(funLoc), flags(flags), numPosArgs_(numPosArgs), recv(move(recv)) {}
+
+Send::Send(core::LocOffsets loc, ExpressionPtr recv, core::NameRef fun, core::LocOffsets funLoc, uint16_t numPosArgs,
+           Send::ARGS_store input, Flags flags)
+    : Send(loc, move(recv), fun, funLoc, numPosArgs, input.size(), flags,
+           [&](absl::Span<ExpressionPtr> slots) { move(input.begin(), input.end(), slots.begin()); }) {}
+
+void Send::finishConstruction() {
     categoryCounterInc("trees", "send");
     if (hasBlock()) {
         counterInc("trees.send.with_block");
     }
-    histogramInc("trees.send.args", this->args.size());
+    histogramInc("trees.send.args", args().size());
     _sanityCheck();
+}
+
+// NB: We could use global operator new and delete below, but we'd have to spell out
+// the `* sizeof(ExpressionPtr)` everywhere.  Using `allocator<ExpressionPtr>` handles
+// all of that for us and also makes our code somewhat more like an implementation of
+// `std::vector` or similar.
+void Send::destroyArgs() noexcept {
+    if (argsKind == HEAP_ARGS) {
+        destroy_n(data.heap.data, data.heap.size);
+        allocator<ExpressionPtr>{}.deallocate(data.heap.data, data.heap.capacity);
+    } else {
+        destroy_at(&data.small);
+    }
+}
+
+Send::~Send() {
+    destroyArgs();
+}
+
+void Send::resizeArgs(size_t size) {
+    auto slots = args();
+    const auto oldSize = slots.size();
+    if (size == oldSize) {
+        return;
+    }
+    if (size <= EXPECTED_ARGS_COUNT) {
+        if (argsKind == HEAP_ARGS) {
+            const HeapArgs old = data.heap;
+            construct_at(&data.small);
+            move(old.data, old.data + size, data.small.slots);
+            destroy_n(old.data, old.size);
+            allocator<ExpressionPtr>{}.deallocate(old.data, old.capacity);
+        } else {
+            for (size_t i = size; i < oldSize; ++i) {
+                data.small.slots[i].reset();
+            }
+        }
+        argsKind = size;
+        return;
+    }
+
+    if (argsKind == HEAP_ARGS && size <= data.heap.capacity) {
+        if (size > oldSize) {
+            uninitialized_value_construct_n(data.heap.data + oldSize, size - oldSize);
+        } else {
+            destroy_n(data.heap.data + size, oldSize - size);
+        }
+        data.heap.size = size;
+        return;
+    }
+
+    if (size > UINT32_MAX) [[unlikely]] {
+        Exception::raise("Too many arguments to Send: {}", size);
+    }
+    // Exact fit when the final size is already known (unpickling/copying); geometric growth on later edits.
+    const auto capacity = static_cast<uint32_t>(max<uint64_t>(size, min<uint64_t>(UINT32_MAX, 2ull * oldSize)));
+    auto *fresh = allocator<ExpressionPtr>{}.allocate(capacity);
+    uninitialized_move_n(slots.begin(), oldSize, fresh);
+    uninitialized_value_construct_n(fresh + oldSize, size - oldSize);
+    destroyArgs();
+    construct_at(&data.heap, HeapArgs{fresh, static_cast<uint32_t>(size), capacity});
+    argsKind = HEAP_ARGS;
 }
 
 Cast::Cast(core::LocOffsets loc, core::TypePtr ty, ExpressionPtr arg, core::NameRef cast, ExpressionPtr typeExpr)
@@ -511,7 +579,7 @@ core::FoundClass::Kind ClassDef::kindToFoundClassKind(Kind kind) {
 
 string ClassDef::toStringWithTabs(const core::GlobalState &gs, int tabs) const {
     fmt::memory_buffer buf;
-    if (kind == ClassDef::Kind::Module) {
+    if (flags.kind == ClassDef::Kind::Module) {
         fmt::format_to(std::back_inserter(buf), "module ");
     } else {
         fmt::format_to(std::back_inserter(buf), "class ");
@@ -539,7 +607,7 @@ string ClassDef::showRaw(const core::GlobalState &gs, int tabs) const {
     fmt::memory_buffer buf;
     fmt::format_to(std::back_inserter(buf), "{}{{\n", nodeName());
     printTabs(buf, tabs + 1);
-    fmt::format_to(std::back_inserter(buf), "kind = {}\n", kind == ClassDef::Kind::Module ? "module" : "class");
+    fmt::format_to(std::back_inserter(buf), "kind = {}\n", flags.kind == ClassDef::Kind::Module ? "module" : "class");
     printTabs(buf, tabs + 1);
     fmt::format_to(std::back_inserter(buf), "name = {}\n", name.showRaw(gs, tabs + 1));
     printTabs(buf, tabs + 1);
@@ -1010,7 +1078,7 @@ string Rescue::showRaw(const core::GlobalState &gs, int tabs) const {
 string Send::toStringWithTabs(const core::GlobalState &gs, int tabs) const {
     fmt::memory_buffer buf;
     fmt::format_to(std::back_inserter(buf), "{}.{}", this->recv.toStringWithTabs(gs, tabs), this->fun.toString(gs));
-    printArgs(gs, buf, this->args, tabs);
+    printArgs(gs, buf, args(), tabs);
     if (this->hasBlock()) {
         fmt::format_to(std::back_inserter(buf), "{}", this->block()->toStringWithTabs(gs, tabs));
     }
@@ -1050,10 +1118,7 @@ string Send::showRaw(const core::GlobalState &gs, int tabs) const {
     fmt::format_to(std::back_inserter(buf), "pos_args = {}\n", this->numPosArgs_);
     printTabs(buf, tabs + 1);
     fmt::format_to(std::back_inserter(buf), "args = [\n");
-    for (auto &a : args) {
-        if (this->hasBlock() && a == args.back()) {
-            continue;
-        }
+    for (auto &a : nonBlockArgs()) {
         printTabs(buf, tabs + 2);
         fmt::format_to(std::back_inserter(buf), "{}\n", a.showRaw(gs, tabs + 2));
     }
@@ -1088,7 +1153,7 @@ string Self::showRawWithLocs(const core::GlobalState &gs, core::FileRef file, in
 
 const ast::Block *Send::block() const {
     if (hasBlock()) {
-        auto block = ast::cast_tree<ast::Block>(this->args.back());
+        auto block = ast::cast_tree<ast::Block>(args().back());
         ENFORCE(block);
         return block;
     } else {
@@ -1098,7 +1163,7 @@ const ast::Block *Send::block() const {
 
 ast::Block *Send::block() {
     if (hasBlock()) {
-        auto block = ast::cast_tree<ast::Block>(this->args.back());
+        auto block = ast::cast_tree<ast::Block>(args().back());
         ENFORCE(block);
         return block;
     } else {
@@ -1108,25 +1173,25 @@ ast::Block *Send::block() {
 
 const ExpressionPtr *Send::rawBlock() const {
     if (hasBlock()) {
-        return &this->args.back();
+        return &args().back();
     }
     return nullptr;
 }
 
 ExpressionPtr *Send::rawBlock() {
     if (hasBlock()) {
-        return &this->args.back();
+        return &args().back();
     }
     return nullptr;
 }
 
 const ExpressionPtr *Send::kwSplat() const {
     if (hasKwSplat()) {
-        auto index = this->args.size() - 1;
+        auto index = args().size() - 1;
         if (hasBlock()) {
             index = index - 1;
         }
-        return &this->args[index];
+        return &args()[index];
     }
     return nullptr;
 }
@@ -1135,8 +1200,8 @@ core::LocOffsets Send::argsLoc() const {
     if (!this->hasPosArgs() && !this->hasKwArgs()) {
         return core::LocOffsets();
     }
-    auto begin = this->args.begin();
-    auto end = this->args.end() - 1;
+    auto begin = args().begin();
+    auto end = args().end() - 1;
     if (this->hasBlock()) {
         end = end - 1;
     }
@@ -1145,53 +1210,63 @@ core::LocOffsets Send::argsLoc() const {
 
 ExpressionPtr *Send::kwSplat() {
     if (hasKwSplat()) {
-        auto index = this->args.size() - 1;
+        auto index = args().size() - 1;
         if (hasBlock()) {
             index = index - 1;
         }
-        return &this->args[index];
+        return &args()[index];
     }
     return nullptr;
 }
 
 void Send::clearArgs() {
-    this->args.clear();
-    this->flags.blockType = BlockType::None;
-    this->numPosArgs_ = 0;
+    resizeArgs(0);
+    flags.blockType = BlockType::None;
+    numPosArgs_ = 0;
 }
 
 void Send::addPosArg(ExpressionPtr ptr) {
-    this->args.emplace(this->args.begin() + numPosArgs_, move(ptr));
-    this->numPosArgs_++;
+    insertPosArg(numPosArgs_, move(ptr));
 }
 
 void Send::insertPosArg(uint16_t index, ExpressionPtr arg) {
     ENFORCE(index <= numPosArgs_);
-    this->args.emplace(this->args.begin() + index, std::move(arg));
-    this->numPosArgs_++;
+    resizeArgs(args().size() + 1);
+    auto slots = args();
+    move_backward(slots.begin() + index, slots.end() - 1, slots.end());
+    slots[index] = move(arg);
+    ++numPosArgs_;
 }
 
 void Send::setBlock(ExpressionPtr block, BlockType type) {
-    if (hasBlock()) {
-        this->args.pop_back();
-        flags.blockType = BlockType::None;
-    }
-
     if (block != nullptr) {
-        this->args.emplace_back(move(block));
+        if (!hasBlock()) {
+            resizeArgs(args().size() + 1);
+        }
+        args().back() = move(block);
         flags.blockType = type;
         ENFORCE(this->block() != nullptr);
+    } else if (hasBlock()) {
+        resizeArgs(args().size() - 1);
+        flags.blockType = BlockType::None;
     }
 }
 
 ExpressionPtr Send::withNewBody(core::LocOffsets loc, ExpressionPtr recv, core::NameRef fun) {
-    auto rv = make_expression<Send>(loc, move(recv), fun, funLoc, numPosArgs_, std::move(args), flags);
-
-    // Reset important metadata on this function.
-    this->numPosArgs_ = 0;
-    this->flags.blockType = BlockType::None;
-
-    return rv;
+    auto replacement = unique_ptr<Send>(new Send(loc, move(recv), fun, funLoc, numPosArgs_, flags, InitArgs{}));
+    if (argsKind == HEAP_ARGS) {
+        destroy_at(&replacement->data.small);
+        construct_at(&replacement->data.heap, data.heap);
+        construct_at(&data.small);
+    } else {
+        auto slots = args();
+        move(slots.begin(), slots.end(), replacement->data.small.slots);
+    }
+    replacement->argsKind = exchange(argsKind, 0);
+    numPosArgs_ = 0;
+    flags.blockType = BlockType::None;
+    replacement->finishConstruction();
+    return ExpressionPtr::fromUnique(move(replacement));
 }
 
 string Cast::toStringWithTabs(const core::GlobalState &gs, int tabs) const {
@@ -1596,7 +1671,7 @@ string ClassDef::showRawWithLocs(const core::GlobalState &gs, core::FileRef file
     printTabs(buf, tabs + 1);
     fmt::format_to(std::back_inserter(buf), "loc = {}\n", core::Loc(file, this->loc).fileShortPosToString(gs));
     printTabs(buf, tabs + 1);
-    fmt::format_to(std::back_inserter(buf), "kind = {}\n", kind == ClassDef::Kind::Module ? "module" : "class");
+    fmt::format_to(std::back_inserter(buf), "kind = {}\n", flags.kind == ClassDef::Kind::Module ? "module" : "class");
     printTabs(buf, tabs + 1);
     fmt::format_to(std::back_inserter(buf), "name = {}\n", name.showRawWithLocs(gs, file, tabs + 1));
     printTabs(buf, tabs + 1);
@@ -1817,10 +1892,7 @@ string Send::showRawWithLocs(const core::GlobalState &gs, core::FileRef file, in
     fmt::format_to(std::back_inserter(buf), "pos_args = {}\n", this->numPosArgs_);
     printTabs(buf, tabs + 1);
     fmt::format_to(std::back_inserter(buf), "args = [\n");
-    for (auto &a : args) {
-        if (this->hasBlock() && a == args.back()) {
-            continue;
-        }
+    for (auto &a : nonBlockArgs()) {
         printTabs(buf, tabs + 2);
         fmt::format_to(std::back_inserter(buf), "{}\n", a.showRawWithLocs(gs, file, tabs + 2));
     }

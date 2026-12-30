@@ -252,7 +252,6 @@ const UnorderedMap<
         {"no-stdlib", BooleanPropertyAssertion::make},
         {"symbol-search", SymbolSearchAssertion::make},
         {"apply-rename", ApplyRenameAssertion::make},
-        {"extra-package-files-directory-prefix-slash-deprecated", StringPropertyAssertion::make},
         {"extra-package-files-directory-prefix-slash", StringPropertyAssertion::make},
         {"allow-relaxed-packager-checks-for", StringPropertyAssertion::make},
         {"packager-layers", StringPropertyAssertions::make},
@@ -654,12 +653,6 @@ realmain::options::Options RangeAssertion::parseOptions(vector<shared_ptr<RangeA
 
     opts.cacheSensitiveOptions.sorbetPackages =
         BooleanPropertyAssertion::getValue("enable-packager", assertions).value_or(false);
-    auto extraDirSlashDeprecated =
-        StringPropertyAssertion::getValue("extra-package-files-directory-prefix-slash-deprecated", assertions);
-    if (extraDirSlashDeprecated.has_value()) {
-        opts.extraPackageFilesDirectorySlashDeprecatedPrefixes.emplace_back(extraDirSlashDeprecated.value());
-    }
-
     auto extraDirSlash = StringPropertyAssertion::getValue("extra-package-files-directory-prefix-slash", assertions);
     if (extraDirSlash.has_value()) {
         opts.extraPackageFilesDirectorySlashPrefixes.emplace_back(extraDirSlash.value());
@@ -1815,7 +1808,7 @@ void ApplyRenameAssertion::check(const UnorderedMap<string, shared_ptr<core::Fil
 
         string actualEditedFileContents = string(sourceFiles[sourceFilePath]);
         for (auto &edit : edits) {
-            auto file = core::File(string(sourceFilePath), string(actualEditedFileContents), core::File::Type::Normal);
+            auto file = core::File(string(sourceFilePath), actualEditedFileContents, core::File::Type::Normal);
 
             auto reindent = false;
             actualEditedFileContents = applyEdit(actualEditedFileContents, file, *edit->range, edit->newText, reindent);

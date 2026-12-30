@@ -689,6 +689,7 @@ class Pathname < Object
     params(
         sep: String,
         limit: Integer,
+        chomp: T::Boolean,
         blk: T.proc.params(arg0: String).returns(BasicObject),
     )
     .void
@@ -697,10 +698,11 @@ class Pathname < Object
     params(
         sep: String,
         limit: Integer,
+        chomp: T::Boolean,
     )
     .returns(T::Enumerator[String])
   end
-  def each_line(sep=T.unsafe(nil), limit=T.unsafe(nil), &blk); end
+  def each_line(sep=T.unsafe(nil), limit=T.unsafe(nil), chomp: false, &blk); end
 
   # Tests the file is empty.
   #

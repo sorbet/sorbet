@@ -131,7 +131,7 @@ UnorderedSet<string> knownExpectations = {"parse-tree",
 void testSerialize(core::GlobalState &gs, const ast::ParsedFile &expr) {
     auto &savedFile = expr.file.data(gs);
     auto saved = core::serialize::Serializer::storeTree(savedFile, expr);
-    auto restored = core::serialize::Serializer::loadTree(gs, savedFile, saved.data());
+    auto restored = core::serialize::Serializer::loadTree(gs, savedFile, saved);
 }
 
 /** Converts a Sorbet Error object into an equivalent LSP Diagnostic object. */
@@ -447,7 +447,7 @@ vector<ast::ParsedFile> indexForStressIncremental(core::GlobalState *gs, absl::S
 
         const int prohibitedLines = f.data(*gs).sourceSize();
         auto newSource = absl::StrCat(string(prohibitedLines + 1, '\n'), f.data(*gs).source());
-        auto newFile = make_shared<core::File>(string(f.data(*gs).path()), move(newSource), f.data(*gs).sourceType);
+        auto newFile = make_shared<core::File>(string(f.data(*gs).path()), newSource, f.data(*gs).sourceType);
         gs->replaceFile(f, move(newFile));
 
         core::MutableContext ctx(*gs, core::Symbols::root(), f);

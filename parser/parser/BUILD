@@ -10,7 +10,10 @@ ragel(
     ragel_options = select({
         # emscripten builds are usually dealing with small amounts of Ruby source,
         # so they don't need a super-fast parser.
-        "@platforms//cpu:wasm32": [],
+        #
+        # This must be `:wasm_opt` rather than `@platforms//cpu:wasm32`: wasm builds
+        # also use `compilation_mode=opt`, and only `:wasm_opt` is more specific than `:opt`.
+        "@com_stripe_ruby_typer//tools/config:wasm_opt": [],
         "@com_stripe_ruby_typer//tools/config:opt": ["-G1"],
         "//conditions:default": [],
     }),

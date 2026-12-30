@@ -836,66 +836,33 @@ public:
 
     unique_ptr<Node> dedentString(unique_ptr<Node> node, size_t dedentLevel) {
         Dedenter dedenter(dedentLevel);
-        unique_ptr<Node> result;
+        auto dedentLiteral = [&](String *s) {
+            if (auto text = dedenter.dedent(s->val.shortName(gs_))) {
+                s->val = gs_.enterNameUTF8(*text);
+            }
+        };
+        auto dedentParts = [&](NodeVec &parts) {
+            for (const auto &part : parts) {
+                if (auto *s = parser::cast_node<String>(part.get())) {
+                    dedentLiteral(s);
+                } else {
+                    dedenter.interrupt();
+                }
+            }
+
+            auto isEmptyString = [](const auto &part) {
+                auto *s = parser::cast_node<String>(part.get());
+                return s && s->val == core::Names::empty();
+            };
+            parts.erase(std::remove_if(parts.begin(), parts.end(), isEmptyString), parts.end());
+        };
 
         typecase(
-            node.get(),
-
-            [&](String *s) {
-                auto str = s->val.shortName(gs_);
-                std::optional<std::string> dedented = dedenter.dedent(str);
-                result = make_unique<String>(s->loc, dedented ? gs_.enterNameUTF8(*dedented) : s->val);
-            },
-
-            [&](DString *d) {
-                sorbet::parser::NodeVec parts;
-                for (auto &p : d->nodes) {
-                    if (auto *s = parser::cast_node<String>(p.get())) {
-                        auto str = s->val.shortName(gs_);
-                        std::optional<std::string> dedented = dedenter.dedent(str);
-                        if (!dedented && str.empty()) {
-                            continue;
-                        }
-                        if (dedented && dedented->empty()) {
-                            continue;
-                        }
-                        unique_ptr<Node> newstr =
-                            make_unique<String>(s->loc, dedented ? gs_.enterNameUTF8(*dedented) : s->val);
-                        parts.emplace_back(std::move(newstr));
-                    } else {
-                        dedenter.interrupt();
-                        parts.emplace_back(std::move(p));
-                    }
-                }
-                result = make_unique<DString>(d->loc, std::move(parts));
-            },
-
-            [&](XString *d) {
-                sorbet::parser::NodeVec parts;
-                for (auto &p : d->nodes) {
-                    if (auto *s = parser::cast_node<String>(p.get())) {
-                        auto str = s->val.shortName(gs_);
-                        std::optional<std::string> dedented = dedenter.dedent(str);
-                        if (!dedented && str.empty()) {
-                            continue;
-                        }
-                        if (dedented && dedented->empty()) {
-                            continue;
-                        }
-                        unique_ptr<Node> newstr =
-                            make_unique<String>(s->loc, dedented ? gs_.enterNameUTF8(*dedented) : s->val);
-                        parts.emplace_back(std::move(newstr));
-                    } else {
-                        dedenter.interrupt();
-                        parts.emplace_back(std::move(p));
-                    }
-                }
-                result = make_unique<XString>(d->loc, std::move(parts));
-            },
-
+            node.get(), [&](String *s) { dedentLiteral(s); }, [&](DString *d) { dedentParts(d->nodes); },
+            [&](XString *x) { dedentParts(x->nodes); },
             [&](Node *n) { Exception::raise("Unexpected dedent node: {}", n->nodeName()); });
 
-        return result;
+        return node;
     }
 
     unique_ptr<Node> def_class(const token *class_, unique_ptr<Node> name, const token *lt_,

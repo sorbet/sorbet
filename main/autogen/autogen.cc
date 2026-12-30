@@ -1,5 +1,6 @@
 #include "main/autogen/autogen.h"
 #include "absl/algorithm/container.h"
+#include "ast/BehaviorHelpers.h"
 #include "ast/Helpers.h"
 #include "ast/ast.h"
 #include "ast/treemap/treemap.h"
@@ -104,7 +105,7 @@ public:
         def.id = defs.size() - 1;
 
         // mark it as being either a `Class` or a `Module`
-        if (original.kind == ast::ClassDef::Kind::Class) {
+        if (original.flags.kind == ast::ClassDef::Kind::Class) {
             def.type = Definition::Type::Class;
         } else {
             def.type = Definition::Type::Module;
@@ -115,8 +116,7 @@ public:
             absl::c_all_of(original.rhs, [](auto &tree) { return sorbet::ast::BehaviorHelpers::checkEmptyDeep(tree); });
 
         // does it define behavior? It is impossible for .rbi files to define behavior.
-        def.defines_behavior =
-            !ctx.file.data(ctx).isRBI() && sorbet::ast::BehaviorHelpers::checkClassDefinesBehavior(original);
+        def.defines_behavior = !ctx.file.data(ctx).isRBI() && original.flags.definesBehavior;
 
         // TODO: ref.parent_of, def.parent_ref
         // TODO: expression_range
@@ -137,7 +137,7 @@ public:
         refs[it->second.id()].definitionLoc = original.loc;
 
         // if this is a class, then the first ancestor is the parent class
-        if (original.kind == ast::ClassDef::Kind::Class && !original.ancestors.empty()) {
+        if (original.flags.kind == ast::ClassDef::Kind::Class && !original.ancestors.empty()) {
             // we need to do name resolution for that class "outside" of the class body, so handle this before we've
             // modified the current scoping
             ast::ConstTreeWalk::apply(ctx, *this, original.ancestors.front());
@@ -173,7 +173,7 @@ public:
             if (it == refsByLoc.end()) {
                 continue;
             }
-            if (original.kind == ast::ClassDef::Kind::Class && &ancst == &original.ancestors.front()) {
+            if (original.flags.kind == ast::ClassDef::Kind::Class && &ancst == &original.ancestors.front()) {
                 def.parent_ref = it->second;
             }
             refs[it->second.id()].parent_of = def.id;
@@ -324,7 +324,11 @@ public:
         ref.is_defining_ref = true;
         ref.definitionLoc = original.loc;
 
-        // Constant definitions always count as non-empty behavior-defining definitions
+        // Constant definitions always count as non-empty behavior-defining definitions.
+        //
+        // Under autogen, the rewriters that turn something like `Foo = Struct.new(...) do ... end`
+        // into a class are off, so autogen sees the constant assignment. Without autogen, those
+        // rewriters build a class whose `definesBehavior` flag is set, so namer agrees.
         def.defines_behavior = true;
         def.is_empty = false;
     }

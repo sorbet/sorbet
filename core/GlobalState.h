@@ -512,8 +512,7 @@ public:
 
     const packages::PackageDB &packageDB() const;
     packages::PackageDB &packageDB();
-    void setPackagerOptions(const std::vector<std::string> &extraPackageFilesDirectorySlashDeprecatedPrefixes,
-                            const std::vector<std::string> &extraPackageFilesDirectorySlashPrefixes,
+    void setPackagerOptions(const std::vector<std::string> &extraPackageFilesDirectorySlashPrefixes,
                             const std::vector<std::string> &skipImportVisibilityCheckFor,
                             const std::vector<std::string> &updateVisibilityFor,
                             const std::vector<std::string> &packagerLayers, std::string errorHint,
@@ -528,6 +527,10 @@ public:
 
     // Computes the package metadata that enterClassOrModuleSymbol will assign to a new symbol.
     ClassOrModulePackageInfo packageInfoForClassOrModule(ClassOrModuleRef owner, NameRef name) const;
+
+    // Like packageInfoForClassOrModule, but for an owner that might not have a symbol yet: only
+    // the owner's own package metadata is needed.
+    ClassOrModulePackageInfo packageInfoForNestedName(ClassOrModulePackageInfo ownerInfo, NameRef name) const;
 
     NameRef nextMangledName(ClassOrModuleRef owner, NameRef origName);
     void mangleRenameMethod(MethodRef what, NameRef origName);
@@ -605,6 +608,11 @@ public:
     }
     void markNameTableAsCached();
 
+    // Forget the cached name-table prefix so the next cache write stores the whole name table.
+    // NOTE: this should always be paired with clearing the destination kvstore, as any trees that remain may reference
+    // a different name table.
+    void resetNameTableCacheState();
+
     uint32_t getNameTableDiffCount() const {
         return this->nameTable->getNameTableDiffCount();
     }
@@ -656,8 +664,7 @@ public:
     // NOTE: this very intentionally will not copy the symbol or name tables. The symbol tables aren't used or populated
     // during indexing, and the name tables will only be written to.
     std::unique_ptr<GlobalState> copyForIndexThread(
-        const bool packagerEnabled, const std::vector<std::string> &extraPackageFilesDirectorySlashDeprecatedPrefixes,
-        const std::vector<std::string> &extraPackageFilesDirectorySlashPrefixes,
+        const bool packagerEnabled, const std::vector<std::string> &extraPackageFilesDirectorySlashPrefixes,
         const std::vector<std::string> &allowRelaxedPackagerChecksFor,
         const std::vector<std::string> &updateVisibilityFor, const std::vector<std::string> &packagerLayers,
         std::string errorHint, packages::GenPackagesMode genPackagesMode, bool allowRelaxingTestVisibility,
@@ -667,8 +674,7 @@ public:
     // NOTE: this very intentionally will not copy the symbol or name tables. The symbol tables aren't used or populated
     // during indexing, and the name tables will only be written to.
     std::unique_ptr<GlobalState> copyForLSPTypechecker(
-        const bool packagerEnabled, const std::vector<std::string> &extraPackageFilesDirectorySlashDeprecatedPrefixes,
-        const std::vector<std::string> &extraPackageFilesDirectorySlashPrefixes,
+        const bool packagerEnabled, const std::vector<std::string> &extraPackageFilesDirectorySlashPrefixes,
         const std::vector<std::string> &allowRelaxedPackagerChecksFor,
         const std::vector<std::string> &updateVisibilityFor, const std::vector<std::string> &packagerLayers,
         std::string errorHint, packages::GenPackagesMode genPackagesMode, bool allowRelaxingTestVisibility) const;
@@ -677,8 +683,7 @@ public:
     // `toStratum` value is passed as something other than the `0` stratum, the prefix of the symbol table leading up to
     // that stratum will be copied over as well.
     std::unique_ptr<GlobalState>
-    copyForSlowPath(const std::vector<std::string> &extraPackageFilesDirectorySlashDeprecatedPrefixes,
-                    const std::vector<std::string> &extraPackageFilesDirectorySlashPrefixes,
+    copyForSlowPath(const std::vector<std::string> &extraPackageFilesDirectorySlashPrefixes,
                     const std::vector<std::string> &allowRelaxedPackagerChecksFor,
                     const std::vector<std::string> &updateVisibilityFor, const std::vector<std::string> &packagerLayers,
                     std::string errorHint, packages::GenPackagesMode genPackagesMode, bool allowRelaxingTestVisibility,

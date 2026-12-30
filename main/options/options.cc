@@ -687,13 +687,6 @@ buildOptions(const vector<pipeline::semantic_extension::SemanticExtensionProvide
     options.add_options(section)("sorbet-packages-hint-message",
                                  "Add <message> as an additional error note in every packaging-related error",
                                  cxxopts::value<string>()->default_value(""), "<message>");
-    options.add_options(section)(
-        "extra-package-files-directory-prefix-slash-deprecated",
-        "Extra parent directories which contain package files. Files are associated to a "
-        "package using slash munging conventions. That is, files in "
-        "<dir>/Project/Foo_bar/ belong to Project::FooBar. This is deprecated in favor of "
-        "--extra-package-files-directory-prefix-slash since the paths are more readable (repeatable)",
-        cxxopts::value<vector<string>>(), "<dir>[,<dir>...]");
     options.add_options(section)("extra-package-files-directory-prefix-slash",
                                  "Extra parent directories which contain package files. Files are associated to a "
                                  "package using a package's namespace join by slashes. That is, files in "
@@ -730,6 +723,8 @@ buildOptions(const vector<pipeline::semantic_extension::SemanticExtensionProvide
                                  cxxopts::value<uint32_t>(), "<n>");
     options.add_options(section)("focus-package", "Focus typechecking to <pkg> (repeatable)",
                                  cxxopts::value<vector<string>>(), "<pkg>[,<pkg>...]");
+    options.add_options(section)("focus-file", "Focus typechecking to <file> (repeatable)",
+                                 cxxopts::value<vector<string>>(), "<file>[,<file>...]");
     options.add_options(section)("focus-assume-package-dependencies-typecheck",
                                  "Skip inference for dependencies of the focused set",
                                  cxxopts::value<bool>()->default_value("false"));
@@ -1348,19 +1343,6 @@ void readOptions(Options &opts,
             throw EarlyReturnWithCode(1);
         }
 
-        if (raw.count("extra-package-files-directory-prefix-slash-deprecated")) {
-            for (const string &dirName :
-                 raw["extra-package-files-directory-prefix-slash-deprecated"].as<vector<string>>()) {
-                if (dirName.back() != '/') {
-                    logger->error(
-                        "--extra-package-files-directory-prefix-slash-deprecated directory path must have slash "
-                        "(/) at the end");
-                    throw EarlyReturnWithCode(1);
-                }
-                opts.extraPackageFilesDirectorySlashDeprecatedPrefixes.emplace_back(dirName);
-            }
-        }
-
         if (raw.count("extra-package-files-directory-prefix-slash")) {
             for (const string &dirName : raw["extra-package-files-directory-prefix-slash"].as<vector<string>>()) {
                 if (dirName.back() != '/') {
@@ -1387,11 +1369,25 @@ void readOptions(Options &opts,
             }
         }
 
+        if (raw.count("focus-file") > 0) {
+            if (!opts.cacheSensitiveOptions.sorbetPackages) {
+                logger->error("--focus-file can only be specified in --sorbet-packages mode");
+                throw EarlyReturnWithCode(1);
+            }
+
+            for (const auto &file : raw["focus-file"].as<vector<string>>()) {
+                if (file.empty()) {
+                    logger->error("Empty file name given to --focus-file");
+                    throw EarlyReturnWithCode(1);
+                }
+                opts.focusFiles.emplace_back(file);
+            }
+        }
+
         opts.focusAssumePackageDependenciesTypecheck = raw["focus-assume-package-dependencies-typecheck"].as<bool>();
-        if (opts.focusAssumePackageDependenciesTypecheck && opts.focusPackages.empty()) {
-            logger->error(
-                "--focus-assume-package-dependencies-typecheck requires one or more packages to be passed with "
-                "--focus-package");
+        if (opts.focusAssumePackageDependenciesTypecheck && opts.focusPackages.empty() && opts.focusFiles.empty()) {
+            logger->error("--focus-assume-package-dependencies-typecheck requires one or more targets to be "
+                          "passed with --focus-package or --focus-file");
             throw EarlyReturnWithCode(1);
         }
 
@@ -1406,8 +1402,9 @@ void readOptions(Options &opts,
                 throw EarlyReturnWithCode(1);
             }
 
-            if (opts.focusPackages.empty()) {
-                logger->error("--focus-extent requires one or more packages to be passed with --focus-package");
+            if (opts.focusPackages.empty() && opts.focusFiles.empty()) {
+                logger->error("--focus-extent requires one or more targets to be passed with --focus-package "
+                              "or --focus-file");
                 throw EarlyReturnWithCode(1);
             }
         }
@@ -1601,24 +1598,29 @@ void readOptions(Options &opts,
             }
         }
 
-        if (!opts.focusPackages.empty()) {
+        for (const auto &[flag, targetsEmpty] :
+             {pair{"--focus-package", opts.focusPackages.empty()}, pair{"--focus-file", opts.focusFiles.empty()}}) {
+            if (targetsEmpty) {
+                continue;
+            }
+
             if (opts.runLSP) {
-                logger->error("--focus-package can not be used when --lsp is enabled");
+                logger->error("{} can not be used when --lsp is enabled", flag);
                 throw EarlyReturnWithCode(1);
             }
 
             if (opts.suggestTyped) {
-                logger->error("--focus-package can not be used when --suggest-typed is enabled");
+                logger->error("{} can not be used when --suggest-typed is enabled", flag);
                 throw EarlyReturnWithCode(1);
             }
 
             if (opts.genPackagesMode != core::packages::GenPackagesMode::Disabled) {
-                logger->error("--focus-package can not be used when --gen-packages is enabled");
+                logger->error("{} can not be used when --gen-packages is enabled", flag);
                 throw EarlyReturnWithCode(1);
             }
 
             if (!opts.packageDirected) {
-                logger->error("--focus-package requires --experimental-package-directed");
+                logger->error("{} requires --experimental-package-directed", flag);
                 throw EarlyReturnWithCode(1);
             }
         }

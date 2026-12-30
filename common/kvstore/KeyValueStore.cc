@@ -266,7 +266,27 @@ void OwnedKeyValueStore::write(string_view key, const vector<uint8_t> &value) {
     writeInternal(key, (void *)value.data(), value.size());
 }
 
-KeyValueStoreValue OwnedKeyValueStore::read(string_view key) const {
+unique_ptr<KeyValueStore> OwnedKeyValueStore::clear(unique_ptr<OwnedKeyValueStore> ownedKvstore) {
+    if (ownedKvstore == nullptr) {
+        return nullptr;
+    }
+
+    if (ownedKvstore->writerId != this_thread::get_id()) {
+        throw_mdb_error("KeyValueStore can only write from thread that created it"sv, 0, ownedKvstore->kvstorePath());
+    }
+
+    auto rc = mdb_drop(ownedKvstore->txnState->txn, ownedKvstore->txnState->dbi, /* del */ 0);
+    if (rc != 0) {
+        throw_mdb_error("failed to clear the database"sv, rc, ownedKvstore->kvstorePath());
+    }
+    rc = ownedKvstore->commit();
+    if (rc != 0) {
+        throw_mdb_error("failed to clear the database"sv, rc, ownedKvstore->kvstorePath());
+    }
+    return move(ownedKvstore->kvstore);
+}
+
+optional<absl::Span<const uint8_t>> OwnedKeyValueStore::read(string_view key) const {
     MDB_txn *txn = nullptr;
     int rc = 0;
     {
@@ -295,11 +315,11 @@ KeyValueStoreValue OwnedKeyValueStore::read(string_view key) const {
     rc = mdb_get(txn, txnState->dbi, &kv, &data);
     if (rc != 0) {
         if (rc == MDB_NOTFOUND) {
-            return {nullptr, 0};
+            return std::nullopt;
         }
         throw_mdb_error("failed read from the database"sv, rc, kvstorePath());
     }
-    return {static_cast<uint8_t *>(data.mv_data), data.mv_size};
+    return absl::MakeSpan(static_cast<uint8_t *>(data.mv_data), data.mv_size);
 }
 
 namespace {
@@ -433,12 +453,9 @@ size_t OwnedKeyValueStore::cacheSize() const {
 }
 
 optional<string_view> OwnedKeyValueStore::readString(string_view key) const {
-    auto rawData = read(key);
-    if (rawData.data == nullptr) {
-        return nullopt;
-    }
-    string_view result((const char *)rawData.data, rawData.len);
-    return result;
+    return read(key).transform([](absl::Span<const uint8_t> span) -> string_view {
+        return string_view(reinterpret_cast<const char *>(span.data()), span.size());
+    });
 }
 
 void OwnedKeyValueStore::writeString(string_view key, string_view value) {

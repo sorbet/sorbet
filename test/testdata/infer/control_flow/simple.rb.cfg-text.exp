@@ -1,7 +1,7 @@
 method ::<Class:<root>>#<static-init> {
 
 bb0[firstDead=2]():
-    <self>: T.class_of(<root>) = cast(<self>: NilClass, T.class_of(<root>));
+    <self>: T.class_of(<root>) = cast(<self>, T.class_of(<root>));
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: NilClass
     <unconditional> -> bb1
 
@@ -15,7 +15,7 @@ bb1[firstDead=-1]():
 method ::<Class:ControlFlow>#<static-init> {
 
 bb0[firstDead=-1]():
-    <self>: T.class_of(ControlFlow) = cast(<self>: NilClass, T.class_of(ControlFlow));
+    <self>: T.class_of(ControlFlow) = cast(<self>, T.class_of(ControlFlow));
     <block-pre-call-temp>$5: Sorbet::Private::Static::Void = <self>: T.class_of(ControlFlow).sig()
     <selfRestore>$6: T.class_of(ControlFlow) = <self>
     <unconditional> -> bb2
@@ -317,7 +317,7 @@ bb37[firstDead=10](<self>: T.class_of(ControlFlow), <block-pre-call-temp>$144: S
 method ::ControlFlow#orZero0 {
 
 bb0[firstDead=-1]():
-    <self>: ControlFlow = cast(<self>: NilClass, ControlFlow);
+    <self>: ControlFlow = cast(<self>, ControlFlow);
     a: T.nilable(Integer) = load_arg(a)
     a -> (T.nilable(Integer) ? bb2 : bb3)
 
@@ -346,7 +346,7 @@ bb3[firstDead=2]():
 method ::ControlFlow#orZero0a {
 
 bb0[firstDead=-1]():
-    <self>: ControlFlow = cast(<self>: NilClass, ControlFlow);
+    <self>: ControlFlow = cast(<self>, ControlFlow);
     a: Integer = load_arg(a)
     a -> (Integer ? bb2 : bb3)
 
@@ -375,7 +375,7 @@ bb3[firstDead=0]():
 method ::ControlFlow#orZero0n {
 
 bb0[firstDead=-1]():
-    <self>: ControlFlow = cast(<self>: NilClass, ControlFlow);
+    <self>: ControlFlow = cast(<self>, ControlFlow);
     a: T.nilable(Integer) = load_arg(a)
     b: T::Boolean = a: T.nilable(Integer).!()
     b -> (T::Boolean ? bb2 : bb3)
@@ -405,7 +405,7 @@ bb3[firstDead=1](a: Integer):
 method ::ControlFlow#orZero1n {
 
 bb0[firstDead=-1]():
-    <self>: ControlFlow = cast(<self>: NilClass, ControlFlow);
+    <self>: ControlFlow = cast(<self>, ControlFlow);
     a: T.nilable(Integer) = load_arg(a)
     <cfgAlias>$7: T.class_of(Integer) = alias <C Integer>
     <statTemp>$4: T::Boolean = a: T.nilable(Integer).is_a?(<cfgAlias>$7: T.class_of(Integer))
@@ -437,7 +437,7 @@ bb3[firstDead=1](a: Integer):
 method ::ControlFlow#orZero2 {
 
 bb0[firstDead=-1]():
-    <self>: ControlFlow = cast(<self>: NilClass, ControlFlow);
+    <self>: ControlFlow = cast(<self>, ControlFlow);
     a: T.nilable(Integer) = load_arg(a)
     a -> (T.nilable(Integer) ? bb4 : bb3)
 
@@ -465,7 +465,7 @@ bb4[firstDead=2](a: Integer):
 method ::ControlFlow#orZero3 {
 
 bb0[firstDead=-1]():
-    <self>: ControlFlow = cast(<self>: NilClass, ControlFlow);
+    <self>: ControlFlow = cast(<self>, ControlFlow);
     a: T.nilable(Integer) = load_arg(a)
     a -> (T.nilable(Integer) ? bb2 : bb3)
 
@@ -511,7 +511,7 @@ bb6[firstDead=2]():
 method ::ControlFlow#orZero3n {
 
 bb0[firstDead=-1]():
-    <self>: ControlFlow = cast(<self>: NilClass, ControlFlow);
+    <self>: ControlFlow = cast(<self>, ControlFlow);
     a: T.nilable(Integer) = load_arg(a)
     a -> (T.nilable(Integer) ? bb2 : bb3)
 
@@ -562,7 +562,7 @@ bb6[firstDead=2]():
 method ::ControlFlow#orZero4 {
 
 bb0[firstDead=-1]():
-    <self>: ControlFlow = cast(<self>: NilClass, ControlFlow);
+    <self>: ControlFlow = cast(<self>, ControlFlow);
     a: T.nilable(Integer) = load_arg(a)
     a -> (T.nilable(Integer) ? bb2 : bb3)
 
@@ -605,7 +605,7 @@ bb6[firstDead=0]():
 method ::ControlFlow#orZero5 {
 
 bb0[firstDead=-1]():
-    <self>: ControlFlow = cast(<self>: NilClass, ControlFlow);
+    <self>: ControlFlow = cast(<self>, ControlFlow);
     a: T.nilable(Integer) = load_arg(a)
     a -> (T.nilable(Integer) ? bb2 : bb3)
 

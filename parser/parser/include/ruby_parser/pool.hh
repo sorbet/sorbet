@@ -2,7 +2,8 @@
 #define RUBY_PARSER_POOL_HH
 
 #include <cassert>
-#include <type_traits>
+#include <memory>
+#include <new>
 #include <utility>
 #include <vector>
 
@@ -11,57 +12,47 @@ public:
     pool() : _slab(new (slab)) {}
 
     template <typename... Args> T *alloc(Args &&...args) {
-        if (_slab->is_full()) {
+        if (_size == N) {
             push_slab();
         }
-        return _slab->alloc(std::forward<Args>(args)...);
+        auto *p = std::construct_at(_slab->ptr_at(_size), std::forward<Args>(args)...);
+        ++_size;
+        return p;
     }
 
     ~pool() {
-        delete _slab;
-        for (auto &p : _history) {
-            delete p;
+        destroy_slab(_slab, _size);
+        for (auto *p : _history) {
+            destroy_slab(p, N);
         }
     }
 
 protected:
-    class slab {
+    struct slab {
         alignas(T) unsigned char data[sizeof(T) * N];
-        std::size_t _size = 0;
 
         inline T *ptr_at(size_t i) {
             return reinterpret_cast<T *>(data + sizeof(T) * i);
         }
-
-    public:
-        inline bool is_full() const {
-            return _size >= N;
-        }
-
-        template <typename... Args> T *alloc(Args &&...args) {
-            assert(!is_full());
-            auto *p = ptr_at(_size);
-            new (p) T(std::forward<Args>(args)...);
-            ++_size;
-            return p;
-        }
-
-        ~slab() {
-            for (std::size_t pos = 0; pos < _size; ++pos) {
-                ptr_at(pos)->~T();
-            }
-        }
     };
 
-    using slab_t = slab *;
+    static void destroy_slab(slab *s, std::size_t count) {
+        for (std::size_t i = 0; i < count; ++i) {
+            std::destroy_at(std::launder(s->ptr_at(i)));
+        }
+        delete s;
+    }
 
     std::vector<slab *> _history;
     slab *_slab;
+    std::size_t _size = 0; // Only the active slab can be partially full.
 
     void push_slab() {
-        slab *newb = new (slab);
+        assert(_size == N);
+        auto next = std::make_unique_for_overwrite<slab>();
         _history.emplace_back(_slab);
-        _slab = newb;
+        _slab = next.release();
+        _size = 0;
     }
 };
 

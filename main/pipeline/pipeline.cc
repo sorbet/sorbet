@@ -109,8 +109,7 @@ void setGlobalStateOptions(core::GlobalState &gs, const options::Options &opts) 
     if (opts.cacheSensitiveOptions.sorbetPackages) {
         core::UnfreezeNameTable unfreezeToEnterPackagerOptionsGS(gs);
         core::packages::UnfreezePackages unfreezeToEnterPackagerOptionsPackageDB = gs.unfreezePackages();
-        gs.setPackagerOptions(opts.extraPackageFilesDirectorySlashDeprecatedPrefixes,
-                              opts.extraPackageFilesDirectorySlashPrefixes, opts.allowRelaxedPackagerChecksFor,
+        gs.setPackagerOptions(opts.extraPackageFilesDirectorySlashPrefixes, opts.allowRelaxedPackagerChecksFor,
                               opts.updateVisibilityFor, opts.packagerLayers, opts.sorbetPackagesHint,
                               opts.genPackagesMode, opts.allowRelaxingTestVisibility, opts.packageAttributedErrors);
     }
@@ -125,10 +124,10 @@ unique_ptr<core::GlobalState> copyForSlowPath(const core::GlobalState &from, con
         return result;
     }
 
-    auto result = from.copyForSlowPath(
-        opts.extraPackageFilesDirectorySlashDeprecatedPrefixes, opts.extraPackageFilesDirectorySlashPrefixes,
-        opts.allowRelaxedPackagerChecksFor, opts.updateVisibilityFor, opts.packagerLayers, opts.sorbetPackagesHint,
-        opts.genPackagesMode, opts.allowRelaxingTestVisibility, opts.packageAttributedErrors, forStratum);
+    auto result = from.copyForSlowPath(opts.extraPackageFilesDirectorySlashPrefixes, opts.allowRelaxedPackagerChecksFor,
+                                       opts.updateVisibilityFor, opts.packagerLayers, opts.sorbetPackagesHint,
+                                       opts.genPackagesMode, opts.allowRelaxingTestVisibility,
+                                       opts.packageAttributedErrors, forStratum);
 
     // Fall back on initializing from the payload if we're not copying part of from's symbol table.
     if (forStratum == core::packages::Stratum(0)) {
@@ -224,12 +223,12 @@ ast::ExpressionPtr fetchTreeFromCache(core::GlobalState &gs, core::FileRef fref,
 
     string fileHashKey = core::serialize::Serializer::fileKey(file);
     auto maybeCached = kvstore->read(fileHashKey);
-    if (maybeCached.data == nullptr) {
+    if (!maybeCached.has_value()) {
         prodCounterInc("types.input.files.kvstore.miss");
         return nullptr;
     }
 
-    auto tree = core::serialize::Serializer::loadTree(gs, file, maybeCached.data);
+    auto tree = core::serialize::Serializer::loadTree(gs, file, *maybeCached);
     if (tree == nullptr) {
         prodCounterInc("types.input.files.kvstore.miss");
         return nullptr;
@@ -524,10 +523,10 @@ ast::ExpressionPtr readFileWithStrictnessOverrides(core::GlobalState &gs, core::
         case core::File::Type::NotYetRead: {
             string fileName{file.dataAllowingUnsafe(gs).path()};
             Timer timeit(gs.tracer(), "readFileWithStrictnessOverrides", {{"file", fileName}});
-            string src;
+            core::FileSource src;
             bool fileFound = true;
             try {
-                src = opts.fs->readFile(fileName);
+                src = core::FileSource::read(*opts.fs, fileName);
             } catch (FileNotFoundException e) {
                 // continue with an empty source, because the
                 // assertion below requires every input file to map
@@ -715,10 +714,9 @@ ast::ParsedFilesOrCancelled indexSuppliedFiles(core::GlobalState &baseGs, absl::
     }
 
     shared_ptr<const core::GlobalState> emptyGs = baseGs.copyForIndexThread(
-        opts.cacheSensitiveOptions.sorbetPackages, opts.extraPackageFilesDirectorySlashDeprecatedPrefixes,
-        opts.extraPackageFilesDirectorySlashPrefixes, opts.allowRelaxedPackagerChecksFor, opts.updateVisibilityFor,
-        opts.packagerLayers, opts.sorbetPackagesHint, opts.genPackagesMode, opts.allowRelaxingTestVisibility,
-        opts.packageAttributedErrors);
+        opts.cacheSensitiveOptions.sorbetPackages, opts.extraPackageFilesDirectorySlashPrefixes,
+        opts.allowRelaxedPackagerChecksFor, opts.updateVisibilityFor, opts.packagerLayers, opts.sorbetPackagesHint,
+        opts.genPackagesMode, opts.allowRelaxingTestVisibility, opts.packageAttributedErrors);
 
     workers.multiplexJob("indexSuppliedFiles", [emptyGs, &opts, fileq, resultq, &kvstore, cancelable]() {
         Timer timeit(emptyGs->tracer(), "indexSuppliedFilesWorker");
@@ -726,10 +724,9 @@ ast::ParsedFilesOrCancelled indexSuppliedFiles(core::GlobalState &baseGs, absl::
         // clone the empty global state to avoid manually re-entering everything, and copy the base filetable so that
         // file sources are available.
         auto localGs = emptyGs->copyForIndexThread(
-            opts.cacheSensitiveOptions.sorbetPackages, opts.extraPackageFilesDirectorySlashDeprecatedPrefixes,
-            opts.extraPackageFilesDirectorySlashPrefixes, opts.allowRelaxedPackagerChecksFor, opts.updateVisibilityFor,
-            opts.packagerLayers, opts.sorbetPackagesHint, opts.genPackagesMode, opts.allowRelaxingTestVisibility,
-            opts.packageAttributedErrors);
+            opts.cacheSensitiveOptions.sorbetPackages, opts.extraPackageFilesDirectorySlashPrefixes,
+            opts.allowRelaxedPackagerChecksFor, opts.updateVisibilityFor, opts.packagerLayers, opts.sorbetPackagesHint,
+            opts.genPackagesMode, opts.allowRelaxingTestVisibility, opts.packageAttributedErrors);
         auto &epochManager = *localGs->epochManager;
 
         IndexThreadResultPack threadResult;
@@ -835,15 +832,36 @@ namespace {
 unique_ptr<UnorderedSet<core::packages::MangledName>> focusedPackages(core::GlobalState &gs,
                                                                       const options::Options &opts) {
     auto &db = gs.packageDB();
-    if (!db.enabled() || opts.focusPackages.empty()) {
+    if (!db.enabled() || (opts.focusPackages.empty() && opts.focusFiles.empty())) {
         return nullptr;
     }
 
-    bool invalidPackage = false;
-    bool preludePackage = false;
+    bool focusedSetValid = true;
     UnorderedSet<core::packages::MangledName> result;
 
-    for (auto &pkgStr : opts.focusPackages) {
+    auto focusPackage = [&](core::packages::MangledName pkgName) {
+        // The mangled name might point to a valid point in the package-registry namespace, but might not point to a
+        // valid package.
+        auto &info = db.getPackageInfo(pkgName);
+        if (!info.exists()) {
+            if (auto e = gs.beginError(core::Loc::none(), core::errors::Packager::PackageNotFound)) {
+                e.setHeader("Unknown package `{}` in --focus-package", pkgName.owner.show(gs));
+            }
+            focusedSetValid = false;
+            return;
+        }
+
+        // Prelude packages are implicit dependencies of everything, so restricting to dependencies of one would be the
+        // same as typechecking the whole codebase.
+        if (info.isPreludePackage()) {
+            focusedSetValid = false;
+            return;
+        }
+
+        result.insert(pkgName);
+    };
+
+    for (const auto &pkgStr : opts.focusPackages) {
         ENFORCE(!pkgStr.empty());
 
         auto pkgName = core::packages::MangledName::parse(gs, pkgStr);
@@ -851,32 +869,48 @@ unique_ptr<UnorderedSet<core::packages::MangledName>> focusedPackages(core::Glob
             if (auto e = gs.beginError(core::Loc::none(), core::errors::Packager::PackageNotFound)) {
                 e.setHeader("Unknown package `{}` in --focus-package", pkgStr);
             }
-            invalidPackage = true;
+            focusedSetValid = false;
             continue;
         }
 
-        // The mangled name might point to a valid point in the package-registry namespace, but might not point to a
-        // valid package.
-        auto &info = db.getPackageInfo(pkgName);
-        if (!info.exists()) {
-            if (auto e = gs.beginError(core::Loc::none(), core::errors::Packager::PackageNotFound)) {
-                e.setHeader("Unknown package `{}` in --focus-package", pkgStr);
-            }
-            invalidPackage = true;
-            continue;
-        }
-
-        // Prelude packages are implicit dependencies of everything, so restricting to dependencies of one would be the
-        // same as typechecking the whole codebase.
-        if (info.isPreludePackage()) {
-            preludePackage = true;
-            continue;
-        }
-
-        result.insert(pkgName);
+        focusPackage(pkgName);
     }
 
-    if (invalidPackage || preludePackage) {
+    for (const auto &path : opts.focusFiles) {
+        ENFORCE(!path.empty());
+
+        auto file = gs.findFileByPath(path);
+        if (!file.exists()) {
+            auto normalizedPath = filesystem::path(path).lexically_normal().string();
+            file = gs.findFileByPath(normalizedPath);
+
+            // If the path isn't absolute, we try adding `./` at the front
+            if (!file.exists() && !absl::StartsWith(normalizedPath, "/")) {
+                normalizedPath.insert(0, "./");
+                file = gs.findFileByPath(normalizedPath);
+            }
+
+            if (!file.exists()) {
+                if (auto e = gs.beginError(core::Loc::none(), core::errors::Packager::PackageNotFound)) {
+                    e.setHeader("Unable to determine package for missing file `{}` in --focus-file", path);
+                }
+                focusedSetValid = false;
+                continue;
+            }
+        }
+
+        // If the file isn't packaged, that isn't really an error, but it is similar in behavior to modifying a prelude
+        // file: it's not clear what could be depending on it so we mark the focused set as invalid and continue.
+        auto pkgName = db.getPackageNameForFile(file);
+        if (!pkgName.exists()) {
+            focusedSetValid = false;
+            continue;
+        }
+
+        focusPackage(pkgName);
+    }
+
+    if (!focusedSetValid) {
         return nullptr;
     }
 
@@ -957,16 +991,7 @@ PackageStrata computePackageStrata(core::GlobalState &gs, vector<ast::ParsedFile
 
         auto numFiles = gs.getFiles().size();
         for (int ix = 1; ix < numFiles; ix++) {
-            core::FileRef fref(ix);
-            auto pkgName = db.getPackageNameForFile(fref);
-            if (!pkgName.exists()) {
-                // This is a file with no package, so we unconditionally put it in the first stratum. This means that
-                // it'll be checked at the same time as the first stratum of packaged code.
-                result.fileToStratum[ix] = core::packages::Stratum(0);
-                continue;
-            }
-
-            auto stratum = db.getPackageInfo(pkgName).stratum;
+            auto stratum = db.getStratumForFile(core::FileRef(ix));
             ENFORCE(result.focusedPackages != nullptr || stratum != core::packages::Stratum::NONE,
                     "All packages must be present in the condensation graph unless checking a focused set");
             result.fileToStratum[ix] = stratum;
@@ -1100,7 +1125,7 @@ public:
     }
 
     void preTransformClassDef(core::Context ctx, const ast::ClassDef &classDef) {
-        if (classDef.kind == ast::ClassDef::Kind::Class && !classDef.ancestors.empty()) {
+        if (classDef.flags.kind == ast::ClassDef::Kind::Class && !classDef.ancestors.empty()) {
             auto lit = ast::cast_tree<ast::ConstantLit>(classDef.ancestors.front());
             auto unresolvedPath = lit->fullUnresolvedPath(ctx);
             if (unresolvedPath.has_value()) {
@@ -1230,8 +1255,8 @@ ast::ParsedFilesOrCancelled resolve(core::GlobalState &gs, vector<ast::ParsedFil
                     // locations appear before file's old EOF.
                     const int prohibitedLines = f.file.data(gs).sourceSize();
                     auto newSource = fmt::format("{}\n{}", string(prohibitedLines, '\n'), f.file.data(gs).source());
-                    auto newFile = make_shared<core::File>(string(f.file.data(gs).path()), move(newSource),
-                                                           f.file.data(gs).sourceType);
+                    auto newFile =
+                        make_shared<core::File>(string(f.file.data(gs).path()), newSource, f.file.data(gs).sourceType);
                     gs.replaceFile(f.file, move(newFile));
                     f.file.data(gs).strictLevel = decideStrictLevel(gs, f.file, opts);
                     auto reIndexed = indexOne(opts, gs, f.file);

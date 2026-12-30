@@ -4,6 +4,7 @@
 #include "absl/strings/match.h"
 #include "absl/strings/str_replace.h"
 #include "common/common.h"
+#include "common/sort/sort.h"
 #include "test/helpers/lsp.h"
 #include "test/helpers/packages.h"
 
@@ -954,8 +955,8 @@ TEST_CASE_FIXTURE(ProtocolTest, "HandlesEmptyUpdates") {
         auto counters = getCounters();
         CHECK_EQ(counters.getCategoryCounter("lsp.updates", "fastpath"), 0);
 
-        // Initialization, and the new file makes two slow path updates
-        CHECK_EQ(counters.getCategoryCounter("lsp.updates", "slowpath"), 2);
+        // Initialization is excluded; the new file makes one slow path update.
+        CHECK_EQ(counters.getCategoryCounter("lsp.updates", "slowpath"), 1);
     }
 
     // Send the exact same file as a change, to exercise the behavior where we prune the file when indexing the
@@ -1003,6 +1004,41 @@ TEST_CASE_FIXTURE(ProtocolTest, "DidChangeConfigurationNotificationUpdatesHighli
                                               2)),
                              {
                                  {"foo.rb", 3, "Call to method `foo` on `T.untyped`"},
+                             });
+}
+
+TEST_CASE_FIXTURE(ProtocolTest, "HighlightUntypedEverywhereButTests") {
+    const bool supportsMarkdown = true;
+    const bool supportsCodeActionResolve = true;
+    auto initOptions = make_unique<SorbetInitializationOptions>();
+    initOptions->highlightUntyped = "everywhere-but-tests";
+    assertErrorDiagnostics(initializeLSP(supportsMarkdown, supportsCodeActionResolve, move(initOptions)), {});
+
+    auto contents = "# typed: true\n"
+                    "class A\n"
+                    "  def foo(x)\n"
+                    "    x.foo\n"
+                    "    5\n"
+                    "  end\n"
+                    "end\n";
+
+    // Diagnostics accumulate across requests, so each assertion repeats the earlier files.
+    assertUntypedDiagnostics(send(*openFile("lib/a.rb", contents)),
+                             {
+                                 {"lib/a.rb", 3, "Call to method `foo` on `T.untyped`"},
+                             });
+
+    // Files in a `/test/` directory are tests.
+    assertUntypedDiagnostics(send(*openFile("lib/test/b.rb", contents)),
+                             {
+                                 {"lib/a.rb", 3, "Call to method `foo` on `T.untyped`"},
+                             });
+
+    // A `.test.rb` suffix alone does not make a file a test.
+    assertUntypedDiagnostics(send(*openFile("lib/c.test.rb", contents)),
+                             {
+                                 {"lib/a.rb", 3, "Call to method `foo` on `T.untyped`"},
+                                 {"lib/c.test.rb", 3, "Call to method `foo` on `T.untyped`"},
                              });
 }
 
@@ -1641,6 +1677,71 @@ TEST_CASE_FIXTURE(ProtocolTest, "PackageDirectedSlowPathDoesNotDuplicateImports"
         REQUIRE_EQ(slowPathEnds, 1);
         checkImportDiagnostics(responses);
     }
+}
+
+// `Root::Foo`'s file reopens `module Root`, adding a loc to a symbol in the first stratum. Editing that file restarts
+// the slow path at stratum 1, copying the symbol table up to stratum 1, and the edit no longer reopens `Root`. The
+// copied `Root` should only have the locs that the first stratum gave it.
+TEST_CASE_FIXTURE(ProtocolTest, "PackageDirectedSlowPathDropsLocsFromRestartedStrata") {
+    auto initOpts = make_shared<realmain::options::Options>();
+    initOpts->cacheSensitiveOptions.sorbetPackages = true;
+    initOpts->packageDirected = true;
+    resetState(initOpts);
+
+    vector<pair<string, string>> files = {
+        {"__package.rb", PackageTextBuilder().withName("Root").build()},
+        {"a.rb", "# typed: true\n"
+                 "module Root\n"
+                 "  class A; end\n"
+                 "end\n"},
+        {"foo/__package.rb", PackageTextBuilder().withName("Root::Foo").withImports({"Root"}).build()},
+        {"foo/a.rb", "# typed: true\n"
+                     "module Root\n"
+                     "  module Foo\n"
+                     "    class A; end\n"
+                     "  end\n"
+                     "end\n"},
+    };
+    writeFilesToFS(files);
+    for (auto &[path, _] : files) {
+        lspWrapper->opts->inputFileNames.emplace_back(fmt::format("{}/{}", rootPath, path));
+    }
+
+    auto opts = make_unique<SorbetInitializationOptions>();
+    opts->enableTypecheckInfo = true;
+    assertErrorDiagnostics(initializeLSP(true, true, move(opts)), {});
+
+    auto definitionPaths = [&]() {
+        vector<string> paths;
+        for (auto &location : getDefinitions("a.rb", 1, 7)) {
+            paths.emplace_back(location->uri);
+        }
+        fast_sort(paths);
+        return paths;
+    };
+    CHECK_EQ(definitionPaths(), vector<string>{getUri("a.rb"), getUri("foo/a.rb")});
+
+    assertErrorDiagnostics(send(*openFile("foo/a.rb", files[3].second)), {});
+    auto responses = send(*changeFile("foo/a.rb",
+                                      "# typed: true\n"
+                                      "module Root::Foo\n"
+                                      "  class A; end\n"
+                                      "  class B; end\n"
+                                      "end\n",
+                                      2));
+    auto ended = absl::c_find_if(responses, [](const auto &response) {
+        if (!response->isNotification() || response->asNotification().method != LSPMethod::SorbetTypecheckRunInfo) {
+            return false;
+        }
+        const auto &params = get<unique_ptr<SorbetTypecheckRunInfo>>(response->asNotification().params);
+        return params->status == SorbetTypecheckRunStatus::Ended;
+    });
+    REQUIRE_NE(ended, responses.end());
+    const auto &params = get<unique_ptr<SorbetTypecheckRunInfo>>((*ended)->asNotification().params);
+    CHECK_EQ(params->typecheckingPath, TypecheckingPath::Slow);
+    CHECK_EQ(params->startingStratum, 1);
+
+    CHECK_EQ(definitionPaths(), vector<string>{getUri("a.rb")});
 }
 
 // Source-stratum lookup must also work with the monolithic traversal, including newly added test package sources.

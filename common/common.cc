@@ -1,4 +1,5 @@
 #include "common/common.h"
+#include "absl/cleanup/cleanup.h"
 #include "absl/strings/escaping.h"
 #include "common/FileOps.h"
 #include "common/concurrency/ConcurrentQueue.h"
@@ -16,6 +17,7 @@
 #include <exception>
 #include <filesystem>
 #include <memory>
+#include <utility>
 #include <variant>
 #include <vector>
 
@@ -42,6 +44,15 @@ bool sorbet::FileOps::exists(const string &filename) {
 }
 
 string sorbet::FileOps::read(const string &filename) {
+    string contents;
+    readInto(filename, [&](size_t size) {
+        contents.resize(size);
+        return contents.data();
+    });
+    return contents;
+}
+
+void sorbet::FileOps::readInto(const string &filename, AllocateReadBuffer allocate) {
     // Using fopen and friends is a little bit slower than using the stdlib, and
     // that overhead adds up on big codebases.
     int fd = ::open(filename.c_str(), O_RDONLY | O_CLOEXEC);
@@ -50,39 +61,33 @@ string sorbet::FileOps::read(const string &filename) {
         throw sorbet::FileNotFoundException(msg);
     }
 
+    absl::Cleanup closeFd = [fd] { ::close(fd); };
     struct stat st;
     if (fstat(fd, &st) != 0) {
         auto err = errno;
-        ::close(fd);
         auto msg = fmt::format("Error reading file: `{}`: {}", filename, err);
         throw sorbet::FileNotFoundException(msg);
     }
 
-    const auto fileSize = st.st_size;
-    string contents(fileSize, '\0');
+    if (!in_range<size_t>(st.st_size)) {
+        throw FileNotFoundException(fmt::format("Invalid size for file `{}`: {}", filename, st.st_size));
+    }
+    const auto fileSize = static_cast<size_t>(st.st_size);
+    auto *contents = allocate(fileSize);
     size_t readBytes = 0;
     while (readBytes < fileSize) {
-        auto n = ::read(fd, &contents[readBytes], fileSize - readBytes);
+        auto n = ::read(fd, contents + readBytes, fileSize - readBytes);
         if (n < 0) {
             if (errno == EINTR) {
                 continue;
             }
-            break;
+            throw FileNotFoundException(fmt::format("Error reading file: `{}`: {}", filename, errno));
         }
         if (n == 0) {
-            break;
+            throw FileNotFoundException(fmt::format("Unexpected EOF reading file: `{}`", filename));
         }
         readBytes += n;
     }
-    auto err = errno;
-    ::close(fd);
-
-    if (readBytes != fileSize) {
-        // Error reading file?
-        auto msg = fmt::format("Error reading file: `{}`: {}", filename, err);
-        throw sorbet::FileNotFoundException(msg);
-    }
-    return contents;
 }
 
 void sorbet::FileOps::write(const string &filename, const vector<uint8_t> &data) {

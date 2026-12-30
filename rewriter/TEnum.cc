@@ -21,7 +21,7 @@ enum class FromWhere {
 };
 
 bool isTEnum(core::MutableContext ctx, ast::ClassDef *klass) {
-    if (klass->kind != ast::ClassDef::Kind::Class || klass->ancestors.empty()) {
+    if (klass->flags.kind != ast::ClassDef::Kind::Class || klass->ancestors.empty()) {
         return false;
     }
     static constexpr core::NameRef tEnum[] = {
@@ -152,8 +152,10 @@ optional<ProcessStatResult> processStat(core::MutableContext ctx, ast::ClassDef 
     ast::ClassDef::ANCESTORS_store parent;
     parent.emplace_back(klass->name.deepCopy());
     ast::ClassDef::RHS_store classRhs;
-    auto classDef =
-        ast::MK::Class(statLocZero, statLocZero, classCnst.deepCopy(), std::move(parent), std::move(classRhs));
+    // The user didn't write this class, and the constant assignment for the enum value stays in
+    // the tree, so this doesn't define behavior.
+    auto classDef = ast::MK::Class(statLocZero, statLocZero, classCnst.deepCopy(), std::move(parent),
+                                   std::move(classRhs), /* definesBehavior */ false);
 
     auto singletonAsgn = ast::MK::Assign(
         statLocZero, std::move(asgn->lhs),

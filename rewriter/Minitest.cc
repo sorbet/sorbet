@@ -837,8 +837,10 @@ ast::ExpressionPtr runSingle(core::MutableContext ctx, bool isClass, const ast::
                 classBody.emplace_back(std::move(describedClassMethod));
             }
 
-            auto classDef =
-                ast::MK::Class(send->loc, declLoc, std::move(name), std::move(ancestors), std::move(classBody));
+            // Desugar already marked the enclosing class as having behavior (contains method calls).
+            // This class is purely synthetic (not a real class), so we don't need to say that it defines behavior.
+            auto classDef = ast::MK::Class(send->loc, declLoc, std::move(name), std::move(ancestors),
+                                           std::move(classBody), /* definesBehavior */ false);
 
             // Preserve the original constant reference in the tree so Sorbet can
             // resolve it for hover and go-to-definition.
@@ -940,8 +942,10 @@ ast::ExpressionPtr runSingle(core::MutableContext ctx, bool isClass, const ast::
             ancestors.emplace_back(makeTestClassAncestor(arg.loc(), maybeSharedExamplesName));
 
             auto describeDeclLoc = declLocForSendWithBlock(*send);
+            // Desugar already marked the enclosing class as having behavior (contains method calls).
+            // This class is purely synthetic (not a real class), so we don't need to say that it defines behavior.
             return ast::MK::Class(send->loc, describeDeclLoc, std::move(describeName), std::move(ancestors),
-                                  std::move(describeBody));
+                                  std::move(describeBody), /* definesBehavior */ false);
         }
 
         case core::Names::let().rawId():
@@ -1035,7 +1039,9 @@ ast::ExpressionPtr runSingle(core::MutableContext ctx, bool isClass, const ast::
                                                      ast::MK::Block0(emptyLoc, move(rspecExampleGroup))));
             }
 
-            return ast::MK::Module(send->loc, declLoc, move(name), move(rhs));
+            // Desugar already marked the enclosing class as having behavior (contains method calls).
+            // This class is purely synthetic (not a real class), so we don't need to say that it defines behavior.
+            return ast::MK::Module(send->loc, declLoc, move(name), move(rhs), /* definesBehavior */ false);
         }
 
         case core::Names::includeExamples().rawId():
@@ -1089,8 +1095,10 @@ ast::ExpressionPtr runSingle(core::MutableContext ctx, bool isClass, const ast::
             rhs.emplace_back(move(includeStmt));
 
             auto declLoc = send->loc.copyWithZeroLength();
+            // Desugar already marked the enclosing class as having behavior (contains method calls).
+            // This class is purely synthetic (not a real class), so we don't need to say that it defines behavior.
             return ast::MK::Class(send->loc, declLoc, std::move(isolatedClassName), std::move(ancestors),
-                                  std::move(rhs));
+                                  std::move(rhs), /* definesBehavior */ false);
         }
     }
 

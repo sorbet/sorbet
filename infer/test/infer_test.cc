@@ -7,6 +7,7 @@
 #include "core/ErrorQueue.h"
 #include "core/Names.h"
 #include "core/Unfreeze.h"
+#include "infer/environment.h"
 #include "infer/infer.h"
 #include "local_vars/local_vars.h"
 #include "namer/namer.h"
@@ -178,6 +179,97 @@ TEST_CASE("Infer") {
         REQUIRE(core::Types::equiv(gs, barOrfoo2, foo2Orbar));
         REQUIRE(core::Types::equiv(gs, barOrfoo1, foo1Orbar));
         REQUIRE(core::Types::equiv(gs, foo1Orfoo2, foo2Orfoo1));
+    }
+}
+
+TEST_CASE("KnowledgeRef") {
+    core::GlobalState gs(errorQueue);
+    gs.initEmpty();
+
+    // `&*ref` is the address of the `KnowledgeFact` a ref currently reads from, which lets these tests observe
+    // whether two refs share storage.
+    const cfg::LocalRef var1(1);
+    const cfg::LocalRef var2(2);
+
+    SUBCASE("DefaultConstructedIsEmptyAndShared") {
+        KnowledgeRef a;
+        KnowledgeRef b;
+        CHECK_FALSE(a->isDead);
+        CHECK(a->yesTypeTests.empty());
+        CHECK(a->noTypeTests.empty());
+        CHECK_EQ(a.operator->(), &*a);
+        // Empty refs don't allocate: they all read from the same shared empty fact.
+        CHECK_EQ(&*a, &*b);
+
+        TestedKnowledge knowledge;
+        CHECK_FALSE(knowledge.truthy()->isDead);
+        CHECK_FALSE(knowledge.falsy()->isDead);
+        CHECK(knowledge.truthy()->yesTypeTests.empty());
+        CHECK(knowledge.falsy()->noTypeTests.empty());
+    }
+
+    SUBCASE("FirstWriteAllocatesAPrivateFact") {
+        KnowledgeRef a;
+        KnowledgeRef b;
+        a.markDead();
+        CHECK(a->isDead);
+        CHECK_FALSE(b->isDead);
+        CHECK_NE(&*a, &*b);
+
+        // The shared empty fact itself must never be mutated.
+        KnowledgeRef c;
+        CHECK_FALSE(c->isDead);
+        CHECK_EQ(&*b, &*c);
+    }
+
+    SUBCASE("CopiesOfAnEmptyRefAreIndependent") {
+        TypeTestReverseIndex index;
+        KnowledgeRef a;
+        KnowledgeRef copy = a;
+        copy.addYesTypeTest(var1, index, var2, core::Types::Integer());
+        CHECK(a->yesTypeTests.empty());
+        REQUIRE_EQ(1, copy->yesTypeTests.size());
+        CHECK_EQ(var2, copy->yesTypeTests[0].first);
+        CHECK_EQ(1, index.get(var2).size());
+    }
+
+    SUBCASE("WritingASharedFactCopiesIt") {
+        TypeTestReverseIndex index;
+        KnowledgeRef a;
+        a.addYesTypeTest(var1, index, var2, core::Types::Integer());
+        a.addNoTypeTest(var1, index, var2, core::Types::nilClass());
+
+        KnowledgeRef b = a;
+        CHECK_EQ(&*a, &*b);
+
+        b.markDead();
+        CHECK_NE(&*a, &*b);
+        CHECK_FALSE(a->isDead);
+        CHECK(b->isDead);
+        // The copy keeps the facts that were there before the write.
+        CHECK_EQ(1, a->yesTypeTests.size());
+        CHECK_EQ(1, a->noTypeTests.size());
+        CHECK_EQ(1, b->yesTypeTests.size());
+        CHECK_EQ(1, b->noTypeTests.size());
+    }
+
+    SUBCASE("RemoveReferencesToVar") {
+        KnowledgeRef empty;
+        KnowledgeRef otherEmpty;
+        empty.removeReferencesToVar(var2);
+        // Nothing to remove, so the ref stays empty and keeps sharing the empty fact.
+        CHECK_EQ(&*empty, &*otherEmpty);
+
+        TypeTestReverseIndex index;
+        KnowledgeRef populated;
+        populated.addYesTypeTest(var1, index, var2, core::Types::Integer());
+        populated.addNoTypeTest(var1, index, var2, core::Types::nilClass());
+        populated.removeReferencesToVar(var1);
+        CHECK_EQ(1, populated->yesTypeTests.size());
+        CHECK_EQ(1, populated->noTypeTests.size());
+        populated.removeReferencesToVar(var2);
+        CHECK(populated->yesTypeTests.empty());
+        CHECK(populated->noTypeTests.empty());
     }
 }
 

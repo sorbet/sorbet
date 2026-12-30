@@ -10,5 +10,5 @@ module Opus::Main
   p(Opus::OuterPackage::InnerPackage::SomeClass)
 
   p(Opus::OuterPackage::DoesNotExist)
-  # ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ error: Unable to resolve constant `DoesNotExist`
+  # ^^^^^^^^^^^^^^^^^^ error: `Opus::OuterPackage` is not imported
 end

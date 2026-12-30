@@ -39,3 +39,11 @@ class SelfClass # yes
   class << self
   end
 end
+
+class IncludeOnOtherReceiver # yes
+  A.include Mod
+end
+
+class ExtendOnSelf # yes
+  self.extend Mod
+end

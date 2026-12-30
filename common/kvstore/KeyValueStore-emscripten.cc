@@ -45,7 +45,11 @@ void OwnedKeyValueStore::write(string_view key, const vector<uint8_t> &value) {
     throw_mdb_error("creating databases isn't supported on emscripten"sv, 0);
 }
 
-KeyValueStoreValue OwnedKeyValueStore::read(string_view key) const {
+unique_ptr<KeyValueStore> OwnedKeyValueStore::clear(unique_ptr<OwnedKeyValueStore> ownedKvstore) {
+    throw_mdb_error("creating databases isn't supported on emscripten"sv, 0);
+}
+
+optional<absl::Span<const uint8_t>> OwnedKeyValueStore::read(string_view key) const {
     throw_mdb_error("creating databases isn't supported on emscripten"sv, 0);
 }
 

@@ -317,13 +317,6 @@ Usage:
       --sorbet-packages-hint-message <message>
                                 Add <message> as an additional error note in every
                                 packaging-related error (default: "")
-      --extra-package-files-directory-prefix-slash-deprecated <dir>[,<dir>...]
-                                Extra parent directories which contain package files.
-                                Files are associated to a package using slash munging
-                                conventions. That is, files in <dir>/Project/Foo_bar/
-                                belong to Project::FooBar. This is deprecated in favor of
-                                --extra-package-files-directory-prefix-slash since the
-                                paths are more readable (repeatable)
       --extra-package-files-directory-prefix-slash <dir>[,<dir>...]
                                 Extra parent directories which contain package files.
                                 Files are associated to a package using a package's
@@ -359,6 +352,8 @@ Usage:
                                 component SCCs
       --focus-package <pkg>[,<pkg>...]
                                 Focus typechecking to <pkg> (repeatable)
+      --focus-file <file>[,<file>...]
+                                Focus typechecking to <file> (repeatable)
       --focus-assume-package-dependencies-typecheck
                                 Skip inference for dependencies of the focused set
       --focus-extent {[full],none}

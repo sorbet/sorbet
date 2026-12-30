@@ -1,4 +1,4 @@
 # typed: strict
 
-class Main::B
+class Main::OuterWidget
 end

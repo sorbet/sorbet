@@ -7,11 +7,6 @@ namespace sorbet {
 
 class OwnedKeyValueStore;
 
-struct KeyValueStoreValue {
-    uint8_t *data;
-    size_t len;
-};
-
 /**
  * A database with single writer and multiple readers. Must be owned by a particular thread (via `OwnedKeyValueStore`)
  * before it can be used.
@@ -84,14 +79,19 @@ public:
      * given. */
     void copyTo(const std::string &path) const;
 
-    /** returns nullptr if not found*/
-    KeyValueStoreValue read(std::string_view key) const;
+    /** returns nullopt if not found*/
+    std::optional<absl::Span<const uint8_t>> read(std::string_view key) const;
     /** Reads a string from the key value store. Lifetime of string is tied to the lifetime of the database. Returns an
      * empty string_view if the key does not exist. */
     std::optional<std::string_view> readString(std::string_view key) const;
     void writeString(std::string_view key, std::string_view value);
     /** can only be called from owning thread */
     void write(std::string_view key, const std::vector<uint8_t> &value);
+
+    /** Clears the current flavor's entries and commits the reset, retaining the environment files.
+     * Returns an unowned kvstore that can be re-owned if more writes are desired. Throws if the reset cannot be
+     * committed. Must be called by the owning thread. */
+    static std::unique_ptr<KeyValueStore> clear(std::unique_ptr<OwnedKeyValueStore> ownedKvstore);
 
     /** Aborts all changes without writing them to disk. Returns an unowned kvstore that can be re-owned if more writes
      * are desired. If not explicitly called, OwnedKeyValueStore will implicitly abort everything in the destructor.

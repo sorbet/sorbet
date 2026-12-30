@@ -1290,13 +1290,13 @@ module Process
   # for the standard shell.
   sig do
     params(
-      args: T.any(
-        String,
-        T::Hash[String, T.untyped]
-      )
+      env: T.any(String, [String, String], T::Hash[String, T.nilable(String)]),
+      argv0: T.any(String, [String, String]),
+      args: String,
+      options: T.untyped,
     ).returns(Integer)
   end
-  def self.spawn(*args); end
+  def self.spawn(env, argv0 = T.unsafe(nil), *args, **options); end
 
   # Returns a `Tms` structure (see Process::Tms) that contains user and system
   # CPU times for this process, and also for children processes.

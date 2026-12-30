@@ -95,6 +95,16 @@ void PackageDB::setPackageNameForFile(FileRef file, MangledName mangledName) {
     this->packageForFile_[file.id()] = mangledName;
 }
 
+Stratum PackageDB::getStratumForFile(FileRef file) const {
+    auto pkgName = this->getPackageNameForFile(file);
+    if (!pkgName.exists()) {
+        // Unpackaged code goes in the first stratum.
+        return Stratum(0);
+    }
+
+    return this->getPackageInfo(pkgName).stratum;
+}
+
 MangledName PackageDB::findPackageByPath(const core::GlobalState &gs, core::FileRef file) const {
     ENFORCE(enabled_);
 
@@ -134,6 +144,19 @@ const PackageInfo &PackageDB::getPackageInfo(MangledName mangledName) const {
     return *it->second;
 }
 
+bool PackageDB::mustBeBehaviorlessModule(MangledName namespacePackage, ClassOrModuleRef packageRegistryOwner) const {
+    if (!namespacePackage.exists() || !packageRegistryOwner.exists()) {
+        return false;
+    }
+    auto &ownerInfo = getPackageInfo(namespacePackage);
+    return ownerInfo.exists() && ownerInfo.hasSubPackages && !ownerInfo.importedByNestedPackagesSatisfied();
+}
+
+bool PackageDB::mustBeBehaviorlessModule(const core::GlobalState &gs, ClassOrModuleRef namespaceSym) const {
+    auto data = namespaceSym.data(gs);
+    return mustBeBehaviorlessModule(data->package, data->packageRegistryOwner);
+}
+
 PackageInfo *PackageDB::getPackageInfoNonConst(MangledName mangledName) {
     auto it = packages_.find(mangledName);
     if (it == packages_.end()) {
@@ -158,10 +181,6 @@ const int PackageDB::layerIndex(core::NameRef layer) const {
 
 const bool PackageDB::enforceLayering() const {
     return !layers_.empty();
-}
-
-absl::Span<const string> PackageDB::extraPackageFilesDirectorySlashDeprecatedPrefixes() const {
-    return absl::MakeSpan(extraPackageFilesDirectorySlashDeprecatedPrefixes_);
 }
 
 absl::Span<const string> PackageDB::extraPackageFilesDirectorySlashPrefixes() const {
@@ -217,8 +236,6 @@ PackageDB PackageDB::deepCopy() const {
     result.enabled_ = this->enabled_;
     result.genPackagesMode_ = this->genPackagesMode_;
     result.allowRelaxingTestVisibility_ = this->allowRelaxingTestVisibility_;
-    result.extraPackageFilesDirectorySlashDeprecatedPrefixes_ =
-        this->extraPackageFilesDirectorySlashDeprecatedPrefixes_;
     result.extraPackageFilesDirectorySlashPrefixes_ = this->extraPackageFilesDirectorySlashPrefixes_;
     // This assumes that the GlobalState this PackageDB is getting copied into also has these
     // interned layer NameRefs at the same IDs as the current PackageDB.

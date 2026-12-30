@@ -32,15 +32,19 @@ ExpressionPtr deepCopy(const void *avoid, const Tag tag, const void *tree, bool 
 
         case Tag::Send: {
             auto *exp = reinterpret_cast<const Send *>(tree);
+            auto args = exp->rawArgsDoNotUse();
             return make_expression<Send>(exp->loc, deepCopy(avoid, exp->recv), exp->fun, exp->funLoc, exp->numPosArgs(),
-                                         deepCopyVec(avoid, exp->rawArgsDoNotUse()), exp->flags);
+                                         args.size(), exp->flags, [&](absl::Span<ExpressionPtr> slots) {
+                                             transform(args.begin(), args.end(), slots.begin(),
+                                                       [&](const auto &arg) { return deepCopy(avoid, arg); });
+                                         });
         }
 
         case Tag::ClassDef: {
             auto *exp = reinterpret_cast<const ClassDef *>(tree);
             return make_expression<ClassDef>(exp->loc, exp->declLoc, exp->symbol, deepCopy(avoid, exp->name),
                                              deepCopyVec(avoid, exp->ancestors), deepCopyVec(avoid, exp->rhs),
-                                             exp->kind);
+                                             exp->flags);
         }
 
         case Tag::MethodDef: {

@@ -1,8 +1,8 @@
 # typed: true
 
 module MidBad
-  module Inner
-    extend T::Generic # error: `T.class_of(MidBad::Inner)` cannot have ancestors, because packages are nested under `MidBad::Inner`
-    Elem = type_member # error: `MidBad::Inner` cannot be generic, because packages are nested under `MidBad::Inner`
+  module Inner # error: `MidBad::Inner` cannot define behavior, because packages are nested under `MidBad::Inner`
+    extend T::Generic
+    Elem = type_member
   end
 end

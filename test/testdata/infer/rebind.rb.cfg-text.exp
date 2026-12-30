@@ -1,7 +1,7 @@
 method ::<Class:<root>>#<static-init> {
 
 bb0[firstDead=2]():
-    <self>: T.class_of(<root>) = cast(<self>: NilClass, T.class_of(<root>));
+    <self>: T.class_of(<root>) = cast(<self>, T.class_of(<root>));
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: NilClass
     <unconditional> -> bb1
 
@@ -15,7 +15,7 @@ bb1[firstDead=-1]():
 method ::<Class:C>#<static-init> {
 
 bb0[firstDead=3]():
-    <self>: T.class_of(C) = cast(<self>: NilClass, T.class_of(C));
+    <self>: T.class_of(C) = cast(<self>, T.class_of(C));
     <returnMethodTemp>$2: Symbol(:only_on_C) = :only_on_C
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: Symbol(:only_on_C)
     <unconditional> -> bb1
@@ -30,7 +30,7 @@ bb1[firstDead=-1]():
 method ::C#only_on_C {
 
 bb0[firstDead=2]():
-    <self>: C = cast(<self>: NilClass, C);
+    <self>: C = cast(<self>, C);
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: NilClass
     <unconditional> -> bb1
 
@@ -44,7 +44,7 @@ bb1[firstDead=-1]():
 method ::<Class:B>#<static-init> {
 
 bb0[firstDead=-1]():
-    <self>: T.class_of(B) = cast(<self>: NilClass, T.class_of(B));
+    <self>: T.class_of(B) = cast(<self>, T.class_of(B));
     <block-pre-call-temp>$5: Sorbet::Private::Static::Void = <self>: T.class_of(B).sig()
     <selfRestore>$6: T.class_of(B) = <self>
     <unconditional> -> bb2
@@ -93,7 +93,7 @@ bb5[firstDead=10](<self>: T.class_of(B), <block-pre-call-temp>$5: Sorbet::Privat
 method ::B#only_on_B {
 
 bb0[firstDead=2]():
-    <self>: B = cast(<self>: NilClass, B);
+    <self>: B = cast(<self>, B);
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: NilClass
     <unconditional> -> bb1
 
@@ -107,7 +107,7 @@ bb1[firstDead=-1]():
 method ::<Class:A>#<static-init> {
 
 bb0[firstDead=-1]():
-    <self>: T.class_of(A) = cast(<self>: NilClass, T.class_of(A));
+    <self>: T.class_of(A) = cast(<self>, T.class_of(A));
     <block-pre-call-temp>$5: Sorbet::Private::Static::Void = <self>: T.class_of(A).sig()
     <selfRestore>$6: T.class_of(A) = <self>
     <unconditional> -> bb2
@@ -156,7 +156,7 @@ bb5[firstDead=10](<self>: T.class_of(A), <block-pre-call-temp>$5: Sorbet::Privat
 method ::<Class:A>#mySig {
 
 bb0[firstDead=2]():
-    <self>: T.class_of(A) = cast(<self>: NilClass, T.class_of(A));
+    <self>: T.class_of(A) = cast(<self>, T.class_of(A));
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: NilClass
     <unconditional> -> bb1
 
@@ -170,7 +170,7 @@ bb1[firstDead=-1]():
 method ::<Class:Use>#<static-init> {
 
 bb0[firstDead=5]():
-    <self>: T.class_of(Use) = cast(<self>: NilClass, T.class_of(Use));
+    <self>: T.class_of(Use) = cast(<self>, T.class_of(Use));
     <cfgAlias>$6: T.class_of(T::Sig) = alias <C Sig>
     <statTemp>$3: T.class_of(Use) = <self>: T.class_of(Use).extend(<cfgAlias>$6: T.class_of(T::Sig))
     <returnMethodTemp>$2: Symbol(:jumpBetweenClasses) = :jumpBetweenClasses
@@ -187,7 +187,7 @@ bb1[firstDead=-1]():
 method ::Use#only_on_Use {
 
 bb0[firstDead=2]():
-    <self>: Use = cast(<self>: NilClass, Use);
+    <self>: Use = cast(<self>, Use);
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: NilClass
     <unconditional> -> bb1
 
@@ -201,7 +201,7 @@ bb1[firstDead=-1]():
 method ::Use#shouldRemoveSelfTemp {
 
 bb0[firstDead=-1]():
-    <self>: Use = cast(<self>: NilClass, Use);
+    <self>: Use = cast(<self>, Use);
     <block-pre-call-temp>$4: Sorbet::Private::Static::Void = <self>: Use.only_on_Use()
     <selfRestore>$5: Use = <self>
     <unconditional> -> bb2
@@ -239,7 +239,7 @@ bb5[firstDead=3](<self>: Use, <block-pre-call-temp>$4: Sorbet::Private::Static::
 method ::Use#jumpBetweenClasses {
 
 bb0[firstDead=-1]():
-    <self>: Use = cast(<self>: NilClass, Use);
+    <self>: Use = cast(<self>, Use);
     <cfgAlias>$4: T.class_of(A) = alias <C A>
     <block-pre-call-temp>$5: Sorbet::Private::Static::Void = <cfgAlias>$4: T.class_of(A).mySig()
     <selfRestore>$6: Use = <self>

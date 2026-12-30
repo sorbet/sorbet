@@ -20,15 +20,15 @@ unique_ptr<core::FileHash> getFileHash() {
     return hash;
 }
 
-shared_ptr<core::File> makeFile(string path, string contents) {
-    auto file = make_shared<core::File>(move(path), move(contents), core::File::Type::Normal);
+shared_ptr<core::File> makeFile(string path, string_view contents) {
+    auto file = make_shared<core::File>(move(path), contents, core::File::Type::Normal);
     file->setFileHash(getFileHash());
     return file;
 }
 
-void addFile(LSPFileUpdates &updates, core::FileRef fref, string path, string contents) {
+void addFile(LSPFileUpdates &updates, core::FileRef fref, string path, string_view contents) {
     updates.updatedFileRefs.push_back(fref);
-    updates.updatedFiles.push_back(makeFile(move(path), move(contents)));
+    updates.updatedFiles.push_back(makeFile(move(path), contents));
 }
 
 } // namespace

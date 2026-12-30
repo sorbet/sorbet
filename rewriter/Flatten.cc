@@ -279,11 +279,13 @@ class FlattenWalk {
 
         // generate the nested `class << self` blocks as needed and add them to the class
         for (auto &body : nestedClassBodies) {
+            // The body is only methods the user wrote, moved here from nested `def self.` definitions,
+            // so this defines behavior, like a `class << self` the user wrote with those methods in it.
             auto classDef = ast::MK::Class(loc, loc,
                                            ast::make_expression<ast::UnresolvedIdent>(core::LocOffsets::none(),
                                                                                       ast::UnresolvedIdent::Kind::Class,
                                                                                       core::Names::singleton()),
-                                           {}, std::move(body));
+                                           {}, std::move(body), /* definesBehavior */ true);
             rhs.emplace_back(std::move(classDef));
         }
 

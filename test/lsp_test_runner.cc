@@ -851,7 +851,7 @@ TEST_CASE("LSPTest") {
                 auto updateFile = test.folder + update.second;
                 auto fileContents = FileOps::read(updateFile);
                 updatesAndContents[originalFile] =
-                    make_shared<core::File>(string(originalFile), move(fileContents), core::File::Type::Normal);
+                    make_shared<core::File>(string(originalFile), fileContents, core::File::Type::Normal);
             }
             auto assertions = RangeAssertion::parseAssertions(updatesAndContents);
             for (const auto &update : updates) {

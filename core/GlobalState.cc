@@ -1212,6 +1212,13 @@ ClassOrModuleRef GlobalState::enterClassOrModuleSymbol(Loc loc, ClassOrModuleRef
 
 GlobalState::ClassOrModulePackageInfo GlobalState::packageInfoForClassOrModule(ClassOrModuleRef owner,
                                                                                NameRef name) const {
+    // `owner` may not exist for purely synthetic symbols (see enterClassOrModuleSymbol).
+    auto ownerData = owner.dataAllowingNone(*this);
+    return packageInfoForNestedName({ownerData->packageRegistryOwner, ownerData->package}, name);
+}
+
+GlobalState::ClassOrModulePackageInfo GlobalState::packageInfoForNestedName(ClassOrModulePackageInfo ownerInfo,
+                                                                            NameRef name) const {
     if (!this->packageDB().enabled()) {
         // Note that this case also initializes `<PackageSpecRegistry>` itself as being not owned by
         // a package. We manually set it back to Symbols::PackageSpecRegistry() in `initEmpty` to
@@ -1226,12 +1233,11 @@ GlobalState::ClassOrModulePackageInfo GlobalState::packageInfoForClassOrModule(C
         return {Symbols::noClassOrModule(), packages::MangledName()};
     }
 
-    auto ownerData = owner.data(*this);
-    auto ownerPackageRegistryOwner = ownerData->packageRegistryOwner;
+    auto ownerPackageRegistryOwner = ownerInfo.packageRegistryOwner;
     if (!ownerPackageRegistryOwner.exists()) {
         // Our owner was already past the end of the PackageSpecRegistry namespace.
         // Propogate that we are too, and mark us as being owned by whatever package our owner was.
-        return {Symbols::noClassOrModule(), ownerData->package};
+        return {Symbols::noClassOrModule(), ownerInfo.package};
     }
 
     auto registryName = name;
@@ -1249,7 +1255,7 @@ GlobalState::ClassOrModulePackageInfo GlobalState::packageInfoForClassOrModule(C
                                     : Symbols::noClassOrModule();
 
     if (!packageRegistryOwner.exists()) {
-        return {packageRegistryOwner, ownerData->package};
+        return {packageRegistryOwner, ownerInfo.package};
     }
 
     auto pkg = packages::MangledName(packageRegistryOwner);
@@ -1258,7 +1264,7 @@ GlobalState::ClassOrModulePackageInfo GlobalState::packageInfoForClassOrModule(C
     } else {
         // We narrowed the packageRegistryOwner to an intermediate namespace (not an actual package),
         // so our package is still the same as the package of our owner.
-        return {packageRegistryOwner, ownerData->package};
+        return {packageRegistryOwner, ownerInfo.package};
     }
 }
 
@@ -1705,8 +1711,7 @@ FileRef GlobalState::enterFile(shared_ptr<File> file) {
 }
 
 FileRef GlobalState::enterFile(string_view path, string_view source) {
-    return GlobalState::enterFile(
-        make_shared<File>(string(path.begin(), path.end()), string(source.begin(), source.end()), File::Type::Normal));
+    return GlobalState::enterFile(make_shared<File>(string(path), source, File::Type::Normal));
 }
 
 FileRef GlobalState::reserveFileRef(string path) {
@@ -2113,10 +2118,10 @@ unique_ptr<GlobalState> GlobalState::deepCopyGlobalState(bool keepId) const {
 }
 
 unique_ptr<GlobalState> GlobalState::copyForIndexThread(
-    const bool packagerEnabled, const vector<string> &extraPackageFilesDirectorySlashDeprecatedPrefixes,
-    const vector<string> &extraPackageFilesDirectorySlashPrefixes, const vector<string> &allowRelaxedPackagerChecksFor,
-    const vector<string> &updateVisibilityFor, const vector<string> &packagerLayers, string errorHint,
-    packages::GenPackagesMode genPackagesMode, bool allowRelaxingTestVisibility, bool packageAttributedErrors) const {
+    const bool packagerEnabled, const vector<string> &extraPackageFilesDirectorySlashPrefixes,
+    const vector<string> &allowRelaxedPackagerChecksFor, const vector<string> &updateVisibilityFor,
+    const vector<string> &packagerLayers, string errorHint, packages::GenPackagesMode genPackagesMode,
+    bool allowRelaxingTestVisibility, bool packageAttributedErrors) const {
     ENFORCE(fileTableFrozen);
     auto result = make_unique<GlobalState>(this->errorQueue, this->epochManager);
 
@@ -2138,8 +2143,7 @@ unique_ptr<GlobalState> GlobalState::copyForIndexThread(
     if (packagerEnabled) {
         core::UnfreezeNameTable unfreezeToEnterPackagerOptionsGS(*result);
         core::packages::UnfreezePackages unfreezeToEnterPackagerOptionsPackageDB = result->unfreezePackages();
-        result->setPackagerOptions(extraPackageFilesDirectorySlashDeprecatedPrefixes,
-                                   extraPackageFilesDirectorySlashPrefixes, allowRelaxedPackagerChecksFor,
+        result->setPackagerOptions(extraPackageFilesDirectorySlashPrefixes, allowRelaxedPackagerChecksFor,
                                    updateVisibilityFor, packagerLayers, errorHint, genPackagesMode,
                                    allowRelaxingTestVisibility, packageAttributedErrors);
     }
@@ -2148,10 +2152,10 @@ unique_ptr<GlobalState> GlobalState::copyForIndexThread(
 }
 
 unique_ptr<GlobalState> GlobalState::copyForLSPTypechecker(
-    const bool packagerEnabled, const vector<string> &extraPackageFilesDirectorySlashDeprecatedPrefixes,
-    const vector<string> &extraPackageFilesDirectorySlashPrefixes, const vector<string> &allowRelaxedPackagerChecksFor,
-    const vector<string> &updateVisibilityFor, const vector<string> &packagerLayers, string errorHint,
-    packages::GenPackagesMode genPackagesMode, bool allowRelaxingTestVisibility) const {
+    const bool packagerEnabled, const vector<string> &extraPackageFilesDirectorySlashPrefixes,
+    const vector<string> &allowRelaxedPackagerChecksFor, const vector<string> &updateVisibilityFor,
+    const vector<string> &packagerLayers, string errorHint, packages::GenPackagesMode genPackagesMode,
+    bool allowRelaxingTestVisibility) const {
     auto result = make_unique<GlobalState>(this->errorQueue, this->epochManager);
 
     result->initEmpty();
@@ -2167,8 +2171,7 @@ unique_ptr<GlobalState> GlobalState::copyForLSPTypechecker(
 
         core::UnfreezeNameTable unfreezeToEnterPackagerOptionsGS(*result);
         core::packages::UnfreezePackages unfreezeToEnterPackagerOptionsPackageDB = result->unfreezePackages();
-        result->setPackagerOptions(extraPackageFilesDirectorySlashDeprecatedPrefixes,
-                                   extraPackageFilesDirectorySlashPrefixes, allowRelaxedPackagerChecksFor,
+        result->setPackagerOptions(extraPackageFilesDirectorySlashPrefixes, allowRelaxedPackagerChecksFor,
                                    updateVisibilityFor, packagerLayers, errorHint, genPackagesMode,
                                    allowRelaxingTestVisibility, packageAttributedErrors);
     }
@@ -2176,12 +2179,13 @@ unique_ptr<GlobalState> GlobalState::copyForLSPTypechecker(
     return result;
 }
 
-unique_ptr<GlobalState> GlobalState::copyForSlowPath(
-    const vector<string> &extraPackageFilesDirectorySlashDeprecatedPrefixes,
-    const vector<string> &extraPackageFilesDirectorySlashPrefixes, const vector<string> &allowRelaxedPackagerChecksFor,
-    const vector<string> &updateVisibilityFor, const vector<string> &packagerLayers, string errorHint,
-    packages::GenPackagesMode genPackagesMode, bool allowRelaxingTestVisibility, bool packageAttributedErrors,
-    core::packages::Stratum toStratum) const {
+unique_ptr<GlobalState> GlobalState::copyForSlowPath(const vector<string> &extraPackageFilesDirectorySlashPrefixes,
+                                                     const vector<string> &allowRelaxedPackagerChecksFor,
+                                                     const vector<string> &updateVisibilityFor,
+                                                     const vector<string> &packagerLayers, string errorHint,
+                                                     packages::GenPackagesMode genPackagesMode,
+                                                     bool allowRelaxingTestVisibility, bool packageAttributedErrors,
+                                                     core::packages::Stratum toStratum) const {
     Timer timeit(this->tracer(), "copyForSlowPath");
 
     auto result = make_unique<GlobalState>(this->errorQueue, this->epochManager);
@@ -2214,8 +2218,7 @@ unique_ptr<GlobalState> GlobalState::copyForSlowPath(
         {
             core::UnfreezeNameTable unfreezeToEnterPackagerOptionsGS(*result);
             core::packages::UnfreezePackages unfreezeToEnterPackagerOptionsPackageDB = result->unfreezePackages();
-            result->setPackagerOptions(extraPackageFilesDirectorySlashDeprecatedPrefixes,
-                                       extraPackageFilesDirectorySlashPrefixes, allowRelaxedPackagerChecksFor,
+            result->setPackagerOptions(extraPackageFilesDirectorySlashPrefixes, allowRelaxedPackagerChecksFor,
                                        updateVisibilityFor, packagerLayers, errorHint, genPackagesMode,
                                        allowRelaxingTestVisibility, packageAttributedErrors);
         }
@@ -2228,6 +2231,19 @@ unique_ptr<GlobalState> GlobalState::copyForSlowPath(
 
     return result;
 }
+
+namespace {
+// Reset the locs on a symbol's list of locs to what it would have looked like just before
+// restarting at this point in the package graph.
+void removeLocsFromRestartedFiles(const GlobalState &gs, SymbolLocs &locs,
+                                  const UnorderedSet<packages::MangledName> &restartedPackages) {
+    locs.removeLocsIf([&](Loc loc) {
+        auto file = loc.file();
+        // perf optimization: pre-filter by `restarted.contains`
+        return restartedPackages.contains(gs.packageDB().getPackageNameForFile(file)) && !file.data(gs).isPackage(gs);
+    });
+}
+} // namespace
 
 void GlobalState::copySymbolTableFrom(const GlobalState &other, packages::Stratum toStratum) {
     const auto &names = *this->nameTable;
@@ -2259,9 +2275,18 @@ void GlobalState::copySymbolTableFrom(const GlobalState &other, packages::Stratu
 
     auto offsets = other.symbolOffsets[toStratum.rawId()];
 
+    // Typechecking restarts at `toStratum`, so it names the files of these packages again.
+    UnorderedSet<packages::MangledName> restartedPackages;
+    for (auto &[name, pkgInfo] : this->packageDB_.packages_) {
+        if (pkgInfo->stratum >= toStratum) {
+            restartedPackages.insert(name);
+        }
+    }
+
     ENFORCE(this->classAndModules.empty());
     for (auto i = 0; i < offsets.classAndModulesOffset; ++i) {
-        this->classAndModules.emplace_back(other.classAndModules[i].deepCopy(*this));
+        auto &sym = this->classAndModules.emplace_back(other.classAndModules[i].deepCopy(*this));
+        removeLocsFromRestartedFiles(*this, sym.locs_, restartedPackages);
     }
 
     // TODO(trevor): multiplex this with the worker pool
@@ -2285,22 +2310,26 @@ void GlobalState::copySymbolTableFrom(const GlobalState &other, packages::Stratu
 
     ENFORCE(this->methods.empty());
     for (auto i = 0; i < offsets.methodsOffset; ++i) {
-        this->methods.emplace_back(other.methods[i].deepCopy(*this));
+        auto &sym = this->methods.emplace_back(other.methods[i].deepCopy(*this));
+        removeLocsFromRestartedFiles(*this, sym.locs_, restartedPackages);
     }
 
     ENFORCE(this->fields.empty());
     for (auto i = 0; i < offsets.fieldsOffset; ++i) {
-        this->fields.emplace_back(other.fields[i].deepCopy(*this));
+        auto &sym = this->fields.emplace_back(other.fields[i].deepCopy(*this));
+        removeLocsFromRestartedFiles(*this, sym.locs_, restartedPackages);
     }
 
     ENFORCE(this->typeParameters.empty());
     for (auto i = 0; i < offsets.typeParametersOffset; ++i) {
-        this->typeParameters.emplace_back(other.typeParameters[i].deepCopy(*this));
+        auto &sym = this->typeParameters.emplace_back(other.typeParameters[i].deepCopy(*this));
+        removeLocsFromRestartedFiles(*this, sym.locs_, restartedPackages);
     }
 
     ENFORCE(this->typeMembers.empty());
     for (auto i = 0; i < offsets.typeMembersOffset; ++i) {
-        this->typeMembers.emplace_back(other.typeMembers[i].deepCopy(*this));
+        auto &sym = this->typeMembers.emplace_back(other.typeMembers[i].deepCopy(*this));
+        removeLocsFromRestartedFiles(*this, sym.locs_, restartedPackages);
     }
 }
 
@@ -2406,6 +2435,15 @@ void GlobalState::markNameTableAsCached() {
     names.uniqueNamesWritten_ = names.uniqueNames.size();
 }
 
+void GlobalState::resetNameTableCacheState() {
+    kvstoreUuid = 0;
+    auto &names = *this->nameTable;
+    names.nameTableDiffCount = 0;
+    names.utf8NamesWritten_ = 0;
+    names.constantNamesWritten_ = 0;
+    names.uniqueNamesWritten_ = 0;
+}
+
 void GlobalState::setNameTableDiffCount(uint32_t count) {
     nameTable->nameTableDiffCount = count;
 }
@@ -2452,8 +2490,7 @@ packages::PackageDB &GlobalState::packageDB() {
     return packageDB_;
 }
 
-void GlobalState::setPackagerOptions(const vector<string> &extraPackageFilesDirectorySlashDeprecatedPrefixes,
-                                     const vector<string> &extraPackageFilesDirectorySlashPrefixes,
+void GlobalState::setPackagerOptions(const vector<string> &extraPackageFilesDirectorySlashPrefixes,
                                      const vector<string> &allowRelaxedPackagerChecksFor,
                                      const vector<string> &updateVisibilityFor, const vector<string> &packagerLayers,
                                      string errorHint, packages::GenPackagesMode genPackagesMode,
@@ -2464,7 +2501,6 @@ void GlobalState::setPackagerOptions(const vector<string> &extraPackageFilesDire
     packageDB_.genPackagesMode_ = genPackagesMode;
     packageDB_.allowRelaxingTestVisibility_ = allowRelaxingTestVisibility;
     packageDB_.packageAttributedErrors_ = packageAttributedErrors;
-    packageDB_.extraPackageFilesDirectorySlashDeprecatedPrefixes_ = extraPackageFilesDirectorySlashDeprecatedPrefixes;
     packageDB_.extraPackageFilesDirectorySlashPrefixes_ = extraPackageFilesDirectorySlashPrefixes;
     packageDB_.allowRelaxedPackagerChecksFor_ = allowRelaxedPackagerChecksFor;
     packageDB_.updateVisibilityFor_ = updateVisibilityFor;

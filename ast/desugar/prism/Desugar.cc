@@ -1,6 +1,7 @@
 #include "Desugar.h"
 #include "parser/prism/Helpers.h"
 
+#include "ast/BehaviorHelpers.h"
 #include "ast/Helpers.h"
 #include "ast/Trees.h"
 #include "ast/desugar/DuplicateHashKeyCheck.h"
@@ -8,6 +9,7 @@
 #include "core/errors/desugar.h"
 
 #include "absl/strings/str_replace.h"
+#include <cstdint>
 
 using namespace std;
 
@@ -21,11 +23,20 @@ using sorbet::parser::Prism::down_cast;
 using sorbet::parser::Prism::down_cast_nonnull;
 using sorbet::parser::Prism::isa_node;
 using sorbet::parser::Prism::isa_node_nullable;
+using sorbet::parser::Prism::isNoKeywordsParameter;
 using sorbet::parser::Prism::Parser;
 using sorbet::parser::Prism::ParseResult;
 using sorbet::parser::Prism::up_cast;
 using sorbet::parser::Prism::walkPrismAST;
 using ExpressionPtr = sorbet::ast::ExpressionPtr;
+
+constexpr uint32_t locationEnd(pm_location_t location) {
+    return location.start + location.length;
+}
+
+constexpr bool locationProvided(pm_location_t location) {
+    return location.length != 0;
+}
 
 // Enum to specify the type of compound assignment operation.
 // Used by the desugar*OpAssign functions to determine the appropriate desugaring strategy.
@@ -88,7 +99,7 @@ private:
     ast::ExpressionPtr make_unsupported_node(core::LocOffsets loc, std::string_view nodeName) const;
 
     core::LocOffsets translateLoc(pm_location_t loc) const;
-    core::LocOffsets translateLoc(const uint8_t *start, const uint8_t *end) const;
+    core::LocOffsets translateLoc(uint32_t start, uint32_t end) const;
 
     // Collect pattern variable assignments from a prism pattern node
     void collectPatternMatchingVarsPrism(ast::InsSeq::STATS_store &vars, pm_node_t *node);
@@ -163,7 +174,7 @@ private:
     // Desugars the `else` clause (or `elsif`) of a conditional. A missing one desugars to an `EmptyTree`.
     ast::ExpressionPtr desugarElse(pm_node_t *elseClause, core::LocOffsets nilLoc);
 
-    ast::ExpressionPtr desugarRegexpOptions(pm_location_t closingLoc);
+    ast::ExpressionPtr desugarRegexpOptions(pm_location_t closingLoc, core::LocOffsets fallbackLoc);
     ast::ExpressionPtr desugarRegexp(core::LocOffsets location, core::LocOffsets contentLoc, pm_string_t content,
                                      pm_location_t closingLoc);
 
@@ -276,8 +287,9 @@ private:
 
     std::pair<ast::ExpressionPtr, ast::ExpressionPtr> desugarMlhsParam(core::LocOffsets loc, pm_multi_target_node *lhs);
 
-    // Desugar a class, singleton class or module body.
-    ast::ClassDef::RHS_store desugarClassOrModule(pm_node *prismBodyNode);
+    // Desugar a class, singleton class or module body. Also returns whether it defines behavior
+    // (`ast::ClassDef::Flags::definesBehavior`), checking each statement as it's desugared.
+    std::pair<ast::ClassDef::RHS_store, bool> desugarClassOrModule(pm_node *prismBodyNode);
 
     // Handle invalid or missing constant paths in class/module declarations.
     ast::ExpressionPtr desugarClassOrModuleName(pm_node_t *constantPath, pm_location_t keywordLoc);
@@ -559,15 +571,15 @@ void Desugarer::flattenKwargs(pm_keyword_hash_node *kwargsHashNode, Container &d
         // Special handling for symbol keys with trailing colon (like `a: 1` instead of `:a => 1`)
         if (auto *symbolNode = down_cast<pm_symbol_node>(assoc->key)) {
             // If opening_loc is null, the symbol has a trailing colon syntax (e.g., `k5:` not `:k5 =>`)
-            if (symbolNode->opening_loc.start == nullptr) {
+            if (!locationProvided(symbolNode->opening_loc) && locationProvided(symbolNode->base.location)) {
                 auto [symbolContent, _] = translateSymbol(symbolNode);
 
                 // For shorthand kwargs like `foo(k5:)` where the value is implicit, keep the colon in the location
                 // to match Whitequark behavior. For regular kwargs like `foo(k5: v)`, drop the colon.
                 bool isImplicitValue = isa_node<pm_implicit_node>(assoc->value);
-                auto symbolLoc = isImplicitValue
-                                     ? translateLoc(symbolNode->base.location)
-                                     : translateLoc(symbolNode->base.location.start, symbolNode->base.location.end - 1);
+                auto symbolLoc = isImplicitValue ? translateLoc(symbolNode->base.location)
+                                                 : translateLoc(symbolNode->base.location.start,
+                                                                locationEnd(symbolNode->base.location) - 1);
 
                 destination.emplace_back(MK::Symbol(symbolLoc, symbolContent));
                 destination.emplace_back(desugar(assoc->value));
@@ -909,7 +921,7 @@ ast::ExpressionPtr Desugarer::translateIndexAssignment(pm_node_t *untypedNode, c
     // The LHS location includes the receiver and the `[]`, but not the `=` or rhs.
     // self.example[k] = v
     // ^^^^^^^^^^^^^^^
-    auto lhsLoc = translateLoc(node->receiver->location.start, node->closing_loc.end);
+    auto lhsLoc = translateLoc(node->receiver->location.start, locationEnd(node->closing_loc));
 
     auto receiver = desugar(node->receiver);
 
@@ -1500,7 +1512,7 @@ ast::ExpressionPtr Desugarer::desugarIndexOpAssign(pm_node_t *untypedNode) {
     auto argsStore = desugarArguments<ast::Send::ARGS_store>(node->arguments, up_cast(node->block));
 
     // The LHS location includes the receiver and the `[]`, but not the `=` or rhs.
-    auto lhsLoc = translateLoc(node->receiver->location.start, node->closing_loc.end);
+    auto lhsLoc = translateLoc(node->receiver->location.start, locationEnd(node->closing_loc));
 
     // Create the LHS Send expression: recv[]
     auto lhs = MK::Send(lhsLoc, move(receiverExpr), core::Names::squareBrackets(), lBracketLoc, argsStore.size(),
@@ -1587,8 +1599,8 @@ ast::ExpressionPtr Desugarer::desugarSendOpAssign(pm_node_t *untypedNode) {
     }
 }
 
-const uint8_t *startLoc(pm_node_t *anyNode);
-const uint8_t *endLoc(pm_node_t *anyNode);
+uint32_t startLoc(pm_node_t *anyNode);
+uint32_t endLoc(pm_node_t *anyNode, string_view source);
 
 // ----------------------------------------------------------------------------
 // Regular Assignment Desugaring
@@ -1604,7 +1616,7 @@ ast::ExpressionPtr Desugarer::desugarAssignment(pm_node_t *untypedNode) {
     auto node = down_cast_nonnull<PrismAssignmentNode>(untypedNode);
     // For heredocs, Prism's location only includes the opening tag (e.g., "x = <<~EOF").
     // Extend to include the full heredoc body by using endLoc() on the value.
-    auto location = translateLoc(startLoc(untypedNode), endLoc(node->value));
+    auto location = translateLoc(startLoc(untypedNode), endLoc(node->value, parser.source()));
     auto rhs = desugar(node->value);
 
     ast::ExpressionPtr lhs;
@@ -1671,7 +1683,7 @@ Desugarer::computeMethodCallLoc(core::LocOffsets initialLoc, pm_node_t *receiver
 
     // Extend the location to include the closing `)`/`]` of the arguments, if any, but only for `pm_call_node`s.
     // Not for `pm_lambda_node` though, because its `closing_loc` is the closing `}` or `end` of the block.
-    if (closingLoc.start && closingLoc.end) {
+    if (locationProvided(closingLoc)) {
         result = result.join(translateLoc(closingLoc));
     }
 
@@ -1683,7 +1695,7 @@ Desugarer::computeMethodCallLoc(core::LocOffsets initialLoc, pm_node_t *receiver
         //               ^ last arg loc
         // For heredoc xstrings, endLoc() extends to the closing delimiter.
         auto lastArg = prismArgs.back();
-        result = result.join(translateLoc(startLoc(lastArg), endLoc(lastArg)));
+        result = result.join(translateLoc(startLoc(lastArg), endLoc(lastArg, parser.source())));
     }
 
     core::LocOffsets blockLoc;
@@ -1863,7 +1875,7 @@ ast::ExpressionPtr Desugarer::desugar(pm_node_t *node) {
             // When the message is empty, like `foo.()`, the message location is the
             // same as the call operator location
             core::LocOffsets methodNameLoc;
-            if (callNode->message_loc.start == nullptr && callNode->message_loc.end == nullptr) {
+            if (!locationProvided(callNode->message_loc)) {
                 methodNameLoc = translateLoc(callNode->call_operator_loc);
             } else {
                 methodNameLoc = translateLoc(callNode->message_loc);
@@ -2230,10 +2242,11 @@ ast::ExpressionPtr Desugarer::desugar(pm_node_t *node) {
                 ancestors.emplace_back(MK::Constant(location, core::Symbols::todo()));
             }
 
-            auto body = this->enterClassContext(enclosingBlockParamLoc, enclosingBlockParamName)
-                            .desugarClassOrModule(classNode->body);
+            auto [body, bodyDefinesBehavior] = this->enterClassContext(enclosingBlockParamLoc, enclosingBlockParamName)
+                                                   .desugarClassOrModule(classNode->body);
+            auto definesBehavior = bodyDefinesBehavior || classNode->superclass != nullptr;
 
-            return MK::Class(location, declLoc, move(name), move(ancestors), move(body));
+            return MK::Class(location, declLoc, move(name), move(ancestors), move(body), definesBehavior);
         }
         case PM_CLASS_VARIABLE_AND_WRITE_NODE: { // And-assignment to a class variable, e.g. `@@a &&= 1`
             return desugarVariableOpAssign<pm_class_variable_and_write_node, OpAssignKind::And,
@@ -2249,7 +2262,8 @@ ast::ExpressionPtr Desugarer::desugar(pm_node_t *node) {
         }
         case PM_CLASS_VARIABLE_READ_NODE: { // A class variable, like `@@a`
             auto classVarNode = down_cast_nonnull<pm_class_variable_read_node>(node);
-            auto name = translateConstantName(classVarNode->name);
+            auto nameText = parser.resolveConstant(classVarNode->name);
+            auto name = nameText == "@@"sv ? core::Names::cvarNameMissing() : ctx.state.enterNameUTF8(nameText);
             return ast::make_expression<ast::UnresolvedIdent>(location, ast::UnresolvedIdent::Kind::Class, name);
         }
         case PM_CLASS_VARIABLE_TARGET_NODE: { // Target of an indirect write to a class variable
@@ -2310,7 +2324,7 @@ ast::ExpressionPtr Desugarer::desugar(pm_node_t *node) {
             auto rparenLoc = defNode->rparen_loc;
 
             // If there is a `)` in the method definition, include it in the location span.
-            if (rparenLoc.start != nullptr && rparenLoc.end != nullptr) {
+            if (locationProvided(rparenLoc)) {
                 declLoc = declLoc.join(translateLoc(defNode->rparen_loc));
             }
 
@@ -2333,20 +2347,20 @@ ast::ExpressionPtr Desugarer::desugar(pm_node_t *node) {
                 // The Params' location shouldn't include the `( )`, if any.
                 //    def foo(a, b)
                 //            ^^^^
-                auto startLoc = defNode->lparen_loc.start == nullptr ? defNode->parameters->base.location.start
-                                                                     : defNode->lparen_loc.start;
-                auto endLoc = defNode->rparen_loc.end == nullptr ? defNode->parameters->base.location.end
-                                                                 : defNode->rparen_loc.end;
+                auto startLoc = !locationProvided(defNode->lparen_loc) ? defNode->parameters->base.location.start
+                                                                       : defNode->lparen_loc.start;
+                auto endLoc = !locationProvided(defNode->rparen_loc) ? locationEnd(defNode->parameters->base.location)
+                                                                     : locationEnd(defNode->rparen_loc);
                 auto loc = translateLoc(startLoc, endLoc);
                 declLoc = declLoc.join(loc);
 
                 std::tie(paramsStore, statsStore, enclosingBlockParamLoc, enclosingBlockParamName) =
                     methodContext.desugarParametersNode(defNode->parameters, loc);
             } else {
-                if (rparenLoc.start != nullptr) {
+                if (locationProvided(rparenLoc)) {
                     // The definition has no parameters but still has parentheses, e.g. `def foo(); end`
                     // In this case, Sorbet's legacy parser will still hold an empty Args node
-                    auto loc = translateLoc(defNode->lparen_loc.start, defNode->rparen_loc.end);
+                    auto loc = translateLoc(defNode->lparen_loc.start, locationEnd(defNode->rparen_loc));
 
                     std::tie(paramsStore, statsStore, enclosingBlockParamLoc, enclosingBlockParamName) =
                         methodContext.desugarParametersNode(nullptr, loc);
@@ -2827,7 +2841,8 @@ ast::ExpressionPtr Desugarer::desugar(pm_node_t *node) {
         }
         case PM_INSTANCE_VARIABLE_READ_NODE: { // An instance variable, like `@iv`
             auto instanceVarNode = down_cast_nonnull<pm_instance_variable_read_node>(node);
-            auto name = translateConstantName(instanceVarNode->name);
+            auto nameText = parser.resolveConstant(instanceVarNode->name);
+            auto name = nameText == "@"sv ? core::Names::ivarNameMissing() : ctx.state.enterNameUTF8(nameText);
             return ast::make_expression<ast::UnresolvedIdent>(location, ast::UnresolvedIdent::Kind::Instance, name);
         }
         case PM_INSTANCE_VARIABLE_TARGET_NODE: { // Target of an indirect write to an instance variable
@@ -2855,8 +2870,8 @@ ast::ExpressionPtr Desugarer::desugar(pm_node_t *node) {
             }
 
             // Check for prefixed literals starting from the current index
-            if (valueString.size() > index + 1 && valueString[index] == '0' &&
-                (valueString[index + 1] == '0' || !isdigit(static_cast<unsigned char>(valueString[index + 1])))) {
+            // A leading `0` followed by a digit is an octal prefix too, e.g. `0755` is 493
+            if (valueString.size() > index + 1 && valueString[index] == '0') {
                 // When it comes to prefixed integer literals, Sorbet's parser is inconsistent:
                 // If it's a decimal literal, we remove the prefix, but keep the underscore
                 // Example: `0d1_23` is 123, needs to be translated to `1_23`
@@ -2869,9 +2884,10 @@ ast::ExpressionPtr Desugarer::desugar(pm_node_t *node) {
                 } else if (valueString.find('_') != string::npos) {
                     valueString = "0";
                 } else {
-                    // Handle prefixed integer literals (e.g., 0x, 0b, 0o, 0d) without underscores
-                    // Prism has already parsed their values so we use the precomputed value directly
-                    valueString = to_string(intNode->value.value);
+                    // The legacy parser converts the magnitude before applying the sign, using 0 on overflow.
+                    const auto &integer = intNode->value;
+                    auto magnitude = integer.length <= 2 ? pm_integer_uint64_value(&integer) : 0;
+                    valueString = magnitude <= INT64_MAX ? to_string(magnitude) : "0";
                 }
 
                 // Add the optional sign back if it was present
@@ -2901,7 +2917,7 @@ ast::ExpressionPtr Desugarer::desugar(pm_node_t *node) {
         case PM_INTERPOLATED_REGULAR_EXPRESSION_NODE: { // A regular expression with interpolation, like `/a #{b} c/`
             auto interpolatedRegexNode = down_cast_nonnull<pm_interpolated_regular_expression_node>(node);
 
-            auto options = desugarRegexpOptions(interpolatedRegexNode->closing_loc);
+            auto options = desugarRegexpOptions(interpolatedRegexNode->closing_loc, location.copyEndWithZeroLength());
 
             // Desugar interpolated regexp to Regexp.new(pattern, options)
             auto pattern = desugarDString(location, interpolatedRegexNode->parts);
@@ -2914,7 +2930,7 @@ ast::ExpressionPtr Desugarer::desugar(pm_node_t *node) {
             auto interpolatedStringNode = down_cast_nonnull<pm_interpolated_string_node>(node);
 
             // For heredocs, endLoc() extends to the closing delimiter.
-            auto strLoc = translateLoc(startLoc(node), endLoc(node));
+            auto strLoc = translateLoc(startLoc(node), endLoc(node, parser.source()));
 
             // Desugar `"a #{b} c"` to `::Magic.<string-interpolate>("a ", b, " c")`
             return desugarDString(strLoc, interpolatedStringNode->parts);
@@ -2929,7 +2945,7 @@ ast::ExpressionPtr Desugarer::desugar(pm_node_t *node) {
         case PM_INTERPOLATED_X_STRING_NODE: { // An executable string with backticks, like `echo "Hello, world!"`
             auto interpolatedXStringNode = down_cast_nonnull<pm_interpolated_x_string_node>(node);
             // For heredocs, endLoc() extends to the closing delimiter (excluding trailing newline).
-            auto xstringLoc = translateLoc(startLoc(node), endLoc(node));
+            auto xstringLoc = translateLoc(startLoc(node), endLoc(node, parser.source()));
             auto desugared = desugarDString(xstringLoc, interpolatedXStringNode->parts);
             return MK::Send1(xstringLoc, MK::Self(xstringLoc), core::Names::backtick(), xstringLoc.copyWithZeroLength(),
                              move(desugared));
@@ -2963,7 +2979,9 @@ ast::ExpressionPtr Desugarer::desugar(pm_node_t *node) {
 
             // `-> { "block" }` or `-> do "block" end`
             //     ^^^^^^^^^^^         ^^^^^^^^^^^^^^
-            auto blockLoc = pm_location_t{.start = lambdaNode->opening_loc.start, .end = lambdaNode->closing_loc.end};
+            auto blockLoc =
+                pm_location_t{.start = lambdaNode->opening_loc.start,
+                              .length = locationEnd(lambdaNode->closing_loc) - lambdaNode->opening_loc.start};
 
             auto receiver = MK::Constant(operatorLoc, core::Symbols::Kernel());
             pm_arguments_node *args = nullptr;
@@ -3037,10 +3055,10 @@ ast::ExpressionPtr Desugarer::desugar(pm_node_t *node) {
             auto name = desugarClassOrModuleName(moduleNode->constant_path, moduleNode->module_keyword_loc);
             auto declLoc = translateLoc(moduleNode->module_keyword_loc).join(name.loc());
 
-            auto body = this->enterModuleContext(enclosingBlockParamLoc, enclosingBlockParamName)
-                            .desugarClassOrModule(moduleNode->body);
+            auto [body, definesBehavior] = this->enterModuleContext(enclosingBlockParamLoc, enclosingBlockParamName)
+                                               .desugarClassOrModule(moduleNode->body);
 
-            return MK::Module(location, declLoc, move(name), move(body));
+            return MK::Module(location, declLoc, move(name), move(body), definesBehavior);
         }
         case PM_MULTI_TARGET_NODE: { // A multi-target like the `(x2, y2)` in `p1, (x2, y2) = a`
             auto multiTargetNode = down_cast_nonnull<pm_multi_target_node>(node);
@@ -3065,6 +3083,9 @@ ast::ExpressionPtr Desugarer::desugar(pm_node_t *node) {
         case PM_NO_KEYWORDS_PARAMETER_NODE: { // `**nil`, such as in `def foo(**nil)` or `h in { k: v, **nil}`
             unreachable("PM_NO_KEYWORDS_PARAMETER_NODE is handled separately in `PM_HASH_PATTERN_NODE` and "
                         "`PM_PARAMETERS_NODE`.");
+        }
+        case PM_NO_BLOCK_PARAMETER_NODE: {
+            unreachable("PM_NO_BLOCK_PARAMETER_NODE requires Ruby 4.1 syntax, but Sorbet parses Ruby 3.4 syntax.");
         }
         case PM_NUMBERED_PARAMETERS_NODE: { // An invisible node that models the numbered parameters in a block
             // ... for a block like `proc { _1 + _2 }`, which has no explicitly declared parameters.
@@ -3188,8 +3209,10 @@ ast::ExpressionPtr Desugarer::desugar(pm_node_t *node) {
             auto declLoc = classDefLoc;
             auto name = MK::EmptyTree();
 
+            // Nothing reads whether `<root>` defines behavior: top-level code belongs to no class.
+            auto flags = ast::ClassDef::Flags(ast::ClassDef::Kind::Class, /* definesBehavior */ false);
             return ast::make_expression<ast::ClassDef>(classDefLoc, declLoc, core::Symbols::root(), move(name),
-                                                       move(ancestors), move(classBody), ast::ClassDef::Kind::Class);
+                                                       move(ancestors), move(classBody), flags);
         }
         case PM_POST_EXECUTION_NODE: { // The END keyword and body, like `END { ... }`
             return make_unsupported_node(location, "Postexe");
@@ -3260,7 +3283,7 @@ ast::ExpressionPtr Desugarer::desugar(pm_node_t *node) {
             auto rescueExpr = desugar(rescueModifierNode->rescue_expression);
 
             auto rescueCaseLoc =
-                translateLoc(rescueModifierNode->keyword_loc.start, rescueModifierNode->base.location.end);
+                translateLoc(rescueModifierNode->keyword_loc.start, locationEnd(rescueModifierNode->base.location));
             auto rescueCase = ast::make_expression<ast::RescueCase>(
                 rescueCaseLoc, move(exceptions), ast::MK::Local(keywordLoc, rescueTemp), move(rescueExpr));
 
@@ -3318,14 +3341,15 @@ ast::ExpressionPtr Desugarer::desugar(pm_node_t *node) {
                 return MK::EmptyTree();
             }
 
-            auto body = this->enterClassContext(enclosingBlockParamLoc, enclosingBlockParamName)
-                            .desugarClassOrModule(classNode->body);
+            auto [body, definesBehavior] = this->enterClassContext(enclosingBlockParamLoc, enclosingBlockParamName)
+                                               .desugarClassOrModule(classNode->body);
 
             // Singleton classes are modelled as a class with a special name `<singleton>`
             auto singletonClassName = ast::make_expression<ast::UnresolvedIdent>(
                 receiverLoc, ast::UnresolvedIdent::Kind::Class, core::Names::singleton());
 
-            return MK::Class(location, declLoc, move(singletonClassName), ast::ClassDef::ANCESTORS_store{}, move(body));
+            return MK::Class(location, declLoc, move(singletonClassName), ast::ClassDef::ANCESTORS_store{}, move(body),
+                             definesBehavior);
         }
         case PM_SOURCE_ENCODING_NODE: { // The `__ENCODING__` keyword
             return MK::Send0(location, MK::Magic(location), core::Names::getEncoding(), location.copyWithZeroLength());
@@ -3359,7 +3383,7 @@ ast::ExpressionPtr Desugarer::desugar(pm_node_t *node) {
             auto strNode = down_cast_nonnull<pm_string_node>(node);
 
             // For heredocs, endLoc() extends to the closing delimiter.
-            auto strLoc = translateLoc(startLoc(node), endLoc(node));
+            auto strLoc = translateLoc(startLoc(node), endLoc(node, parser.source()));
 
             auto unescaped = &strNode->unescaped;
             auto content = ctx.state.enterNameUTF8(parser.extractString(unescaped));
@@ -3460,7 +3484,7 @@ ast::ExpressionPtr Desugarer::desugar(pm_node_t *node) {
             auto strNode = down_cast_nonnull<pm_x_string_node>(node);
 
             // For heredocs, endLoc() extends to the closing delimiter (excluding trailing newline).
-            auto xstringLoc = translateLoc(startLoc(node), endLoc(node));
+            auto xstringLoc = translateLoc(startLoc(node), endLoc(node, parser.source()));
 
             auto unescaped = &strNode->unescaped;
             auto source = parser.extractString(unescaped);
@@ -3504,14 +3528,14 @@ ast::ExpressionPtr Desugarer::desugar(pm_node_t *node) {
         case PM_SCOPE_NODE: // An internal node type only created by the MRI's Ruby compiler, and not Prism itself.
             unreachable("Prism's parser never produces `PM_SCOPE_NODE` nodes.");
 
-        case PM_MISSING_NODE: {
+        case PM_ERROR_RECOVERY_NODE: {
             return MK::Constant(location, core::Symbols::ErrorNode());
         }
     }
 }
 
-core::LocOffsets Desugarer::translateLoc(const uint8_t *start, const uint8_t *end) const {
-    return parser.translateLocation(start, end);
+core::LocOffsets Desugarer::translateLoc(uint32_t start, uint32_t end) const {
+    return core::LocOffsets{start, end};
 }
 
 core::LocOffsets Desugarer::translateLoc(pm_location_t loc) const {
@@ -3520,25 +3544,25 @@ core::LocOffsets Desugarer::translateLoc(pm_location_t loc) const {
 
 // Returns the end of a closing location, excluding any trailing newline.
 // Used for heredocs where Prism's closing_loc includes the newline after the delimiter.
-const uint8_t *closingLocEnd(pm_location_t closingLoc) {
-    if (closingLoc.start && closingLoc.end) {
-        auto end = closingLoc.end;
-        if (end > closingLoc.start && *(end - 1) == '\n') {
+uint32_t closingLocEnd(pm_location_t closingLoc, string_view source) {
+    if (locationProvided(closingLoc)) {
+        auto end = locationEnd(closingLoc);
+        if (end > closingLoc.start && source[end - 1] == '\n') {
             end--;
         }
         return end;
     }
-    return nullptr;
+    return 0;
 }
 
 // Find the end location of a node, according to the legacy parser's logic.
 // This is *usually* the same as the end of Prism's node's location,
 // but there are some exceptions, which get handled here.
-const uint8_t *endLoc(pm_node_t *anyNode) {
+uint32_t endLoc(pm_node_t *anyNode, string_view source) {
     switch (PM_NODE_TYPE(anyNode)) {
         case PM_MULTI_WRITE_NODE: {
             auto *node = down_cast_nonnull<pm_multi_write_node>(anyNode);
-            return endLoc(node->value);
+            return endLoc(node->value, source);
         }
         case PM_CALL_NODE: {
             // For call nodes with heredoc xstring arguments, Prism's location only includes the opening.
@@ -3548,78 +3572,78 @@ const uint8_t *endLoc(pm_node_t *anyNode) {
             if (node->arguments && node->arguments->arguments.size > 0) {
                 auto *lastArg = node->arguments->arguments.nodes[node->arguments->arguments.size - 1];
                 if (isa_node<pm_x_string_node>(lastArg) || isa_node<pm_interpolated_x_string_node>(lastArg)) {
-                    return endLoc(lastArg);
+                    return endLoc(lastArg, source);
                 }
             }
-            return anyNode->location.end;
+            return locationEnd(anyNode->location);
         }
         case PM_STRING_NODE: {
             // For heredoc strings, Prism's base.location only includes the opening delimiter.
             // Use closing_loc to get the full heredoc span, excluding the trailing newline.
             auto *node = down_cast_nonnull<pm_string_node>(anyNode);
-            if (auto end = closingLocEnd(node->closing_loc)) {
+            if (auto end = closingLocEnd(node->closing_loc, source)) {
                 return end;
             }
-            return anyNode->location.end;
+            return locationEnd(anyNode->location);
         }
         case PM_INTERPOLATED_STRING_NODE: {
             // Same as PM_STRING_NODE - extend to closing delimiter for heredocs.
             auto *node = down_cast_nonnull<pm_interpolated_string_node>(anyNode);
-            if (auto end = closingLocEnd(node->closing_loc)) {
+            if (auto end = closingLocEnd(node->closing_loc, source)) {
                 return end;
             }
-            return anyNode->location.end;
+            return locationEnd(anyNode->location);
         }
         case PM_X_STRING_NODE: {
             // For heredoc xstrings, Prism's base.location only includes the opening delimiter.
             // Use closing_loc to get the full heredoc span, excluding the trailing newline.
             auto *node = down_cast_nonnull<pm_x_string_node>(anyNode);
-            if (auto end = closingLocEnd(node->closing_loc)) {
+            if (auto end = closingLocEnd(node->closing_loc, source)) {
                 return end;
             }
-            return anyNode->location.end;
+            return locationEnd(anyNode->location);
         }
         case PM_INTERPOLATED_X_STRING_NODE: {
             // Same as PM_X_STRING_NODE - extend to closing delimiter for heredocs.
             auto *node = down_cast_nonnull<pm_interpolated_x_string_node>(anyNode);
-            if (auto end = closingLocEnd(node->closing_loc)) {
+            if (auto end = closingLocEnd(node->closing_loc, source)) {
                 return end;
             }
-            return anyNode->location.end;
+            return locationEnd(anyNode->location);
         }
         case PM_LOCAL_VARIABLE_WRITE_NODE: {
             // For assignments with heredoc values, extend to the heredoc closing delimiter.
             auto *node = down_cast_nonnull<pm_local_variable_write_node>(anyNode);
-            return endLoc(node->value);
+            return endLoc(node->value, source);
         }
         case PM_INSTANCE_VARIABLE_WRITE_NODE: {
             auto *node = down_cast_nonnull<pm_instance_variable_write_node>(anyNode);
-            return endLoc(node->value);
+            return endLoc(node->value, source);
         }
         case PM_CLASS_VARIABLE_WRITE_NODE: {
             auto *node = down_cast_nonnull<pm_class_variable_write_node>(anyNode);
-            return endLoc(node->value);
+            return endLoc(node->value, source);
         }
         case PM_GLOBAL_VARIABLE_WRITE_NODE: {
             auto *node = down_cast_nonnull<pm_global_variable_write_node>(anyNode);
-            return endLoc(node->value);
+            return endLoc(node->value, source);
         }
         case PM_CONSTANT_WRITE_NODE: {
             auto *node = down_cast_nonnull<pm_constant_write_node>(anyNode);
-            return endLoc(node->value);
+            return endLoc(node->value, source);
         }
         case PM_CONSTANT_PATH_WRITE_NODE: {
             auto *node = down_cast_nonnull<pm_constant_path_write_node>(anyNode);
-            return endLoc(node->value);
+            return endLoc(node->value, source);
         }
         default: {
-            return anyNode->location.end;
+            return locationEnd(anyNode->location);
         }
     }
 }
 
 // Start counterpart of `endLoc()`. See its docs for details.
-const uint8_t *startLoc(pm_node_t *anyNode) {
+uint32_t startLoc(pm_node_t *anyNode) {
     return anyNode->location.start;
 }
 
@@ -3685,14 +3709,16 @@ ast::ExpressionPtr Desugarer::desugarPattern(pm_node_t *node) {
             // If there's a constant, the pattern location excludes it
             core::LocOffsets patternLoc = location;
             if (arrayPatternNode->constant) {
-                ENFORCE(arrayPatternNode->opening_loc.start && arrayPatternNode->closing_loc.end,
+                ENFORCE(locationProvided(arrayPatternNode->opening_loc) &&
+                            locationProvided(arrayPatternNode->closing_loc),
                         "Array pattern without parentheses or square brackets?");
 
                 // The `ArrayPattern` loc doesn't include the constant, if there is one.
                 //     `Point[x: Integer => 1, y: Integer => 2]`
                 //           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ ArrayPattern loc
                 //      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ ConstPattern loc
-                patternLoc = translateLoc(arrayPatternNode->opening_loc.start, arrayPatternNode->closing_loc.end);
+                patternLoc =
+                    translateLoc(arrayPatternNode->opening_loc.start, locationEnd(arrayPatternNode->closing_loc));
             }
 
             if (auto *prismConstant = arrayPatternNode->constant) {
@@ -3730,8 +3756,8 @@ ast::ExpressionPtr Desugarer::desugarPattern(pm_node_t *node) {
                 desugarPattern(prismNode);
             }
 
-            if (isa_node_nullable<pm_splat_node>(prismTrailingSplat)) {
-                desugarPattern(prismTrailingSplat);
+            if (prismTrailingSplat != nullptr) {
+                desugarPattern(up_cast(prismTrailingSplat));
             }
 
             // FindPattern is a structural pattern with no simple desugared expression
@@ -3764,14 +3790,16 @@ ast::ExpressionPtr Desugarer::desugarPattern(pm_node_t *node) {
             // If there's a constant, the pattern location excludes it
             core::LocOffsets patternLoc = location;
             if (hashPatternNode->constant) {
-                ENFORCE(hashPatternNode->opening_loc.start && hashPatternNode->closing_loc.end,
+                ENFORCE(locationProvided(hashPatternNode->opening_loc) &&
+                            locationProvided(hashPatternNode->closing_loc),
                         "Hash pattern without parentheses or square brackets?");
 
                 // The `HashPattern` loc doesn't include the constant, if there is one.
                 //     `Point[x: Integer => 1, y: Integer => 2]`
                 //           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ HashPattern loc
                 //      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ ConstPattern loc
-                patternLoc = translateLoc(hashPatternNode->opening_loc.start, hashPatternNode->closing_loc.end);
+                patternLoc =
+                    translateLoc(hashPatternNode->opening_loc.start, locationEnd(hashPatternNode->closing_loc));
             }
 
             if (auto *prismConstant = hashPatternNode->constant) {
@@ -3854,11 +3882,11 @@ ast::ExpressionPtr Desugarer::desugarPattern(pm_node_t *node) {
             auto [content, _] = translateSymbol(symNode);
 
             // The legacy parser has two different locations for symbols.
-            if (symNode->opening_loc.start == nullptr) {
+            if (!locationProvided(symNode->opening_loc)) {
                 // If it uses quoted syntax, the full symbol is included, with the colon and quotes:
                 //     x in { "key": value }
                 //            ^^^^^^
-                location = translateLoc(symNode->value_loc);
+                location = translateLoc(symNode->content_loc);
             } else {
                 // If it uses short-hand syntax, the content is included, without the colon:
                 //     x in {  key: value }
@@ -3899,14 +3927,12 @@ Desugarer::desugarParametersNode(pm_parameters_node *paramsNode, core::LocOffset
 
     auto desugarPositionalParam = [this, &paramsStore, &statsStore](auto *n) {
         if (auto *multiTargetNode = down_cast<pm_multi_target_node>(n)) {
-            ENFORCE(multiTargetNode->lparen_loc.start);
-            ENFORCE(multiTargetNode->lparen_loc.end);
-            ENFORCE(multiTargetNode->rparen_loc.start);
-            ENFORCE(multiTargetNode->rparen_loc.end);
+            ENFORCE(locationProvided(multiTargetNode->lparen_loc));
+            ENFORCE(locationProvided(multiTargetNode->rparen_loc));
 
             // The legacy parser doesn't usually include the parens in the location of a multi-target node,
             // *except* in a block's parameter list.
-            auto mlhsLoc = translateLoc(multiTargetNode->lparen_loc.start, multiTargetNode->rparen_loc.end);
+            auto mlhsLoc = translateLoc(multiTargetNode->lparen_loc.start, locationEnd(multiTargetNode->rparen_loc));
 
             auto [param, destructureExpr] = desugarMlhsParam(mlhsLoc, multiTargetNode);
             paramsStore.emplace_back(move(param));
@@ -3934,7 +3960,7 @@ Desugarer::desugarParametersNode(pm_parameters_node *paramsNode, core::LocOffset
         // If invalid code tries to use more than one `**nil` (like `def foo(**nil, **nil)`),
         // Prism will report an error, but still place the excess `**nil` nodes in `posts` list (never the others like
         // `requireds` or `optionals`), which we need to skip here and when converting RBS method signatures.
-        if (!isa_node<pm_no_keywords_parameter_node>(prismNode)) {
+        if (!isNoKeywordsParameter(prismNode)) {
             paramsStore.emplace_back(desugar(prismNode));
         }
     }
@@ -4003,7 +4029,10 @@ Desugarer::desugarParametersNode(pm_parameters_node *paramsNode, core::LocOffset
     if (hasForwardingParameter) {
         // Skip invalid block parameter when there is a forwarding parameter, like `def foo(&, ...)`
         enclosingBlockParamName = core::Names::fwdBlock();
-    } else if (auto *prismBlockParam = paramsNode->block) {
+    } else if (auto *prismBlockParamNode = paramsNode->block) {
+        ENFORCE(!isa_node<pm_no_block_parameter_node_t>(prismBlockParamNode),
+                "PM_NO_BLOCK_PARAMETER_NODE requires Ruby 4.1 syntax, but Sorbet parses Ruby 3.4 syntax.");
+        auto *prismBlockParam = down_cast_nonnull<pm_block_parameter_node_t>(prismBlockParamNode);
         auto blockParamLoc = translateLoc(prismBlockParam->base.location);
 
         if (auto prismName = prismBlockParam->name; prismName != PM_CONSTANT_ID_UNSET) {
@@ -4259,7 +4288,7 @@ ast::ExpressionPtr Desugarer::desugarLiteralBlock(pm_node *blockBodyNode, pm_nod
 
             case PM_IT_PARAMETERS_NODE: { // The 'it' default block parameter, e.g. `a.map { it + 1 }`
                 // Use a 0-length loc just after the `do` or `{` token, similar to numbered params
-                auto itParamLoc = translateLoc(blockNodeOpeningLoc.end, blockNodeOpeningLoc.end);
+                auto itParamLoc = translateLoc(locationEnd(blockNodeOpeningLoc), locationEnd(blockNodeOpeningLoc));
 
                 // Find the actual usage location of 'it' in the block body by walking the AST
                 auto itUsageLoc = itParamLoc;
@@ -4280,7 +4309,7 @@ ast::ExpressionPtr Desugarer::desugarLiteralBlock(pm_node *blockBodyNode, pm_nod
 
             default: {
                 unreachable("Found a {} block parameter type, which is not implemented yet ",
-                            pm_node_type_to_str(PM_NODE_TYPE(blockParameters)));
+                            pm_node_type(PM_NODE_TYPE(blockParameters)));
             }
         }
     }
@@ -4356,7 +4385,7 @@ ast::ExpressionPtr Desugarer::desugarMethodCall(ast::ExpressionPtr receiver, cor
     if (!prismArgs.empty()) {
         auto lastArg = prismArgs.back();
         if (isa_node<pm_x_string_node>(lastArg) || isa_node<pm_interpolated_x_string_node>(lastArg)) {
-            auto heredocEnd = translateLoc(lastArg->location.start, endLoc(lastArg));
+            auto heredocEnd = translateLoc(lastArg->location.start, endLoc(lastArg, parser.source()));
             location = core::LocOffsets{location.beginPos(), heredocEnd.endPos()};
         }
     }
@@ -4844,21 +4873,23 @@ ast::ExpressionPtr Desugarer::desugarKeyValuePairs(core::LocOffsets loc, pm_node
                 //              ^^^
                 //         call(k6:)      # 10-13 Keyword argument
                 //              ^^
-                if (symbolNode->opening_loc.start == nullptr) {
+                if (!locationProvided(symbolNode->opening_loc) && locationProvided(symbolNode->base.location)) {
                     core::LocOffsets symbolLoc;
                     if (auto *implicitNode = down_cast<pm_implicit_node>(pair->value)) {
                         if (auto *callNode = down_cast<pm_call_node>(implicitNode->value)) {
                             // Prism's method_loc excludes the ':' here, but Sorbet's legacy parser includes it.
                             // Not a fan of modifying the Prism tree in-place, but the alternative is much trickier.
                             // TODO: revisit this when we extract a helper function for translating call nodes.
-                            ENFORCE(symbolNode->base.location.end[-1] == ':');
-                            callNode->message_loc.end = symbolNode->base.location.end;
+                            auto symbolEnd = locationEnd(symbolNode->base.location);
+                            ENFORCE(parser.source()[symbolEnd - 1] == ':');
+                            callNode->message_loc.length = symbolEnd - callNode->message_loc.start;
                         }
 
                         symbolLoc = translateLoc(symbolNode->base.location);
                     } else {
                         // Drop the trailing colon in the key's location
-                        symbolLoc = translateLoc(symbolNode->base.location.start, symbolNode->base.location.end - 1);
+                        symbolLoc =
+                            translateLoc(symbolNode->base.location.start, locationEnd(symbolNode->base.location) - 1);
                     }
 
                     key = MK::Symbol(symbolLoc, symbolContent);
@@ -4996,7 +5027,7 @@ ast::Rescue::RESCUE_CASE_store Desugarer::desugarRescueCases(pm_rescue_node *fir
                 exceptionElements.emplace_back(desugar(ex));
             }
             auto exceptionsLoc =
-                translateLoc(exceptionsNodes.front()->location.start, exceptionsNodes.back()->location.end);
+                translateLoc(exceptionsNodes.front()->location.start, locationEnd(exceptionsNodes.back()->location));
             auto concatenatedExceptions = desugarArray(exceptionsLoc, exceptionsNodes, move(exceptionElements));
             exceptions.emplace_back(move(concatenatedExceptions));
         } else {
@@ -5087,7 +5118,7 @@ ast::Rescue::RESCUE_CASE_store Desugarer::desugarRescueCases(pm_rescue_node *fir
 
 // Helper: Calculate the start position for a Rescue node's location.
 // Priority: body statements > else statements > rescue keyword > ensure keyword > begin location
-const uint8_t *rescueLocStart(const pm_begin_node &beginNode) {
+uint32_t rescueLocStart(const pm_begin_node &beginNode) {
     if (beginNode.statements != nullptr) {
         return beginNode.statements->base.location.start;
     } else if (beginNode.else_clause != nullptr && beginNode.else_clause->statements != nullptr) {
@@ -5103,9 +5134,9 @@ const uint8_t *rescueLocStart(const pm_begin_node &beginNode) {
 
 // Helper: Calculate the end position for a Rescue node's location.
 // Priority: else > rescue > ensure statements (if present) > body > ensure keyword > begin location
-const uint8_t *rescueLocEnd(const pm_begin_node &beginNode) {
+uint32_t rescueLocEnd(const pm_begin_node &beginNode) {
     if (beginNode.else_clause != nullptr && beginNode.else_clause->statements != nullptr) {
-        return beginNode.else_clause->statements->base.location.end;
+        return locationEnd(beginNode.else_clause->statements->base.location);
     } else if (beginNode.rescue_clause != nullptr) {
         // Find the last rescue clause
         pm_rescue_node *lastRescue = beginNode.rescue_clause;
@@ -5113,21 +5144,21 @@ const uint8_t *rescueLocEnd(const pm_begin_node &beginNode) {
             lastRescue = lastRescue->subsequent;
         }
         if (lastRescue->statements != nullptr) {
-            return lastRescue->statements->base.location.end;
+            return locationEnd(lastRescue->statements->base.location);
         } else {
-            return lastRescue->base.location.end;
+            return locationEnd(lastRescue->base.location);
         }
     } else if (beginNode.ensure_clause != nullptr && beginNode.ensure_clause->statements != nullptr) {
         // Ensure has statements - include them in location
-        return beginNode.ensure_clause->statements->base.location.end;
+        return locationEnd(beginNode.ensure_clause->statements->base.location);
     } else if (beginNode.statements != nullptr) {
         // Empty ensure - end at body statements
-        return beginNode.statements->base.location.end;
+        return locationEnd(beginNode.statements->base.location);
     } else if (beginNode.ensure_clause != nullptr) {
         // Empty body with empty ensure - use ensure keyword
-        return beginNode.ensure_clause->ensure_keyword_loc.end;
+        return locationEnd(beginNode.ensure_clause->ensure_keyword_loc);
     } else {
-        return beginNode.base.location.end;
+        return locationEnd(beginNode.base.location);
     }
 }
 
@@ -5205,7 +5236,7 @@ ast::ExpressionPtr Desugarer::desugarStatements(pm_statements_node *stmtsNode, b
         // locations). This can cause start > end, which violates the LocOffsets invariant.
         // In that case, fall back to using the statements node's own location.
         auto start = startLoc(prismStatements.front());
-        auto end = endLoc(prismStatements.back());
+        auto end = endLoc(prismStatements.back(), parser.source());
         if (start <= end) {
             beginNodeLoc = translateLoc(start, end);
         } else {
@@ -5332,8 +5363,10 @@ core::NameRef Desugarer::nextUniqueName(core::NameRef original) {
 }
 
 // Translate the options from a Regexp literal, if any. E.g. the `i` in `/foo/i`
-ast::ExpressionPtr Desugarer::desugarRegexpOptions(pm_location_t closingLoc) {
-    ENFORCE(closingLoc.start && closingLoc.end);
+ast::ExpressionPtr Desugarer::desugarRegexpOptions(pm_location_t closingLoc, core::LocOffsets fallbackLoc) {
+    if (!locationProvided(closingLoc)) {
+        return MK::Int(fallbackLoc, 0);
+    }
 
     auto prismLoc = closingLoc;
 
@@ -5347,8 +5380,9 @@ ast::ExpressionPtr Desugarer::desugarRegexpOptions(pm_location_t closingLoc) {
     //            ^^
     //     $r{foo}im
     //            ^^
-    if (closingLoc.start < closingLoc.end) {
+    if (closingLoc.length > 0) {
         prismLoc.start = closingLoc.start + 1;
+        prismLoc.length = closingLoc.length - 1;
     }
     auto location = translateLoc(prismLoc);
 
@@ -5385,7 +5419,7 @@ ast::ExpressionPtr Desugarer::desugarRegexp(core::LocOffsets location, core::Loc
     auto patternLoc = contentLoc.empty() ? location : contentLoc;
     auto pattern = MK::String(patternLoc, stringContent);
 
-    auto options = desugarRegexpOptions(closingLoc);
+    auto options = desugarRegexpOptions(closingLoc, location.copyEndWithZeroLength());
 
     auto cnst = MK::Constant(location, core::Symbols::Regexp());
 
@@ -5395,7 +5429,7 @@ ast::ExpressionPtr Desugarer::desugarRegexp(core::LocOffsets location, core::Loc
 }
 
 string_view Desugarer::sliceLocation(pm_location_t loc) const {
-    return cast_prism_string(loc.start, loc.end - loc.start);
+    return parser.source().substr(loc.start, loc.length);
 }
 
 // Determine the syntax that was used to write a block, based on the token that closes it.
@@ -5427,17 +5461,17 @@ ast::ExpressionPtr Desugarer::desugarClassOrModuleName(pm_node_t *constantPath, 
 
 // Desugar a class, singleton class or module body.
 // The body can be a Begin node comprising multiple statements, or a single statement.
-ast::ClassDef::RHS_store Desugarer::desugarClassOrModule(pm_node *prismBodyNode) {
+std::pair<ast::ClassDef::RHS_store, bool> Desugarer::desugarClassOrModule(pm_node *prismBodyNode) {
+    ast::ClassDef::RHS_store result;
     if (prismBodyNode == nullptr) { // Empty body
-        ast::ClassDef::RHS_store result;
         result.emplace_back(MK::EmptyTree());
-        return result;
+        return {move(result), false};
     }
 
     if (auto *beginNode = down_cast<pm_begin_node>(prismBodyNode)) {
-        ast::ClassDef::RHS_store result;
-        result.emplace_back(desugarBegin(beginNode));
-        return result;
+        auto &desugared = result.emplace_back(desugarBegin(beginNode));
+        auto definesBehavior = ast::BehaviorHelpers::statementDefinesBehavior(desugared);
+        return {move(result), definesBehavior};
     }
 
     ENFORCE(isa_node<pm_statements_node>(prismBodyNode));
@@ -5448,18 +5482,20 @@ ast::ClassDef::RHS_store Desugarer::desugarClassOrModule(pm_node *prismBodyNode)
         auto insSeqExpr = ast::cast_tree<ast::InsSeq>(body);
         ENFORCE(insSeqExpr != nullptr, "The cached expr on every multi-statement Begin should be an InsSeq.")
 
-        ast::ClassDef::RHS_store result;
+        auto definesBehavior = false;
         result.reserve(insSeqExpr->stats.size());
         for (auto &statement : insSeqExpr->stats) {
-            result.emplace_back(move(statement));
+            auto &moved = result.emplace_back(move(statement));
+            definesBehavior = definesBehavior || ast::BehaviorHelpers::statementDefinesBehavior(moved);
         }
         // Move the the final expression too, which is separated out in the `ast::InsSeq`.
-        result.emplace_back(move(insSeqExpr->expr));
-        return result;
+        auto &moved = result.emplace_back(move(insSeqExpr->expr));
+        definesBehavior = definesBehavior || ast::BehaviorHelpers::statementDefinesBehavior(moved);
+        return {move(result), definesBehavior};
     } else { // Handle single-statement body
-        ast::ClassDef::RHS_store result;
-        result.emplace_back(move(body));
-        return result;
+        auto &moved = result.emplace_back(move(body));
+        auto definesBehavior = ast::BehaviorHelpers::statementDefinesBehavior(moved);
+        return {move(result), definesBehavior};
     }
 }
 

@@ -52,19 +52,120 @@ public:
 
 } // namespace
 
+TEST_CASE_FIXTURE(CacheProtocolTest, "SessionCacheValidatesCopiedNameTable") {
+    auto opts = lspWrapper->opts;
+    lspWrapper = nullptr;
+
+    auto sink = make_shared<spdlog::sinks::null_sink_mt>();
+    auto logger = make_shared<spdlog::logger>("null", sink);
+    auto gs = make_unique<core::GlobalState>(make_shared<core::ErrorQueue>(*logger, *logger));
+    payload::createInitialGlobalState(*gs, *opts, nullptr);
+    {
+        core::UnfreezeNameTable names(*gs);
+        gs->enterNameUTF8("NameFromOriginalCache");
+    }
+    CHECK_EQ(realmain::cache::SessionCache::make(nullptr, *gs, logger, *opts), nullptr);
+
+    uint32_t cachedUuid = 1;
+    uint32_t expectedUuid = 1;
+    bool expectEmpty = false;
+    bool pendingWrite = false;
+    SUBCASE("Matching name table") {}
+    SUBCASE("Different name table") {
+        cachedUuid = 2;
+        expectEmpty = true;
+    }
+    SUBCASE("Missing name table") {
+        cachedUuid = 0;
+        expectEmpty = true;
+    }
+    SUBCASE("Fresh cache") {
+        cachedUuid = 0;
+        expectedUuid = 0;
+    }
+    SUBCASE("Validate the committed copy, not uncommitted source writes") {
+        pendingWrite = true;
+    }
+
+    gs->kvstoreUuid = cachedUuid;
+    {
+        auto shared = realmain::cache::maybeCreateKeyValueStore(logger, *opts);
+        if (cachedUuid != 0) {
+            shared->write(core::serialize::Serializer::NAME_TABLE_UUID_KEY,
+                          core::serialize::Serializer::storeUUID(*gs));
+        }
+        shared->writeString("cached", "value");
+        OwnedKeyValueStore::bestEffortCommit(*logger, std::move(shared));
+    }
+
+    auto kvstore = realmain::cache::maybeCreateKeyValueStore(logger, *opts);
+    if (pendingWrite) {
+        gs->kvstoreUuid = 2;
+        kvstore->write(core::serialize::Serializer::NAME_TABLE_UUID_KEY, core::serialize::Serializer::storeUUID(*gs));
+    }
+    gs->kvstoreUuid = expectedUuid;
+    if (expectedUuid != 0) {
+        gs->markNameTableAsCached();
+        gs->setNameTableDiffCount(3);
+    }
+
+    auto sessionCache = realmain::cache::SessionCache::make(std::move(kvstore), *gs, logger, *opts);
+    REQUIRE_NE(sessionCache, nullptr);
+    // Creation must leave no open store behind, so the validated snapshot can be opened immediately.
+    auto copy = sessionCache->open(logger, *opts);
+    REQUIRE_NE(copy, nullptr);
+    if (expectEmpty) {
+        CHECK_FALSE(copy->readString("cached").has_value());
+        CHECK_FALSE(copy->read(core::serialize::Serializer::NAME_TABLE_UUID_KEY).has_value());
+        CHECK_EQ(gs->kvstoreUuid, 0);
+        CHECK_EQ(gs->getNameTableDiffCount(), 0);
+        CHECK(gs->wasNameTableModified());
+
+        {
+            core::UnfreezeNameTable names(*gs);
+            gs->enterNameUTF8("NameAddedAfterReset");
+        }
+        auto workers = WorkerPool::create(0, *logger);
+        vector<ast::ParsedFile> indexed;
+        realmain::cache::maybeCacheGlobalStateAndFiles(OwnedKeyValueStore::abort(std::move(copy)), *opts, *gs, *workers,
+                                                       indexed);
+        CHECK_EQ(gs->getNameTableDiffCount(), 1);
+        CHECK_FALSE(gs->wasNameTableModified());
+
+        // The first write to the replacement cache must include names that were already marked as cached.
+        unique_ptr<const OwnedKeyValueStore> populated = sessionCache->open(logger, *opts);
+        auto reloaded = make_unique<core::GlobalState>(make_shared<core::ErrorQueue>(*logger, *logger));
+        payload::createInitialGlobalState(*reloaded, *opts, populated);
+        CHECK(reloaded->lookupNameUTF8("NameFromOriginalCache").exists());
+        CHECK(reloaded->lookupNameUTF8("NameAddedAfterReset").exists());
+    } else {
+        CHECK_EQ(copy->readString("cached").value_or(""), "value");
+        auto uuid = copy->read(core::serialize::Serializer::NAME_TABLE_UUID_KEY);
+        if (expectedUuid != 0) {
+            REQUIRE(uuid.has_value());
+            CHECK_EQ(core::serialize::Serializer::loadGlobalStateUUID(*gs, *uuid), expectedUuid);
+        } else {
+            CHECK_FALSE(uuid.has_value());
+        }
+    }
+    copy.reset();
+    auto shared = realmain::cache::maybeCreateKeyValueStore(logger, *opts);
+    CHECK_EQ(shared->readString("cached").value_or(""), "value");
+}
+
 TEST_CASE_FIXTURE(CacheProtocolTest, "LSPUsesCache") {
     // Write a file to disk.
     auto relativeFilepath = "test.rb";
     auto filePath = fmt::format("{}/{}", rootPath, relativeFilepath);
     // This file has an error to indirectly assert that LSP is actually typechecking the file during initialization.
     auto fileContents = "# typed: true\nclass Foo extend T::Sig\nsig {returns(Integer)}\ndef bar\n'hello'\nend\nend\n";
-    auto key = core::serialize::Serializer::fileKey(
-        core::File(string(filePath), string(fileContents), core::File::Type::Normal, 0));
+    auto key =
+        core::serialize::Serializer::fileKey(core::File(string(filePath), fileContents, core::File::Type::Normal, 0));
 
     // Note: We need to introduce a new name, otherwise nametable doesn't change and we don't update the cache.
     auto updatedFileContents = "# typed: true\nclass NewName\nend\n";
     auto updatedKey = core::serialize::Serializer::fileKey(
-        core::File(string(filePath), string(updatedFileContents), core::File::Type::Normal, 0));
+        core::File(string(filePath), updatedFileContents, core::File::Type::Normal, 0));
 
     // Keys don't change with the file contents.
     REQUIRE_EQ(key, updatedKey);
@@ -94,14 +195,14 @@ TEST_CASE_FIXTURE(CacheProtocolTest, "LSPUsesCache") {
         auto logger = make_shared<spdlog::logger>("null", sink);
         unique_ptr<const OwnedKeyValueStore> kvstore = realmain::cache::maybeCreateKeyValueStore(logger, *opts);
         auto updatedContents = kvstore->read(updatedKey);
-        REQUIRE_NE(updatedContents.data, nullptr);
+        REQUIRE(updatedContents.has_value());
 
         auto contents = kvstore->read(key);
-        REQUIRE_NE(contents.data, nullptr);
+        REQUIRE(contents.has_value());
 
         // Files only have one slot in the cache, so these should point to the same data. However, we should only be
         // able to deserialize if we provide the file that contains the original contents.
-        REQUIRE_EQ(updatedContents.data, contents.data);
+        REQUIRE_EQ(updatedContents, contents);
 
         auto gs = make_unique<core::GlobalState>(make_shared<core::ErrorQueue>(*logger, *logger));
         payload::createInitialGlobalState(*gs, *opts, kvstore);
@@ -109,18 +210,18 @@ TEST_CASE_FIXTURE(CacheProtocolTest, "LSPUsesCache") {
         // If caching fails, gs gets modified during payload creation.
         CHECK_FALSE(gs->wasNameTableModified());
 
-        core::File file{string(filePath), string(fileContents), core::File::Type::Normal};
-        auto tree = core::serialize::Serializer::loadTree(*gs, file, contents.data);
+        core::File file{string(filePath), fileContents, core::File::Type::Normal};
+        auto tree = core::serialize::Serializer::loadTree(*gs, file, *contents);
         CHECK_NE(tree, nullptr);
         CHECK_NE(file.getFileHash(), nullptr);
 
         // Loading should fail if file is too small
         core::File smallFile{"", "", core::File::Type::Normal};
-        CHECK_EQ(core::serialize::Serializer::loadTree(*gs, smallFile, contents.data), nullptr);
+        CHECK_EQ(core::serialize::Serializer::loadTree(*gs, smallFile, *contents), nullptr);
 
         // Loading should fail if we use the updated text.
-        core::File updatedFile{string(filePath), string(updatedFileContents), core::File::Type::Normal};
-        CHECK_EQ(core::serialize::Serializer::loadTree(*gs, updatedFile, contents.data), nullptr);
+        core::File updatedFile{string(filePath), updatedFileContents, core::File::Type::Normal};
+        CHECK_EQ(core::serialize::Serializer::loadTree(*gs, updatedFile, *contents), nullptr);
     }
 
     // LSP should read from the cache when files on disk match. There should be no cache misses this time since disk
@@ -159,13 +260,13 @@ TEST_CASE_FIXTURE(CacheProtocolTest, "LSPUsesCache") {
         auto logger = make_shared<spdlog::logger>("null", sink);
         unique_ptr<const OwnedKeyValueStore> kvstore = realmain::cache::maybeCreateKeyValueStore(logger, *opts);
         auto updatedFileData = kvstore->read(updatedKey);
-        REQUIRE_NE(updatedFileData.data, nullptr);
+        REQUIRE(updatedFileData.has_value());
 
         auto gs = make_unique<core::GlobalState>(make_shared<core::ErrorQueue>(*logger, *logger));
         payload::createInitialGlobalState(*gs, *opts, kvstore);
 
-        core::File file{string(filePath), string(updatedFileContents), core::File::Type::Normal};
-        auto cachedFile = core::serialize::Serializer::loadTree(*gs, file, updatedFileData.data);
+        core::File file{string(filePath), updatedFileContents, core::File::Type::Normal};
+        auto cachedFile = core::serialize::Serializer::loadTree(*gs, file, *updatedFileData);
         CHECK_NE(cachedFile, nullptr);
         CHECK_NE(file.getFileHash(), nullptr);
     }
@@ -177,8 +278,8 @@ TEST_CASE_FIXTURE(CacheProtocolTest, "LSPUsesSessionCacheIfSharedCacheModified")
     auto filePath = fmt::format("{}/{}", rootPath, relativeFilepath);
     // This file has an error to indirectly assert that LSP is actually typechecking the file during initialization.
     auto fileContents = "# typed: true\nclass Foo extend T::Sig\nsig {returns(Integer)}\ndef bar\n'hello'\nend\nend\n";
-    auto key = core::serialize::Serializer::fileKey(
-        core::File(string(filePath), string(fileContents), core::File::Type::Normal, 0));
+    auto key =
+        core::serialize::Serializer::fileKey(core::File(string(filePath), fileContents, core::File::Type::Normal, 0));
 
     // Note: We need to introduce a new name, otherwise nametable doesn't change and we don't update the cache.
     auto updatedFileContents = "# typed: true\nclass NewName\nend\n";
@@ -205,7 +306,7 @@ TEST_CASE_FIXTURE(CacheProtocolTest, "LSPUsesSessionCacheIfSharedCacheModified")
 
         unique_ptr<const OwnedKeyValueStore> kvstore = realmain::cache::maybeCreateKeyValueStore(nullLogger, *opts);
         auto contents = kvstore->read(key);
-        REQUIRE_NE(contents.data, nullptr);
+        REQUIRE(contents.has_value());
 
         auto gs = make_unique<core::GlobalState>(make_shared<core::ErrorQueue>(*nullLogger, *nullLogger));
         payload::createInitialGlobalState(*gs, *opts, kvstore);
@@ -213,8 +314,8 @@ TEST_CASE_FIXTURE(CacheProtocolTest, "LSPUsesSessionCacheIfSharedCacheModified")
         // If caching fails, gs gets modified during payload creation.
         CHECK_FALSE(gs->wasNameTableModified());
 
-        core::File file{string(filePath), string(fileContents), core::File::Type::Normal};
-        auto tree = core::serialize::Serializer::loadTree(*gs, file, contents.data);
+        core::File file{string(filePath), fileContents, core::File::Type::Normal};
+        auto tree = core::serialize::Serializer::loadTree(*gs, file, *contents);
         CHECK_NE(tree, nullptr);
         CHECK_NE(file.getFileHash(), nullptr);
     }
@@ -291,8 +392,8 @@ TEST_CASE_FIXTURE(CacheProtocolTest, "ReindexingUsesTheCache") {
                         "    'hello'\n"
                         "  end\n"
                         "end\n";
-    auto key = core::serialize::Serializer::fileKey(
-        core::File(string(filePath), string(fileContents), core::File::Type::Normal, 0));
+    auto key =
+        core::serialize::Serializer::fileKey(core::File(string(filePath), fileContents, core::File::Type::Normal, 0));
 
     // LSP should write a cache to disk corresponding to initialization state.
     {
@@ -317,7 +418,7 @@ TEST_CASE_FIXTURE(CacheProtocolTest, "ReindexingUsesTheCache") {
 
     // The key should exist in the kvstore
     auto contents = kvstore->read(key);
-    REQUIRE_NE(contents.data, nullptr);
+    REQUIRE(contents.has_value());
 
     auto gs = make_unique<core::GlobalState>(make_shared<core::ErrorQueue>(*logger, *logger));
     payload::createInitialGlobalState(*gs, *opts, kvstore);
@@ -362,8 +463,8 @@ TEST_CASE_FIXTURE(CacheProtocolTest, "CopyCacheAfterInit") {
                         "    'hello'\n"
                         "  end\n"
                         "end\n";
-    auto key = core::serialize::Serializer::fileKey(
-        core::File(string(filePath), string(fileContents), core::File::Type::Normal, 0));
+    auto key =
+        core::serialize::Serializer::fileKey(core::File(string(filePath), fileContents, core::File::Type::Normal, 0));
 
     // LSP should write a cache to disk corresponding to initialization state.
     {
@@ -390,12 +491,16 @@ TEST_CASE_FIXTURE(CacheProtocolTest, "CopyCacheAfterInit") {
     vector<uint8_t> origContent;
     {
         auto contents = kvstore->read(key);
-        REQUIRE_NE(contents.data, nullptr);
-        origContent.insert(origContent.begin(), contents.data, contents.data + contents.len);
+        REQUIRE(contents.has_value());
+        origContent.insert(origContent.begin(), contents->begin(), contents->end());
     }
 
+    auto gs = make_unique<core::GlobalState>(make_shared<core::ErrorQueue>(*logger, *logger));
+    payload::createInitialGlobalState(*gs, *opts, kvstore);
+
     // Create a session copy of the cache, consuming the original
-    auto sessionCache = realmain::cache::SessionCache::make(std::move(kvstore), *logger, *opts);
+    auto sessionCache = realmain::cache::SessionCache::make(std::move(kvstore), *gs, logger, *opts);
+    REQUIRE_NE(sessionCache, nullptr);
     auto copy = sessionCache->open(logger, *opts);
 
     // Make sure that the same key exists
@@ -403,8 +508,8 @@ TEST_CASE_FIXTURE(CacheProtocolTest, "CopyCacheAfterInit") {
 
     {
         auto contents = copy->read(key);
-        REQUIRE_NE(contents.data, nullptr);
-        copyContent.insert(copyContent.begin(), contents.data, contents.data + contents.len);
+        REQUIRE(contents.has_value());
+        copyContent.insert(copyContent.begin(), contents->begin(), contents->end());
     }
 
     REQUIRE_EQ(origContent, copyContent);
@@ -415,8 +520,8 @@ TEST_CASE_FIXTURE(CacheProtocolTest, "CopyCacheAfterInit") {
 
     {
         auto contents = copy->read("new key");
-        REQUIRE_NE(contents.data, nullptr);
-        vector<uint8_t> readValue(contents.data, contents.data + contents.len);
+        REQUIRE(contents.has_value());
+        vector<uint8_t> readValue(contents->begin(), contents->end());
         REQUIRE_EQ(value, readValue);
     }
 
@@ -426,7 +531,7 @@ TEST_CASE_FIXTURE(CacheProtocolTest, "CopyCacheAfterInit") {
     kvstore = realmain::cache::maybeCreateKeyValueStore(logger, *opts);
     {
         auto contents = kvstore->read("new key");
-        REQUIRE_EQ(contents.data, nullptr);
+        REQUIRE_FALSE(contents.has_value());
     }
 
     OwnedKeyValueStore::abort(std::move(kvstore));
@@ -436,8 +541,8 @@ TEST_CASE_FIXTURE(CacheProtocolTest, "CopyCacheAfterInit") {
 
     {
         auto contents = copy->read("new key");
-        REQUIRE_NE(contents.data, nullptr);
-        vector<uint8_t> readValue(contents.data, contents.data + contents.len);
+        REQUIRE(contents.has_value());
+        vector<uint8_t> readValue(contents->begin(), contents->end());
         REQUIRE_EQ(value, readValue);
     }
 
@@ -477,16 +582,16 @@ TEST_CASE_FIXTURE(CacheProtocolTest, "CopyCacheAfterInit") {
     {
         auto shared = realmain::cache::maybeCreateKeyValueStore(logger, *opts);
         auto contents = shared->read("new key");
-        REQUIRE_NE(contents.data, nullptr);
-        CHECK_EQ(vector<uint8_t>(contents.data, contents.data + contents.len), value);
+        REQUIRE(contents.has_value());
+        CHECK_EQ(vector<uint8_t>(contents->begin(), contents->end()), value);
         CHECK_FALSE(shared->readString("shared only").has_value());
     }
 
     // The session cache can still be used after it's been committed back to the shared cache.
     copy = sessionCache->open(logger, *opts);
     auto contents = copy->read("new key");
-    REQUIRE_NE(contents.data, nullptr);
-    CHECK_EQ(vector<uint8_t>(contents.data, contents.data + contents.len), value);
+    REQUIRE(contents.has_value());
+    CHECK_EQ(vector<uint8_t>(contents->begin(), contents->end()), value);
     OwnedKeyValueStore::abort(std::move(copy));
 
     // Close the session cache, and make sure that it removes the directory.
@@ -509,8 +614,8 @@ TEST_CASE_FIXTURE(CacheProtocolTest, "RemoveSessionCacheDirectory") {
                         "    'hello'\n"
                         "  end\n"
                         "end\n";
-    auto key = core::serialize::Serializer::fileKey(
-        core::File(string(filePath), string(fileContents), core::File::Type::Normal, 0));
+    auto key =
+        core::serialize::Serializer::fileKey(core::File(string(filePath), fileContents, core::File::Type::Normal, 0));
 
     // LSP should write a cache to disk corresponding to initialization state.
     {
@@ -537,12 +642,16 @@ TEST_CASE_FIXTURE(CacheProtocolTest, "RemoveSessionCacheDirectory") {
     vector<uint8_t> origContent;
     {
         auto contents = kvstore->read(key);
-        REQUIRE_NE(contents.data, nullptr);
-        origContent.insert(origContent.begin(), contents.data, contents.data + contents.len);
+        REQUIRE(contents.has_value());
+        origContent.insert(origContent.begin(), contents->begin(), contents->end());
     }
 
+    auto gs = make_unique<core::GlobalState>(make_shared<core::ErrorQueue>(*logger, *logger));
+    payload::createInitialGlobalState(*gs, *opts, kvstore);
+
     // Create a session copy of the cache, consuming the original
-    auto sessionCache = realmain::cache::SessionCache::make(std::move(kvstore), *logger, *opts);
+    auto sessionCache = realmain::cache::SessionCache::make(std::move(kvstore), *gs, logger, *opts);
+    REQUIRE_NE(sessionCache, nullptr);
 
     // Verify that we can get a handle to the kvstore
     {
@@ -574,7 +683,7 @@ TEST_CASE_FIXTURE(CacheProtocolTest, "RemoveSessionCacheDirectory") {
     {
         auto copy = sessionCache->open(logger, *opts);
         REQUIRE_NE(copy, nullptr);
-        CHECK_EQ(copy->read(key).data, nullptr);
+        CHECK_FALSE(copy->read(key).has_value());
     }
 
     // Removing the entire session directory prevents reopening the cache.
@@ -603,8 +712,8 @@ TEST_CASE_FIXTURE(CacheProtocolTest, "ReopenExistingSessionCacheDir") {
                         "    'hello'\n"
                         "  end\n"
                         "end\n";
-    auto key = core::serialize::Serializer::fileKey(
-        core::File(string(filePath), string(fileContents), core::File::Type::Normal, 0));
+    auto key =
+        core::serialize::Serializer::fileKey(core::File(string(filePath), fileContents, core::File::Type::Normal, 0));
 
     // LSP should write a cache to disk corresponding to initialization state.
     {
@@ -627,8 +736,12 @@ TEST_CASE_FIXTURE(CacheProtocolTest, "ReopenExistingSessionCacheDir") {
     auto logger = make_shared<spdlog::logger>("null", sink);
     unique_ptr<const OwnedKeyValueStore> kvstore = realmain::cache::maybeCreateKeyValueStore(logger, *opts);
 
+    auto gs = make_unique<core::GlobalState>(make_shared<core::ErrorQueue>(*logger, *logger));
+    payload::createInitialGlobalState(*gs, *opts, kvstore);
+
     // Create a session copy of the cache, consuming the original
-    auto sessionCache = realmain::cache::SessionCache::make(std::move(kvstore), *logger, *opts);
+    auto sessionCache = realmain::cache::SessionCache::make(std::move(kvstore), *gs, logger, *opts);
+    REQUIRE_NE(sessionCache, nullptr);
 
     // Ensure that we can open it
     auto copy = sessionCache->open(logger, *opts);
@@ -652,7 +765,7 @@ TEST_CASE_FIXTURE(CacheProtocolTest, "ReopenExistingSessionCacheDir") {
     auto blockerPath = fmt::format("{}/keep-around", blockedDataPath);
     FileOps::write(blockerPath, "");
     kvstore = realmain::cache::maybeCreateKeyValueStore(logger, *opts);
-    CHECK_THROWS_AS(realmain::cache::SessionCache::make(std::move(kvstore), *logger, *opts), RemoveDirException);
+    CHECK_THROWS_AS(realmain::cache::SessionCache::make(std::move(kvstore), *gs, logger, *opts), RemoveDirException);
     REQUIRE(FileOps::exists(blockerPath));
     FileOps::removeFile(blockerPath);
     FileOps::removeDir(blockedDataPath);
@@ -665,7 +778,7 @@ TEST_CASE_FIXTURE(CacheProtocolTest, "ReopenExistingSessionCacheDir") {
 
     // Reopen the cache, and write it to a new session cache.
     kvstore = realmain::cache::maybeCreateKeyValueStore(logger, *opts);
-    sessionCache = realmain::cache::SessionCache::make(std::move(kvstore), *logger, *opts);
+    sessionCache = realmain::cache::SessionCache::make(std::move(kvstore), *gs, logger, *opts);
 
     // That new cache should be in the old directory, as our PID hasn't changed
     REQUIRE_EQ(sessionPath, sessionCache->kvstorePath());
@@ -833,8 +946,8 @@ TEST_CASE_FIXTURE(CacheProtocolTest, "CachePopulationWithPackages") {
         auto fullPath = fmt::format("{}/{}", this->rootPath, path);
         INFO("Checking ", fullPath);
         auto val = kvstore->read(fullPath);
-        CHECK_NE(val.len, 0);
-        CHECK_NE(val.data, nullptr);
+        REQUIRE(val.has_value());
+        CHECK_FALSE(val->empty());
     }
 }
 

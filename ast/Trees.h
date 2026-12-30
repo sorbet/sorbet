@@ -38,7 +38,7 @@ class WorkerPool;
 
 namespace sorbet::ast {
 
-enum class Tag {
+enum class Tag : uint8_t {
     EmptyTree = 1,
     Send,
     ClassDef,
@@ -263,10 +263,9 @@ public:
         if (this->ptr == 0) {
             return nullptr;
         }
-        auto p = as_tree<E>();
-        ENFORCE(p);
+        auto *p = &cast_tree_nonnull<E>(*this);
         release();
-        return std::unique_ptr<E>(p.get());
+        return std::unique_ptr<E>(p);
     }
 };
 
@@ -399,7 +398,22 @@ public:
         Module,
         Class,
     };
-    Kind kind;
+
+    struct Flags {
+        Kind kind : 1;
+
+        // This is meant to capture "what the user wrote" for things like runtime loading, etc.,
+        // which means that rewriters that add or move code into an existing ClassDef don't change it.
+        bool definesBehavior : 1;
+
+        Flags(Kind kind, bool definesBehavior) : kind{kind}, definesBehavior{definesBehavior} {}
+
+        bool operator==(const Flags &other) const noexcept = default;
+        bool operator!=(const Flags &other) const noexcept = default;
+    };
+    static_assert(sizeof(Flags) == sizeof(uint8_t));
+
+    Flags flags;
 
     static core::FoundClass::Kind kindToFoundClassKind(Kind kind);
     static constexpr int EXPECTED_RHS_COUNT = 4;
@@ -416,7 +430,7 @@ public:
     ANCESTORS_store singletonAncestors;
 
     ClassDef(core::LocOffsets loc, core::LocOffsets declLoc, core::ClassOrModuleRef symbol, ExpressionPtr name,
-             ANCESTORS_store ancestors, RHS_store rhs, ClassDef::Kind kind);
+             ANCESTORS_store ancestors, RHS_store rhs, Flags flags);
 
     ExpressionPtr deepCopy() const;
     bool structurallyEqual(const core::GlobalState &gs, const ExpressionPtr &other, const core::FileRef file) const;
@@ -878,6 +892,9 @@ public:
     Flags flags;
 
 private:
+    // 0, 1, 2, or 3 (HEAP_ARGS), see below.  Does double duty as the discriminant
+    // of the `data` member and the size of the inline component thereof.
+    uint8_t argsKind = 0;
     uint16_t numPosArgs_;
 
 public:
@@ -906,11 +923,70 @@ private:
     // > <a, b, c, 10, d, nil, &blk>
     //
     // We make the args store private to avoid code that is tightly bound to this layout.
-    ARGS_store args;
+
+    // Note that _both_ of these slots are fully constructed ExpressionPtrs (even
+    // if only one of them is used), always.  We store the actual size in the
+    // `argsKind` member above.
+    struct InlineArgs {
+        ExpressionPtr slots[EXPECTED_ARGS_COUNT];
+    };
+
+    // A specialized version of `std::vector` with smaller size and capacity so it fits
+    // into 16 bytes.  As usual for a vector implementation, only [data, data+size) are
+    // live at any one time; all memory after that point is uninitialized.
+    struct HeapArgs {
+        ExpressionPtr *data;
+        uint32_t size;
+        uint32_t capacity;
+    };
+
+    // It is a little weird that we don't have proper constructor and destructor
+    // implementations here.  But since we're actually storing significant information
+    // outside of this structure (i.e. the discriminator for which member of the union
+    // is live), it makes ~more sense to have the implementation elsewhere.
+    union ArgsData {
+        InlineArgs small;
+        HeapArgs heap;
+        ArgsData() : small{} {}
+        ~ArgsData() {}
+    } data;
+    CheckSize(ArgsData, 16, 8);
+
+    static constexpr uint8_t HEAP_ARGS = EXPECTED_ARGS_COUNT + 1;
+
+    // All read-only access to the arguments goes through these, so that the storage can change independently.
+    absl::Span<ExpressionPtr> args() {
+        if (argsKind == HEAP_ARGS) {
+            return {data.heap.data, data.heap.size};
+        }
+        return {data.small.slots, argsKind};
+    }
+    absl::Span<const ExpressionPtr> args() const {
+        return const_cast<Send *>(this)->args();
+    }
+    void destroyArgs() noexcept;
+    void resizeArgs(size_t size);
+    void finishConstruction();
+
+    // This structure is a little bit of a hack to force callers to distinguish between the public constructor
+    // and the private constructor; Send(..., numPosArgs, {}) is ambiguous -- is {} a `Flags` or an
+    // `ARGS_store`? -- and needing to spell this out makes it obvious.
+    struct InitArgs {};
+    Send(core::LocOffsets loc, ExpressionPtr recv, core::NameRef fun, core::LocOffsets funLoc, uint16_t numPosArgs,
+         Flags flags, InitArgs);
 
 public:
     Send(core::LocOffsets loc, ExpressionPtr recv, core::NameRef fun, core::LocOffsets funLoc, uint16_t numPosArgs,
          ARGS_store args, Flags flags = {});
+    template <class Init>
+    Send(core::LocOffsets loc, ExpressionPtr recv, core::NameRef fun, core::LocOffsets funLoc, uint16_t numPosArgs,
+         size_t count, Flags flags, Init &&fill)
+        : Send(loc, std::move(recv), fun, funLoc, numPosArgs, flags, InitArgs{}) {
+        resizeArgs(count);
+        fill(args());
+        finishConstruction();
+    }
+    ~Send();
 
     ExpressionPtr deepCopy() const;
     bool structurallyEqual(const core::GlobalState &gs, const ExpressionPtr &other, const core::FileRef file) const;
@@ -943,8 +1019,8 @@ public:
 
     // Returns the raw arguments vector. Please avoid using unless absolutely necessary; it is easier to query
     // arguments via methods on Send. It is a footgun.
-    const ARGS_store &rawArgsDoNotUse() const {
-        return args;
+    absl::Span<const ExpressionPtr> rawArgsDoNotUse() const {
+        return args();
     }
 
     // Returns a loc covering the arguments in the send. Does not cover the block argument.
@@ -955,12 +1031,12 @@ public:
     }
 
     bool onlyPosArgs() const {
-        return numPosArgs_ == args.size();
+        return numPosArgs_ == args().size();
     }
 
     // The number of keyword arguments in the Send.
     uint16_t numKwArgs() const {
-        uint16_t range = args.size() - numPosArgs_ - (hasKwSplat() ? 1 : 0) - (hasBlock() ? 1 : 0);
+        uint16_t range = args().size() - numPosArgs_ - (hasKwSplat() ? 1 : 0) - (hasBlock() ? 1 : 0);
         ENFORCE(range % 2 == 0);
         return range / 2;
     }
@@ -968,28 +1044,28 @@ public:
     // Get the ith positional argument.
     ExpressionPtr &getPosArg(uint16_t idx) {
         ENFORCE(idx < numPosArgs_);
-        return args[idx];
+        return args()[idx];
     }
 
     const ExpressionPtr &getPosArg(uint16_t idx) const {
         ENFORCE(idx < numPosArgs_);
-        return args[idx];
+        return args()[idx];
     }
 
     absl::Span<const ExpressionPtr> posArgs() const {
-        return absl::MakeSpan(args.begin(), numPosArgs_);
+        return absl::MakeSpan(args().begin(), numPosArgs_);
     }
 
     absl::Span<ExpressionPtr> posArgs() {
-        return absl::MakeSpan(args.begin(), numPosArgs_);
+        return absl::MakeSpan(args().begin(), numPosArgs_);
     }
 
     absl::Span<const ExpressionPtr> nonBlockArgs() const {
-        return absl::MakeSpan(args.begin(), numNonBlockArgs());
+        return absl::MakeSpan(args().begin(), numNonBlockArgs());
     }
 
     absl::Span<ExpressionPtr> nonBlockArgs() {
-        return absl::MakeSpan(args.begin(), numNonBlockArgs());
+        return absl::MakeSpan(args().begin(), numNonBlockArgs());
     }
 
     // Remove all arguments to the function, including the block argument.
@@ -997,13 +1073,13 @@ public:
 
     core::KwPairSpan<ExpressionPtr> kwArgPairs() {
         const auto pairs = numKwArgs();
-        auto i = args.begin() + numPosArgs_;
+        auto i = args().begin() + numPosArgs_;
         return core::KwPairSpan<ExpressionPtr>{absl::MakeSpan(i, i + pairs * 2)};
     }
 
     core::KwPairSpan<const ExpressionPtr> kwArgPairs() const {
         const auto pairs = numKwArgs();
-        auto i = args.begin() + numPosArgs_;
+        auto i = args().begin() + numPosArgs_;
         return core::KwPairSpan<const ExpressionPtr>{absl::MakeSpan(i, i + pairs * 2)};
     }
 
@@ -1011,26 +1087,26 @@ public:
     ExpressionPtr &getKwKey(uint16_t argnum) {
         ENFORCE(argnum < numKwArgs());
         auto rawIdx = numPosArgs_ + (argnum * 2);
-        return args[rawIdx];
+        return args()[rawIdx];
     }
 
     const ExpressionPtr &getKwKey(uint16_t argnum) const {
         ENFORCE(argnum < numKwArgs());
         auto rawIdx = numPosArgs_ + (argnum * 2);
-        return args[rawIdx];
+        return args()[rawIdx];
     }
 
     // Get the ith keyword argument value. Indices begin at 0, regardless of the number of positional arguments.
     ExpressionPtr &getKwValue(uint16_t argnum) {
         ENFORCE(argnum < numKwArgs());
         auto rawIdx = numPosArgs_ + (argnum * 2) + 1;
-        return args[rawIdx];
+        return args()[rawIdx];
     }
 
     const ExpressionPtr &getKwValue(uint16_t argnum) const {
         ENFORCE(argnum < numKwArgs());
         auto rawIdx = numPosArgs_ + (argnum * 2) + 1;
-        return args[rawIdx];
+        return args()[rawIdx];
     }
 
     // True when this send contains a block argument.
@@ -1045,12 +1121,12 @@ public:
 
     // True when there are either keyword args, or a keyword splat.
     bool hasKwArgs() const {
-        return args.size() > (numPosArgs_ + (hasBlock() ? 1 : 0));
+        return args().size() > (numPosArgs_ + (hasBlock() ? 1 : 0));
     }
 
     // True when there is a keyword args splat present. hasKwSplat -> hasKwArgs, but not the other way around.
     bool hasKwSplat() const {
-        return (args.size() - numPosArgs_ - (hasBlock() ? 1 : 0)) & 0x1;
+        return (args().size() - numPosArgs_ - (hasBlock() ? 1 : 0)) & 0x1;
     }
 
     // True when this send contains at least one of the following:
@@ -1068,13 +1144,13 @@ public:
     }
 
     const ExpressionPtr &getNonBlockArg(uint16_t idx) const {
-        ENFORCE(idx < args.size() - (hasBlock() ? 1 : 0));
-        return args[idx];
+        ENFORCE(idx < args().size() - (hasBlock() ? 1 : 0));
+        return args()[idx];
     }
 
     ExpressionPtr &getNonBlockArg(uint16_t idx) {
-        ENFORCE(idx < args.size() - (hasBlock() ? 1 : 0));
-        return args[idx];
+        ENFORCE(idx < args().size() - (hasBlock() ? 1 : 0));
+        return args()[idx];
     }
 
     // Returns a new ast::Send with a different loc, receiver, and function.
@@ -1084,7 +1160,7 @@ public:
 
     void _sanityCheck();
 };
-CheckSize(Send, 56, 8);
+CheckSize(Send, 48, 8);
 
 EXPRESSION(Cast) {
 public:

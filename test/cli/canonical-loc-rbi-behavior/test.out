@@ -1,0 +1,2 @@
+  module ::DefinedInRbiFirst < ::Sorbet::Private::Static::ImplicitModuleSuperclass () @ (test/cli/canonical-loc-rbi-behavior/rbi_first.rbi:6, test/cli/canonical-loc-rbi-behavior/stricter.rb:5)
+  class ::<Class:DefinedInRbiFirst>[<AttachedClass>] < ::Module () @ (test/cli/canonical-loc-rbi-behavior/rbi_first.rbi:6, test/cli/canonical-loc-rbi-behavior/stricter.rb:5)

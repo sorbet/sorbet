@@ -48,11 +48,21 @@ public:
     // Set the associated package for the file.
     void setPackageNameForFile(FileRef file, MangledName mangledName);
 
+    // The stratum that processes this file's source: its package's stratum, or the first stratum for a file with no
+    // package. Only meaningful once `computePackageStrata` has assigned each package's stratum.
+    Stratum getStratumForFile(FileRef file) const;
+
     MangledName findPackageByPath(const core::GlobalState &gs, core::FileRef file) const;
     MangledName findPackageByPath(const core::GlobalState &gs, const core::File &fileData) const;
 
     const PackageInfo &getPackageInfo(MangledName mangledName) const;
     PackageInfo *getPackageInfoNonConst(MangledName mangledName);
+
+    // Whether a namespace is a package's root or on the path to one of its nested packages, and that
+    // package's `imported_by_nested_packages!` doesn't take effect (see `importedByNestedPackagesSatisfied`).
+    // Such a namespace can only be a plain module: no `class`, no behavior.
+    bool mustBeBehaviorlessModule(MangledName namespacePackage, ClassOrModuleRef packageRegistryOwner) const;
+    bool mustBeBehaviorlessModule(const core::GlobalState &gs, ClassOrModuleRef namespaceSym) const;
 
     // Get the mangled name of the next package up in the hierarchy from `pkg`, if one exists.
     MangledName getParentPackage(const core::GlobalState &gs, MangledName pkg) const;
@@ -91,7 +101,6 @@ public:
         return this->packageAttributedErrors_;
     }
 
-    absl::Span<const std::string> extraPackageFilesDirectorySlashDeprecatedPrefixes() const;
     absl::Span<const std::string> extraPackageFilesDirectorySlashPrefixes() const;
     // Possible layers for packages to be in. The layers are ordered lowest to highest.
     // Ie. {'util', 'app'} means that code in `app` can call code in `util`, but code in `util` cannot call code in
@@ -127,7 +136,6 @@ private:
     GenPackagesMode genPackagesMode_ = GenPackagesMode::Disabled;
     bool allowRelaxingTestVisibility_ = false;
     bool packageAttributedErrors_ = false;
-    std::vector<std::string> extraPackageFilesDirectorySlashDeprecatedPrefixes_;
     std::vector<std::string> extraPackageFilesDirectorySlashPrefixes_;
     std::string errorHint_;
     std::vector<std::string> allowRelaxedPackagerChecksFor_;

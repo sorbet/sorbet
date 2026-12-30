@@ -16,15 +16,19 @@ cd test/cli/focus-packages || exit 1
 # the method's inference error should disappear only when upstream inference is skipped in focused mode.
 # Files in generated/ follow their package's selection despite living outside its normal directory.
 
-run() {
+run_with_inputs() {
   local output status
   output=$("$sorbet" --silence-dev-message --censor-for-snapshot-tests --max-threads=0 \
     --no-error-sections --no-error-count --experimental-package-directed \
-    --extra-package-files-directory-prefix-slash=./generated/ "$@" . 2>&1)
+    --extra-package-files-directory-prefix-slash=./generated/ "$@" 2>&1)
   status=$?
   # Keep diagnostic headlines; source excerpts do not help distinguish the selected packages.
   printf '%s\n' "$output" | sed '/^$/d; /^[[:space:]]/d' | LC_ALL=C sort
   echo "exit: $status"
+}
+
+run() {
+  run_with_inputs "$@" .
 }
 
 echo '--- All packages (including unrelated syntax and resolution errors) ---'
@@ -141,21 +145,21 @@ run --sorbet-packages --focus-package=Target,,Sibling
 echo '--- Package mode required ---'
 run --focus-package=Target
 
-echo '--- Upstream skipping requires a focused package ---'
+echo '--- Upstream skipping requires a focus selection ---'
 run --sorbet-packages --focus-assume-package-dependencies-typecheck
 
-echo '--- Downstream skipping requires a focused package ---'
+echo '--- Downstream skipping requires a focus selection ---'
 run --sorbet-packages --focus-extent=none
 
-echo '--- Explicit full extent requires a focused package ---'
+echo '--- Explicit full extent requires a focus selection ---'
 run --sorbet-packages --focus-extent=full
 
 echo '--- Invalid focus extent ---'
 run --sorbet-packages --focus-package=Target --focus-extent=invalid
 
-echo '--- Package-directed mode required with either package flag ---'
+echo '--- Package-directed mode required for both focus flags ---'
 run --sorbet-packages --experimental-package-directed=false --focus-package=Target
-run --sorbet-packages --experimental-package-directed=false --focus-package=Target
+run --sorbet-packages --experimental-package-directed=false --focus-file=target/value.rb
 
 echo '--- LSP requires the whole project ---'
 run --sorbet-packages --focus-package=Target --lsp
@@ -178,3 +182,41 @@ awk '{ print } /^class Other < PackageSpec$/ { print "  import Other" }' \
   cd "$cache_dir/package-error" || exit 1
   run --sorbet-packages --focus-package=Top::Test --focus-assume-package-dependencies-typecheck --focus-extent=none
 )
+
+echo '--- Focus file: normalize a relative path and select its package and related packages ---'
+run --sorbet-packages --focus-file=.//target/value.rb
+
+echo '--- Focus file: preserve the exact spelling of explicit inputs ---'
+run_with_inputs --sorbet-packages --focus-file=.//other/value.rb \
+  --file=.//other/__package.rb --file=.//other/value.rb
+
+echo '--- Focus file: normalize an absolute path ---'
+run_with_inputs --sorbet-packages --focus-file="$PWD/./other/value.rb" "$PWD/other"
+
+echo '--- Focus file: a generated file selects its package with both skip flags ---'
+run --sorbet-packages --focus-file=generated/Target/value.rb \
+  --focus-extent=none --focus-assume-package-dependencies-typecheck
+
+echo '--- Focus file: combine comma-separated files, repeated flags, and a package ---'
+run --sorbet-packages --focus-file=base/value.rb,root/value.rb --focus-file=sibling/value.rb \
+  --focus-package=Target --focus-extent=none --focus-assume-package-dependencies-typecheck
+
+echo '--- Focus file: selecting a prelude file checks all packages ---'
+run --sorbet-packages --focus-file=./prelude/string.rb --focus-package=Target \
+  --focus-extent=none --focus-assume-package-dependencies-typecheck
+
+echo '--- Focus file: selecting an unpackaged input checks all packages ---'
+run --sorbet-packages --focus-file=-e --focus-package=Target -e '# typed: true' \
+  --focus-extent=none --focus-assume-package-dependencies-typecheck
+
+echo '--- Focus file: a missing file is reported even with a prelude file selected ---'
+run --sorbet-packages --focus-file=./prelude/string.rb,.//missing.rb
+
+echo '--- Focus file: empty selection ---'
+run --sorbet-packages --focus-file=
+
+echo '--- Focus file: empty name in selection ---'
+run --sorbet-packages --focus-file=target/value.rb,,sibling/value.rb
+
+echo '--- Focus file: package mode required ---'
+run --experimental-package-directed=false --focus-file=target/value.rb

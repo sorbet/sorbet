@@ -544,32 +544,22 @@ MethodRef ClassOrModule::findParentMethodTransitive(const GlobalState &gs, NameR
     return Symbols::noMethod();
 }
 
-bool singleFileDefinition(const GlobalState &gs, absl::Span<const Loc> locs, core::FileRef file) {
-    bool result = false;
+Loc SymbolRef::onlyDefinitionInOwnPackage(const GlobalState &gs, core::FileRef file) const {
+    auto &db = gs.packageDB();
+    auto package = enclosingClass(gs).data(gs)->package;
+    if (db.getPackageNameForFile(file) != package) {
+        return Loc::none();
+    }
 
-    for (auto &loc : locs) {
-        if (loc.file() != file) {
-            return false;
+    Loc result;
+    for (auto loc : locs(gs)) {
+        if (loc.file() == file) {
+            result = loc;
+        } else if (db.getPackageNameForFile(loc.file()) == package) {
+            return Loc::none();
         }
-
-        result = true;
     }
-
     return result;
-}
-
-// Returns true if the given symbol is only defined in a given file.
-bool SymbolRef::isOnlyDefinedInFile(const GlobalState &gs, core::FileRef file) const {
-    return singleFileDefinition(gs, locs(gs), file);
-}
-
-// Returns true if the given class/module is only defined in a given file (not accounting for RBIs).
-bool ClassOrModuleRef::isOnlyDefinedInFile(const GlobalState &gs, core::FileRef file) const {
-    if (file.data(gs).isRBI()) {
-        return false;
-    }
-
-    return singleFileDefinition(gs, data(gs)->locs(), file);
 }
 
 // Documented in SymbolRef.h
@@ -1048,8 +1038,9 @@ string showFullNameInternal(const GlobalState &gs, core::SymbolRef owner, core::
 string toStringFullNameInternal(const GlobalState &gs, core::SymbolRef owner, core::NameRef name,
                                 string_view separator) {
     bool includeOwner = owner.exists() && owner != Symbols::root();
-    string ownerStr = includeOwner ? owner.toStringFullName(gs) : "";
-    return absl::StrCat(ownerStr, includeOwner ? separator : "", name.showRaw(gs));
+    string result = includeOwner ? owner.toStringFullName(gs) : "";
+    absl::StrAppend(&result, includeOwner ? separator : "", name.showRaw(gs));
+    return result;
 }
 } // namespace
 
@@ -1952,7 +1943,7 @@ void ClassOrModule::recordRequiredAncestorInternal(GlobalState &gs, ClassOrModul
     (cast_type<TupleType>(ancestors.data(gs)->parameters[0].type))->elems.emplace_back(tOrigin);
 
     // Store the RequiredAncestor.loc
-    ancestors.data(gs)->locs_.emplace_back(ancestor.loc);
+    ancestors.data(gs)->locs_.addLocDirectly(ancestor.loc);
 }
 
 // Locally required ancestors by this class or module
@@ -2509,118 +2500,62 @@ bool Method::ignoreInHashing(const GlobalState &gs) const {
 }
 
 Loc Method::loc() const {
-    if (!locs_.empty()) {
-        return locs_.back();
-    }
-    return Loc::none();
+    return locs_.loc();
 }
 
 Loc ClassOrModule::loc() const {
-    if (!locs_.empty()) {
-        return locs_.back();
-    }
-    return Loc::none();
+    return locs_.loc();
 }
 
 Loc Field::loc() const {
-    if (!locs_.empty()) {
-        return locs_.back();
-    }
-    return Loc::none();
+    return locs_.loc();
 }
 
 Loc TypeParameter::loc() const {
-    if (!locs_.empty()) {
-        return locs_.back();
-    }
-    return Loc::none();
+    return locs_.loc();
 }
 
 absl::Span<const Loc> Method::locs() const {
-    return locs_;
+    return locs_.locs();
 }
 
 absl::Span<const Loc> ClassOrModule::locs() const {
-    return locs_;
+    return locs_.locs();
 }
 
 absl::Span<const Loc> Field::locs() const {
-    return locs_;
+    return locs_.locs();
 }
 
 absl::Span<const Loc> TypeParameter::locs() const {
-    return locs_;
+    return locs_.locs();
 }
-
-namespace {
-void addLocInternal(const core::GlobalState &gs, core::Loc loc, core::Loc mainLoc, InlinedVector<Loc, 2> &locs) {
-    for (auto &existing : locs) {
-        if (existing.file() == loc.file()) {
-            existing = loc;
-            return;
-        }
-    }
-
-    if (locs.empty()) {
-        locs.emplace_back(loc);
-    } else if (loc.file().data(gs).sourceType == core::File::Type::Normal && !loc.file().data(gs).isRBI()) {
-        if (mainLoc.exists() && loc.file().data(gs).strictLevel >= mainLoc.file().data(gs).strictLevel) {
-            // The new loc is stricter; make it the new canonical loc.
-            locs.emplace_back(loc);
-        } else {
-            locs.insert(locs.begin(), loc);
-        }
-    } else {
-        // This is an RBI file; continue to use existing loc as the canonical loc.
-        // Insert just before end.
-        locs.insert(locs.end() - 1, loc);
-    }
-}
-
-void removeLocsForFileImpl(SymbolRef::LOC_store &locs, core::FileRef file) {
-    auto it = remove_if(locs.begin(), locs.end(), [&](const auto loc) { return loc.file() == file; });
-    locs.erase(it, locs.end());
-}
-
-} // namespace
 
 void Method::addLoc(const core::GlobalState &gs, core::Loc loc) {
-    if (!loc.file().exists()) {
-        return;
-    }
-
-    addLocInternal(gs, loc, this->loc(), locs_);
+    locs_.addLoc(gs, loc);
 }
 
 void Method::removeLocsForFile(core::FileRef file) {
-    removeLocsForFileImpl(this->locs_, file);
+    locs_.removeLocsForFile(file);
 }
 
 void Field::addLoc(const core::GlobalState &gs, core::Loc loc) {
-    if (!loc.file().exists()) {
-        return;
-    }
-
-    addLocInternal(gs, loc, this->loc(), locs_);
+    locs_.addLoc(gs, loc);
 }
 
 void Field::removeLocsForFile(core::FileRef file) {
-    removeLocsForFileImpl(this->locs_, file);
+    locs_.removeLocsForFile(file);
 }
 
 void TypeParameter::addLoc(const core::GlobalState &gs, core::Loc loc) {
-    if (!loc.file().exists()) {
-        return;
-    }
-
-    addLocInternal(gs, loc, this->loc(), locs_);
+    locs_.addLoc(gs, loc);
 }
 
 void TypeParameter::removeLocsForFile(core::FileRef file) {
-    removeLocsForFileImpl(this->locs_, file);
+    locs_.removeLocsForFile(file);
 }
 
-void ClassOrModule::addLoc(const core::GlobalState &gs, core::Loc loc) {
+void ClassOrModule::addLoc(const core::GlobalState &gs, core::Loc loc, bool locDefinesBehavior) {
     if (!loc.file().exists()) {
         return;
     }
@@ -2630,11 +2565,18 @@ void ClassOrModule::addLoc(const core::GlobalState &gs, core::Loc loc) {
     ENFORCE(ref(gs) != Symbols::root());
     ENFORCE(ref(gs) != Symbols::PackageSpecRegistry());
 
-    addLocInternal(gs, loc, this->loc(), locs_);
+    // A singleton class's canonical loc defines behavior if its attached class's does, since the namer adds both
+    // locs from the same class definition (but only marks the attached class as behavior-defining).
+    // (Uses `attachedClass` directly rather than `isSingletonClass`, because a singleton class gets its first loc
+    // before it's linked to its attached class.)
+    const auto attachedClass = this->attachedClass(gs);
+    const auto canonicalLocDefinesBehavior =
+        this->flags.isBehaviorDefining || (attachedClass.exists() && attachedClass.data(gs)->flags.isBehaviorDefining);
+    locs_.addLoc(gs, loc, locDefinesBehavior, canonicalLocDefinesBehavior);
 }
 
 void ClassOrModule::removeLocsForFile(core::FileRef file) {
-    removeLocsForFileImpl(this->locs_, file);
+    locs_.removeLocsForFile(file);
 }
 
 vector<pair<NameRef, SymbolRef>> ClassOrModule::membersStableOrderSlow(const GlobalState &gs) const {

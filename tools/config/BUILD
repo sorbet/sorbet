@@ -30,6 +30,12 @@ config_setting(
 )
 
 config_setting(
+    name = "wasm_opt",
+    constraint_values = ["@platforms//cpu:wasm32"],
+    values = {"compilation_mode": "opt"},
+)
+
+config_setting(
     name = "dbg",
     values = {"compilation_mode": "dbg"},
 )

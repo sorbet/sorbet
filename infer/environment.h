@@ -182,6 +182,8 @@ class Environment {
         TestedKnowledge knowledge;
         bool knownTruthy;
     };
+    CheckSize(VariableState, 64, 8);
+
     struct VariableInfo {
         const core::TypeAndOrigins &typeAndOrigins;
         const TestedKnowledge &knowledge;

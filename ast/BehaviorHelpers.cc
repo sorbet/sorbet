@@ -1,0 +1,75 @@
+#include "ast/BehaviorHelpers.h"
+#include "ast/Helpers.h"
+
+using namespace std;
+
+namespace sorbet::ast {
+
+bool BehaviorHelpers::statementDefinesBehavior(const ExpressionPtr &expr) {
+    bool result = true;
+
+    typecase(
+        expr,
+
+        [&](const ast::EmptyTree &) { result = false; },
+
+        [&](const ast::ClassDef &klass) {
+            auto id = ast::cast_tree<ast::UnresolvedIdent>(klass.name);
+            if (id && id->name == core::Names::singleton()) {
+                // class << self; We consider this
+                // behavior-defining. We could opt to recurse inside
+                // the inner class, but we consider there to be no
+                // valid use of `class << self` solely for namespacing,
+                // so there's no need to support that use case.
+                result = true;
+            } else {
+                result = false;
+            }
+        },
+
+        [&](const ast::Assign &asgn) {
+            // this check can fire before the namer converts lhs constants in assignments from UnresolvedConstantLit ->
+            // ConstantLit, so we have to allow for both types.
+            if (ast::isa_tree<ast::ConstantLit>(asgn.lhs) || ast::isa_tree<ast::UnresolvedConstantLit>(asgn.lhs)) {
+                result = false;
+            } else {
+                result = true;
+            }
+        },
+
+        [&](const ast::InsSeq &seq) {
+            result = absl::c_any_of(seq.stats, [](auto &child) { return statementDefinesBehavior(child); }) ||
+                     statementDefinesBehavior(seq.expr);
+        },
+
+        // Ignore code synthesized by Rewriter pass.
+        [&](const ast::Send &send) { result = !send.flags.isRewriterSynthesized; },
+        [&](const ast::MethodDef &methodDef) { result = !methodDef.flags.isRewriterSynthesized; },
+        [&](const ast::Literal &methodDef) { result = false; },
+
+        [&](const ExpressionPtr &klass) { result = true; });
+    return result;
+}
+
+bool BehaviorHelpers::checkEmptyDeep(const ExpressionPtr &expr) {
+    bool result = false;
+
+    typecase(
+        expr,
+
+        [&](const ast::Send &send) {
+            result = send.fun == core::Names::include() || send.fun == core::Names::extend();
+        },
+
+        [&](const ast::EmptyTree &) { result = true; },
+
+        [&](const ast::InsSeq &seq) {
+            result = absl::c_all_of(seq.stats, [](auto &child) { return checkEmptyDeep(child); }) &&
+                     checkEmptyDeep(seq.expr);
+        },
+
+        [&](const ExpressionPtr &klass) { result = false; });
+    return result;
+}
+
+} // namespace sorbet::ast

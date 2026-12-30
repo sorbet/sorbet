@@ -66,10 +66,11 @@ public:
     // Remove old session caches and publication staging directories whose Sorbet process is no longer active.
     static void reapOldCaches(const options::Options &opts);
 
-    // Close out the kvstore, and create a copy that's stored at `opts.cacheDir + '/' + randomUuid`. If the creation
-    // failed, or the kvstore was a `nullptr`, this returns a null pointer.
-    static std::unique_ptr<SessionCache> make(std::unique_ptr<const OwnedKeyValueStore> kvstore,
-                                              ::spdlog::logger &logger, const options::Options &opts);
+    // Copy kvstore into a private session and close the original. Returns nullptr if caching is disabled or kvstore
+    // is null. If the copied name table does not match gs, clear the session kvstore and reset gs's cache bookkeeping
+    // so subsequent writes populate the entire name table. A non-null result can be reopened for use with gs.
+    static std::unique_ptr<SessionCache> make(std::unique_ptr<const OwnedKeyValueStore> kvstore, core::GlobalState &gs,
+                                              std::shared_ptr<::spdlog::logger> logger, const options::Options &opts);
 
     // Open the session cache, acquiring ownership on the calling thread.
     std::unique_ptr<OwnedKeyValueStore> open(std::shared_ptr<::spdlog::logger> logger,

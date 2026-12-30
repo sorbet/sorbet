@@ -1,0 +1,16 @@
+class ::<root> < ::Object ()
+  class ::<Class:<root>>[<AttachedClass>] < ::<Class:Object> ()
+    method ::<Class:<root>>#<static-init> (<blk>) @ test/testdata/namer/defines_behavior_rbi__1.rb:7
+      argument <blk><block> @ Loc {file=test/testdata/namer/defines_behavior_rbi__1.rb start=??? end=???}
+    method ::<Class:<root>>#<static-init> (<blk>) @ test/testdata/namer/defines_behavior_rbi__2.rbi:3
+      argument <blk><block> @ Loc {file=test/testdata/namer/defines_behavior_rbi__2.rbi start=??? end=???}
+  module ::DefinedInRbAndRbi < ::Sorbet::Private::Static::ImplicitModuleSuperclass () @ (test/testdata/namer/defines_behavior_rbi__2.rbi:3, test/testdata/namer/defines_behavior_rbi__1.rb:7)
+    method ::DefinedInRbAndRbi#from_rb (<blk>) @ test/testdata/namer/defines_behavior_rbi__1.rb:8
+      argument <blk><block> @ Loc {file=test/testdata/namer/defines_behavior_rbi__1.rb start=??? end=???}
+    method ::DefinedInRbAndRbi#from_rbi (<blk>) -> Sorbet::Private::Static::Void @ test/testdata/namer/defines_behavior_rbi__2.rbi:5
+      argument <blk><block> -> T.noreturn @ Loc {file=test/testdata/namer/defines_behavior_rbi__2.rbi start=??? end=???}
+  class ::<Class:DefinedInRbAndRbi>[<AttachedClass>] < ::Module () @ (test/testdata/namer/defines_behavior_rbi__2.rbi:3, test/testdata/namer/defines_behavior_rbi__1.rb:7)
+    type-member(+) ::<Class:DefinedInRbAndRbi>::<AttachedClass> -> T.attached_class (of DefinedInRbAndRbi) @ (test/testdata/namer/defines_behavior_rbi__2.rbi:3, test/testdata/namer/defines_behavior_rbi__1.rb:7)
+    method ::<Class:DefinedInRbAndRbi>#<static-init> (<blk>) @ (test/testdata/namer/defines_behavior_rbi__2.rbi:3, test/testdata/namer/defines_behavior_rbi__1.rb:7)
+      argument <blk><block> @ Loc {file=test/testdata/namer/defines_behavior_rbi__1.rb start=??? end=???}
+

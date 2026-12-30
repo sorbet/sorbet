@@ -1,7 +1,7 @@
 method ::<Class:<root>>#<static-init> {
 
 bb0[firstDead=2]():
-    <self>: T.class_of(<root>) = cast(<self>: NilClass, T.class_of(<root>));
+    <self>: T.class_of(<root>) = cast(<self>, T.class_of(<root>));
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: NilClass
     <unconditional> -> bb1
 
@@ -15,7 +15,7 @@ bb1[firstDead=-1]():
 method ::<Class:TestIVar>#<static-init> {
 
 bb0[firstDead=3]():
-    <self>: T.class_of(TestIVar) = cast(<self>: NilClass, T.class_of(TestIVar));
+    <self>: T.class_of(TestIVar) = cast(<self>, T.class_of(TestIVar));
     <returnMethodTemp>$2: Symbol(:test) = :test
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: Symbol(:test)
     <unconditional> -> bb1
@@ -31,12 +31,12 @@ method ::TestIVar#initialize {
 
 bb0[firstDead=9]():
     @foo$3: Integer = alias @foo
-    <self>: TestIVar = cast(<self>: NilClass, TestIVar);
+    <self>: TestIVar = cast(<self>, TestIVar);
     <cfgAlias>$5: T.class_of(Integer) = alias <C Integer>
     keep_for_ide$4: T.class_of(Integer) = <cfgAlias>$5
     keep_for_ide$4: T.untyped = <keep-alive> keep_for_ide$4
     <castTemp>$6: Integer(0) = 0
-    @foo$3: Integer = cast(<castTemp>$6: Integer(0), Integer);
+    @foo$3: Integer = cast(<castTemp>$6, Integer);
     <returnMethodTemp>$2: Integer = @foo$3
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: Integer
     <unconditional> -> bb1
@@ -52,7 +52,7 @@ method ::TestIVar#test {
 
 bb0[firstDead=5]():
     @foo$3: Integer = alias @foo
-    <self>: TestIVar = cast(<self>: NilClass, TestIVar);
+    <self>: TestIVar = cast(<self>, TestIVar);
     @foo$3: Integer = nil
     <returnMethodTemp>$2: Integer = @foo$3
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: Integer

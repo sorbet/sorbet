@@ -141,7 +141,7 @@ TEST_CASE("CountTrees") {
     classrhs.emplace_back(std::move(methodDef));
     auto tree = ast::make_expression<ast::ClassDef>(loc.offsets(), loc.offsets(), classSym, std::move(cnst),
                                                     ast::ClassDef::ANCESTORS_store(), std::move(classrhs),
-                                                    ast::ClassDef::Kind::Class);
+                                                    ast::ClassDef::Flags(ast::ClassDef::Kind::Class, true));
     Counter c;
     sorbet::core::MutableContext ctx(cb, core::Symbols::root(), loc.file());
 

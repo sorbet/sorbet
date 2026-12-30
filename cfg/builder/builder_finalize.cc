@@ -4,7 +4,7 @@
 #include "common/timers/Timer.h"
 #include "core/Names.h"
 
-#include <algorithm> // sort, remove, unique
+#include <algorithm> // unique
 #include <climits>   // INT_MAX
 using namespace std;
 
@@ -24,15 +24,12 @@ void CFGBuilder::simplify(core::Context ctx, CFG &cfg) {
             if (bb != cfg.deadBlock() && bb != cfg.entry()) {
                 // When nothing jumps to this block, we can remove it.
                 if (bb->backEdges.empty()) {
-                    thenb->backEdges.erase(remove(thenb->backEdges.begin(), thenb->backEdges.end(), bb),
-                                           thenb->backEdges.end());
+                    erase(thenb->backEdges, bb);
                     if (elseb != thenb) {
-                        elseb->backEdges.erase(remove(elseb->backEdges.begin(), elseb->backEdges.end(), bb),
-                                               elseb->backEdges.end());
+                        erase(elseb->backEdges, bb);
                     }
+                    erase(cfg.forwardsTopoSort, bb);
                     it = cfg.basicBlocks.erase(it);
-                    cfg.forwardsTopoSort.erase(remove(cfg.forwardsTopoSort.begin(), cfg.forwardsTopoSort.end(), bb),
-                                               cfg.forwardsTopoSort.end());
                     changed = true;
                     sanityCheck(ctx, cfg);
                     continue;
@@ -88,8 +85,7 @@ void CFGBuilder::simplify(core::Context ctx, CFG &cfg) {
                         bb->bexit.thenb = thenb->bexit.thenb;
                         bb->bexit.elseb = thenb->bexit.elseb;
                         bb->bexit.loc = thenb->bexit.loc;
-                        thenb->backEdges.erase(remove(thenb->backEdges.begin(), thenb->backEdges.end(), bb),
-                                               thenb->backEdges.end());
+                        erase(thenb->backEdges, bb);
                         bb->bexit.thenb->backEdges.emplace_back(bb);
                         if (bb->bexit.thenb != bb->bexit.elseb) {
                             bb->bexit.elseb->backEdges.emplace_back(bb);
@@ -116,8 +112,7 @@ void CFGBuilder::simplify(core::Context ctx, CFG &cfg) {
                 // shortcut then
                 bb->bexit.thenb = thenb->bexit.thenb;
                 bb->bexit.thenb->backEdges.emplace_back(bb);
-                thenb->backEdges.erase(remove(thenb->backEdges.begin(), thenb->backEdges.end(), bb),
-                                       thenb->backEdges.end());
+                erase(thenb->backEdges, bb);
                 // Update unconditional jumps
                 if (thenb == elseb) {
                     bb->bexit.elseb = bb->bexit.thenb;
@@ -134,8 +129,7 @@ void CFGBuilder::simplify(core::Context ctx, CFG &cfg) {
                 sanityCheck(ctx, cfg);
                 bb->bexit.elseb = elseb->bexit.elseb;
                 bb->bexit.elseb->backEdges.emplace_back(bb);
-                elseb->backEdges.erase(remove(elseb->backEdges.begin(), elseb->backEdges.end(), bb),
-                                       elseb->backEdges.end());
+                erase(elseb->backEdges, bb);
                 // Update unconditional jumps
                 if (thenb == elseb) {
                     bb->bexit.thenb = bb->bexit.elseb;
@@ -188,6 +182,7 @@ void CFGBuilder::dealias(core::Context ctx, CFG &cfg) {
     vector<UnorderedMap<LocalRef, LocalRef>> outAliases;
     outAliases.resize(cfg.maxBasicBlockId);
 
+    UIntSet mayHaveAlias(cfg.numLocalVariables());
     for (auto it = cfg.forwardsTopoSort.rbegin(); it != cfg.forwardsTopoSort.rend(); ++it) {
         auto &bb = *it;
         if (bb == cfg.deadBlock()) {
@@ -201,26 +196,18 @@ void CFGBuilder::dealias(core::Context ctx, CFG &cfg) {
             for (auto i = 1; i < bb->backEdges.size(); i++) {
                 auto *parent = bb->backEdges[i];
                 const auto &other = outAliases[parent->id];
-                for (auto it = current.begin(); it != current.end(); /* nothing */) {
-                    auto &el = *it;
-                    auto fnd = other.find(el.first);
-                    if (fnd != other.end()) {
-                        if (fnd->second != el.second) {
-                            current.erase(it++);
-                        } else {
-                            ++it;
-                        }
-                    } else {
-                        // note: this is correct but too conservative. In particular for loop headers
-                        current.erase(it++);
-                    }
-                }
+                erase_if(current, [&other](const auto &alias) {
+                    auto found = other.find(alias.first);
+                    // It is correct to drop missing aliases, but it is too
+                    // conservative, in particular at loop headers.
+                    return found == other.end() || found->second != alias.second;
+                });
             }
         }
 
         // Overapproximation of the set of variables that have aliases.
         // Will have false positives, but no false negatives. Avoids an expensive inner loop below.
-        UIntSet mayHaveAlias(cfg.numLocalVariables());
+        mayHaveAlias.clear();
         for (auto &alias : current) {
             mayHaveAlias.add(alias.second.id());
         }
@@ -231,13 +218,7 @@ void CFGBuilder::dealias(core::Context ctx, CFG &cfg) {
             }
             if (mayHaveAlias.contains(bind.bind.variable.id())) {
                 /* invalidate a stale record (uncommon) */
-                for (auto it = current.begin(); it != current.end(); /* nothing */) {
-                    if (it->second == bind.bind.variable) {
-                        current.erase(it++);
-                    } else {
-                        ++it;
-                    }
-                }
+                erase_if(current, [&bind](const auto &alias) { return alias.second == bind.bind.variable; });
             }
 
             /* dealias */
@@ -329,6 +310,8 @@ void CFGBuilder::computeMinMaxLoops(core::Context ctx, const CFG::ReadsAndWrites
             }
         });
     }
+
+    cfg.maxLoopWrite.resize(cfg.numLocalVariables());
     for (const auto &bb : cfg.basicBlocks) {
         if (bb.get() == cfg.deadBlock()) {
             continue;
@@ -438,6 +421,7 @@ vector<UIntSet> CFGBuilder::fillInBlockArguments(core::Context ctx, const CFG::R
             intersection.intersect(upperBounds2[it->id]);
             // Note: forEach enqueues arguments in sorted order. We assume that args is empty so we don't need to sort.
             ENFORCE_NO_TIMER(it->args.empty());
+            it->args.reserve(intersection.size());
             intersection.forEach([&it](uint32_t local) -> void { it->args.emplace_back(local); });
             // it->args is now sorted in LocalRef ID order.
             ENFORCE(absl::c_is_sorted(it->args,

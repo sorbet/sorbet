@@ -6,6 +6,7 @@
 #include "core/Loc.h"
 #include "core/Names.h"
 #include "core/Polarity.h"
+#include "core/SymbolLocs.h"
 #include "core/SymbolRef.h"
 #include "core/Types.h"
 #include "core/packages/MangledName.h"
@@ -205,10 +206,10 @@ public:
     }
 
 private:
-    SymbolRef::LOC_store locs_;
+    SymbolLocs locs_;
     std::unique_ptr<InlinedVector<TypeParameterRef, 4>> typeParams;
 };
-CheckSize(Method, 136, 8);
+CheckSize(Method, 120, 8);
 
 // Contains a field or a static field
 class Field final {
@@ -278,12 +279,12 @@ public:
     TypePtr resultType;
 
 private:
-    SymbolRef::LOC_store locs_;
+    SymbolLocs locs_;
 
 public:
     Flags flags;
 };
-CheckSize(Field, 56, 8);
+CheckSize(Field, 40, 8);
 
 class TypeParameter final {
     friend class GlobalState;
@@ -376,9 +377,9 @@ public:
     TypePtr resultType;
 
 private:
-    SymbolRef::LOC_store locs_;
+    SymbolLocs locs_;
 };
-CheckSize(TypeParameter, 56, 8);
+CheckSize(TypeParameter, 40, 8);
 
 class ClassOrModule final {
 public:
@@ -397,19 +398,18 @@ public:
         bool isSealed : 1;
         bool isPrivate : 1;
         bool isDeclared : 1;
-        bool isDeclaredInPackage : 1;
         bool isBehaviorDefining : 1;
         // Marked with `package_private!`. Constants nested inside it are package-private too, but this bit is only set
         // on the marked class itself.
         bool isPackagePrivate : 1;
 
-        constexpr static uint16_t NUMBER_OF_FLAGS = 12;
+        constexpr static uint16_t NUMBER_OF_FLAGS = 11;
         constexpr static uint16_t VALID_BITS_MASK = (1 << NUMBER_OF_FLAGS) - 1;
 
         Flags() noexcept
             : isClass(false), isModule(false), isAbstract(false), isInterface(false), isLinearizationComputed(false),
-              isFinal(false), isSealed(false), isPrivate(false), isDeclared(false), isDeclaredInPackage(false),
-              isBehaviorDefining(false), isPackagePrivate(false) {}
+              isFinal(false), isSealed(false), isPrivate(false), isDeclared(false), isBehaviorDefining(false),
+              isPackagePrivate(false) {}
 
         uint16_t serialize() const {
             static_assert(sizeof(Flags) == sizeof(uint16_t));
@@ -423,7 +423,9 @@ public:
 
     Loc loc() const;
     absl::Span<const Loc> locs() const;
-    void addLoc(const core::GlobalState &gs, core::Loc loc);
+    // If `locDefinesBehavior` and `loc` isn't in an RBI file, `loc` always becomes the canonical loc (the last one in
+    // `locs()`), and only another such loc can replace it.
+    void addLoc(const core::GlobalState &gs, core::Loc loc, bool locDefinesBehavior = false);
     void removeLocsForFile(core::FileRef file);
 
     uint32_t hash(const GlobalState &gs, bool shapeHash) const;
@@ -532,18 +534,6 @@ public:
 
         if (!flags.isDeclared) {
             flags.isDeclared = true;
-        }
-    }
-
-    inline bool isDeclaredInPackage() const {
-        return flags.isDeclaredInPackage;
-    }
-
-    inline void setDeclaredInPackage() {
-        ENFORCE(isDeclared());
-
-        if (!flags.isDeclaredInPackage) {
-            flags.isDeclaredInPackage = true;
         }
     }
 
@@ -747,7 +737,7 @@ private:
     /** For Class or module - ordered type members of the class,
      */
     std::unique_ptr<InlinedVector<TypeMemberRef, 4>> typeParams;
-    SymbolRef::LOC_store locs_;
+    SymbolLocs locs_;
 
     // Record a required ancestor for this class of module in a magic property
     void recordRequiredAncestorInternal(GlobalState &gs, RequiredAncestor &ancestor, NameRef prop);
@@ -763,7 +753,7 @@ private:
 
     void addMixinAt(ClassOrModuleRef sym, std::optional<uint16_t> index);
 };
-CheckSize(ClassOrModule, 128, 8);
+CheckSize(ClassOrModule, 112, 8);
 
 } // namespace sorbet::core
 #endif // SORBET_SYMBOLS_H

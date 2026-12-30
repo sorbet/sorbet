@@ -1,5 +1,6 @@
 #ifndef SORBET_COMMON_FILEOPS_HPP
 #define SORBET_COMMON_FILEOPS_HPP
+#include "absl/functional/function_ref.h"
 #include "absl/types/span.h"
 #include "common/common.h"
 #include <string>
@@ -21,6 +22,10 @@ public:
     static bool isFile(std::string_view path, std::string_view ignorePattern, const int pos);
     static bool isFolder(std::string_view path, std::string_view ignorePattern, const int pos);
     static std::string read(const std::string &filename);
+    // Called once with the measured file size. Return that many writable bytes, valid until the read returns.
+    // A zero-length read accepts a null pointer.
+    using AllocateReadBuffer = absl::FunctionRef<char *(size_t)>;
+    static void readInto(const std::string &filename, AllocateReadBuffer allocate);
     static void write(const std::string &filename, const std::vector<uint8_t> &data);
     static void append(const std::string &filename, std::string_view text);
     static void write(const std::string &filename, std::string_view text);

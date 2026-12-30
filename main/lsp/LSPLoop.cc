@@ -311,7 +311,8 @@ optional<unique_ptr<core::GlobalState>> LSPLoop::runLSP(shared_ptr<LSPInput> inp
                         }
                         taskQueue->getMutex()->Await(absl::Condition(&noPreemptionTasksRemain));
 
-                        // The queue is now empty or has a task that cannot preempt. There are two possibilities here:
+                        // Either the scheduled work finished, or the queue is now empty or has a task that cannot
+                        // preempt. There are two possibilities here:
                         // 1) The scheduled work is now irrelevant because the task that was scheduled is now gone
                         // (e.g., the request was canceled or, in the case of an edit, merged w/ a slow path edit)
                         // 2) The scheduled work has already started (and may have finished).

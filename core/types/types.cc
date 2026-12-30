@@ -1128,8 +1128,7 @@ TypePtr Types::applyTypeArguments(const GlobalState &gs, const CallLocs &locs, u
             bool validBounds = true;
 
             // Validate type parameter bounds.
-            ErrorSection::Collector errorDetailsCollector;
-            if (!Types::isSubType(gs, argType, memType->upperBound, errorDetailsCollector)) {
+            if (!Types::isSubType(gs, argType, memType->upperBound)) {
                 validBounds = false;
                 if (auto e = gs.beginError(loc, errors::Resolver::GenericTypeParamBoundMismatch)) {
                     auto argStr = argType.show(gs);
@@ -1137,12 +1136,14 @@ TypePtr Types::applyTypeArguments(const GlobalState &gs, const CallLocs &locs, u
                                 mem.showFullName(gs));
                     e.addErrorLine(memData->loc(), "`{}` is `{}` bounded by `{}` here", mem.showFullName(gs), "upper",
                                    memType->upperBound.show(gs));
+                    ErrorSection::Collector errorDetailsCollector;
+                    // Execute this solely for collecting error details.
+                    Types::isSubType(gs, argType, memType->upperBound, errorDetailsCollector);
                     e.addErrorSections(move(errorDetailsCollector));
                 }
             }
 
-            ErrorSection::Collector errorDetailsCollector2;
-            if (!Types::isSubType(gs, memType->lowerBound, argType, errorDetailsCollector2)) {
+            if (!Types::isSubType(gs, memType->lowerBound, argType)) {
                 validBounds = false;
 
                 if (auto e = gs.beginError(loc, errors::Resolver::GenericTypeParamBoundMismatch)) {
@@ -1151,7 +1152,10 @@ TypePtr Types::applyTypeArguments(const GlobalState &gs, const CallLocs &locs, u
                                 mem.showFullName(gs));
                     e.addErrorLine(memData->loc(), "`{}` is `{}` bounded by `{}` here", mem.showFullName(gs), "lower",
                                    memType->lowerBound.show(gs));
-                    e.addErrorSections(move(errorDetailsCollector2));
+                    ErrorSection::Collector errorDetailsCollector;
+                    // Execute this solely for collecting error details.
+                    Types::isSubType(gs, memType->lowerBound, argType, errorDetailsCollector);
+                    e.addErrorSections(move(errorDetailsCollector));
                 }
             }
 

@@ -118,6 +118,17 @@ bool isGenericType(ast::ExpressionPtr &expr) {
     return send && send->fun == core::Names::squareBrackets() && ast::isa_tree<ast::ConstantLit>(send->recv);
 }
 
+// Whether some `sealed!` in `a` is in the same file as some `sealed!` in `b`.
+bool sealedInSameFile(const core::GlobalState &gs, core::ClassOrModuleRef a, core::ClassOrModuleRef b) {
+    if (!a.data(gs)->flags.isSealed || !b.data(gs)->flags.isSealed) {
+        return false;
+    }
+    auto bLocs = b.data(gs)->sealedLocs(gs);
+    return absl::c_any_of(a.data(gs)->sealedLocs(gs), [&](auto aLoc) {
+        return absl::c_any_of(bLocs, [&](auto bLoc) { return aLoc.file() == bLoc.file(); });
+    });
+}
+
 const UnorderedMap<core::NameRef, string> COMMON_TYPOS = {
     {core::Names::Constants::Int(), "Integer"s},
     {core::Names::Constants::Timestamp(), "Time"s},
@@ -358,10 +369,18 @@ private:
         auto *scope = nesting;
         while (scope != nullptr) {
             if (scope->scope.isClassOrModule()) {
+                // If this lexical scope is the namespace of a package that we can't reference, skip its members.
+                // We've already reported the error that you're not allowed to open this lexical scope elsewhere.
+                auto scopeData = scope->scope.asClassOrModuleRef().data(ctx);
+                auto packageRegistryScope = scopeData->packageRegistryOwner;
+                auto skipMembers = scope->checkPackageRegistry && shouldCheckPackage(ctx) &&
+                                   cursorIsPackage(ctx, packageRegistryScope) &&
+                                   !canReferencePackage(ctx, core::packages::MangledName(packageRegistryScope));
+
                 // We don't want to rely on existing information in the symbol table for the
                 // fast path in LSP, but we do need to explicitly look through type template
                 // static fields to find the field on the singleton class.
-                auto lookup = scope->scope.asClassOrModuleRef().data(ctx)->findMemberNoDealias(name);
+                auto lookup = skipMembers ? core::SymbolRef() : scopeData->findMemberNoDealias(name);
                 if (lookup.isStaticField(ctx)) {
                     if (lookup.asFieldRef().data(ctx)->isClassAlias()) {
                         auto dealiased = lookup.dealias(ctx);
@@ -481,14 +500,17 @@ private:
 
     // Find load-time out-of-order references.
     // Algorithm:
-    // if resolved symbol is only defined in the current file, and
+    // if resolved symbol is only defined in the current file, counting only files of the symbol's package, and
     //    the definition is after the reference loc,
     // then, report an error.
     static void checkReferenceOrder(core::Context ctx, core::SymbolRef resolutionResult,
                                     const ast::UnresolvedConstantLit &c,
                                     const UnorderedMap<core::SymbolRef, core::LocOffsets> &firstDefinitionLocs) {
-        if (!ctx.file.data(ctx).isRBI() && resolutionResult.exists() &&
-            resolutionResult.isOnlyDefinedInFile(ctx.state, ctx.file)) {
+        if (ctx.file.data(ctx).isRBI() || !resolutionResult.exists()) {
+            return;
+        }
+        auto locHere = resolutionResult.onlyDefinitionInOwnPackage(ctx, ctx.file);
+        if (locHere.exists()) {
             core::LocOffsets defLoc;
             const auto it = firstDefinitionLocs.find(resolutionResult);
 
@@ -499,9 +521,9 @@ private:
                 defLoc = it->second;
             } else {
                 // If the symbol isn't in the local first defs table, that means its loc
-                // in the symbol table is the same as its first definition in this file.
+                // in this file is the same as its first definition in this file.
                 // (We skip storing redundant information in firstDefinitionLocs to save memory)
-                defLoc = resolutionResult.loc(ctx).offsets();
+                defLoc = locHere.offsets();
             }
 
             // Check for ordering between reference loc and definition loc.
@@ -772,54 +794,68 @@ private:
         ReportPackageError,
     };
 
-    // There was an error, but we want to figure out whether to report it...
-    // - as a package error now,
-    // - as package error in the future (after processing the outermost symbol), or
-    // - as a normal "Unable to resolve constant" error
-    static PackageResolutionAction packageResolutionAction(core::Context ctx, const ConstantResolutionItem &job,
-                                                           bool alreadyReported) {
-        if (!shouldCheckPackage(ctx)) {
-            return PackageResolutionAction::None;
-        }
+    // What a constant literal's package-registry cursor says about the package it names, if any.
+    struct PackageRegistryCursor {
+        // Whether the cursor exists and is the registry symbol for a package.
+        bool identifiesPackage;
+        // The package named by the cursor (only meaningful if `identifiesPackage`).
+        core::packages::MangledName package;
+        // Whether the cursor identifies a package that the current file's package can't reference.
+        bool inaccessible;
 
-        auto cursorIdentifiesPackage =
-            job.packageRegistryCursor.exists() && cursorIsPackage(ctx, job.packageRegistryCursor);
-        auto cursorPackage = core::packages::MangledName(job.packageRegistryCursor);
-        auto inaccessibleCursorPackage = cursorIdentifiesPackage && !canReferencePackage(ctx, cursorPackage);
+        PackageRegistryCursor(core::Context ctx, const ConstantResolutionItem &job)
+            : identifiesPackage(job.packageRegistryCursor.exists() && cursorIsPackage(ctx, job.packageRegistryCursor)),
+              package(core::packages::MangledName(job.packageRegistryCursor)),
+              inaccessible(identifiesPackage && !canReferencePackage(ctx, package)) {}
 
-        if (!job.isOutermost && job.packageRegistryCursor.exists() &&
-            (!cursorIdentifiesPackage || inaccessibleCursorPackage)) {
-            return PackageResolutionAction::DeferToOutermost;
-        }
+        // The package to report a missing import for, when the outermost component of a constant literal fails to
+        // resolve at `job`'s package-registry cursor, or `MangledName()` to report the constant as unresolved instead.
+        core::packages::MangledName packageToReport(const ConstantResolutionItem &job) const {
+            if (!inaccessible) {
+                return core::packages::MangledName();
+            }
 
-        if (job.isOutermost && !alreadyReported && inaccessibleCursorPackage) {
             bool shouldReport;
             switch (job.packageCursorPosition) {
                 case PackageCursorPosition::PackageBoundary:
-                    shouldReport = true;
-                    break;
                 case PackageCursorPosition::PackageMember:
-                    shouldReport = !isStrictPrefixOfAvailablePackage(ctx, cursorPackage);
+                    shouldReport = true;
                     break;
                 case PackageCursorPosition::None:
                 case PackageCursorPosition::NamespacePrefix:
                     shouldReport = false;
                     break;
             }
-            if (shouldReport) {
-                return PackageResolutionAction::ReportPackageError;
-            }
+            return shouldReport ? package : core::packages::MangledName();
+        }
+    };
+
+    // There was an error, but we want to figure out whether to report it...
+    // - as a package error now,
+    // - as package error in the future (after processing the outermost symbol), or
+    // - as a normal "Unable to resolve constant" error
+    static PackageResolutionAction packageResolutionAction(core::Context ctx, const ConstantResolutionItem &job,
+                                                           const PackageRegistryCursor &cursor, bool alreadyReported) {
+        if (!shouldCheckPackage(ctx)) {
+            return PackageResolutionAction::None;
+        }
+
+        if (!job.isOutermost && job.packageRegistryCursor.exists() &&
+            (!cursor.identifiesPackage || cursor.inaccessible)) {
+            return PackageResolutionAction::DeferToOutermost;
+        }
+
+        if (job.isOutermost && !alreadyReported && cursor.packageToReport(job).exists()) {
+            return PackageResolutionAction::ReportPackageError;
         }
 
         return PackageResolutionAction::None;
     }
 
-    static bool shouldContinueWithPackageRegistryCursor(core::Context ctx, const ConstantResolutionItem &job) {
-        auto cursorIdentifiesPackage =
-            job.packageRegistryCursor.exists() && cursorIsPackage(ctx, job.packageRegistryCursor);
-        auto cursorIdentifiesAccessiblePackage =
-            cursorIdentifiesPackage && canReferencePackage(ctx, core::packages::MangledName(job.packageRegistryCursor));
+    static bool shouldContinueWithPackageRegistryCursor(const ConstantResolutionItem &job,
+                                                        const PackageRegistryCursor &cursor) {
         // Cross package boundaries to find nested packages, but preserve unresolved accessible package members.
+        auto cursorIdentifiesAccessiblePackage = cursor.identifiesPackage && !cursor.inaccessible;
         return !cursorIdentifiesAccessiblePackage ||
                job.packageCursorPosition == PackageCursorPosition::PackageBoundary;
     }
@@ -952,8 +988,9 @@ private:
         auto &original = *job.out->original();
         auto scope = ast::cast_tree<ast::ConstantLit>(original.scope);
         auto scopeWasStubbed = scope != nullptr && scope->symbol() == core::Symbols::StubModule();
+        auto cursor = PackageRegistryCursor(ctx, job);
         if (shouldCheckPackage(ctx) && !job.isOutermost && job.packageRegistryCursor.exists() && !scopeWasStubbed &&
-            shouldContinueWithPackageRegistryCursor(ctx, job)) {
+            shouldContinueWithPackageRegistryCursor(job, cursor)) {
             // Lie, and say that this constant resolves to a `<PackageSpecRegistry>`-scoped symbol.
             //
             // We want to report the import that would make the outermost constant resolve, which
@@ -1007,14 +1044,14 @@ private:
             isImport = suggestScope.asClassOrModuleRef().isPackageSpecSymbol(ctx.state);
         }
 
-        auto packageAction = packageResolutionAction(ctx, job, alreadyReported);
+        auto packageAction = packageResolutionAction(ctx, job, cursor, alreadyReported);
         switch (packageAction) {
             case PackageResolutionAction::ReportPackageError: {
                 if (job.isMixinAncestor) {
                     // The copy of this constant in the class body reports the error, and tracks the reference.
                     return;
                 }
-                auto cursorPackage = core::packages::MangledName(job.packageRegistryCursor);
+                auto cursorPackage = cursor.packageToReport(job);
                 auto currentPackage = gs.packageDB().getPackageNameForFile(file);
                 auto currentPackageInfo = gs.packageDB().getPackageInfoNonConst(currentPackage);
                 auto errorLoc = packageBoundaryLoc(ctx, original, cursorPackage);
@@ -1374,12 +1411,11 @@ private:
                     break;
 
                 case core::packages::PackageInfo::CanModifyResult::Subpackages:
-                    if (auto e = ctx.beginError(job.ancestor->loc(), core::errors::Resolver::PackageNamespaceMixin)) {
-                        auto attached = job.klass.data(ctx)->topAttachedClass(ctx);
-                        filePackageInfo.explainSubpackageNamespaceError(
-                            ctx, e, job.klass.show(ctx), "have a superclass", attached.data(ctx)->packageRegistryOwner,
-                            attached.show(ctx), "remove the superclass");
-                    }
+                    // Only a `class` has a superclass, and namer isolates every `class` definition of a
+                    // namespace that packages are nested under (`PackageNamespaceDefinition`), so the
+                    // superclass is set on the isolated class, which can be modified.
+                    ENFORCE(false, "Superclass on a package namespace that packages are nested under: `{}`",
+                            job.klass.show(ctx));
                     break;
 
                 case core::packages::PackageInfo::CanModifyResult::NotOwner:
@@ -1431,12 +1467,12 @@ private:
                     break;
 
                 case core::packages::PackageInfo::CanModifyResult::Subpackages:
-                    if (auto e = ctx.beginError(job.ancestor->loc(), core::errors::Resolver::PackageNamespaceMixin)) {
-                        auto attached = job.klass.data(ctx)->topAttachedClass(ctx);
-                        filePackageInfo.explainSubpackageNamespaceError(
-                            ctx, e, job.klass.show(ctx), "have ancestors", attached.data(ctx)->packageRegistryOwner,
-                            attached.show(ctx), job.isInclude ? "remove the `include`" : "remove the `extend`");
-                    }
+                    // An `include` or `extend` makes its definition define behavior, in Ruby and RBI files
+                    // alike, and namer isolates every definition with behavior of a namespace that packages
+                    // are nested under (`PackageNamespaceDefinition`), so the mixin is added to the isolated
+                    // module, which can be modified.
+                    ENFORCE(false, "Mixin on a package namespace that packages are nested under: `{}`",
+                            job.klass.show(ctx));
                     break;
 
                 case core::packages::PackageInfo::CanModifyResult::NotOwner:
@@ -1539,6 +1575,23 @@ private:
                     e.setHeader("Must not pass your self to `{}`", send->fun.show(gs));
                 }
                 continue;
+            }
+
+            // For `mixes_in_class_methods(CM)`, require that `CM` is sealed if the enclosing module is sealed.
+            if (idSymbol.data(gs)->flags.isSealed && !todo.file.data(gs).isRBI() &&
+                !sealedInSameFile(gs, ownerKlass, idSymbol)) {
+                if (auto e = gs.beginError(idLoc, core::errors::Resolver::SealedAncestor)) {
+                    e.setHeader("`{}` is sealed, so `{}` must be sealed in the same file to pass it to `{}`",
+                                idSymbol.show(gs), ownerKlass.show(gs), send->fun.show(gs));
+                    for (auto loc : idSymbol.data(gs)->sealedLocs(gs)) {
+                        e.addErrorLine(loc, "`{}` was marked sealed here", idSymbol.show(gs));
+                    }
+                    if (ownerKlass.data(gs)->flags.isSealed) {
+                        for (auto loc : ownerKlass.data(gs)->sealedLocs(gs)) {
+                            e.addErrorLine(loc, "`{}` was marked sealed here", ownerKlass.show(gs));
+                        }
+                    }
+                }
             }
 
             // Get the fake property holding the mixes
@@ -1764,6 +1817,9 @@ private:
 
     struct PackageCursorState {
         core::ClassOrModuleRef cursor;
+        // The package that `cursor` belongs to, if any.
+        // (Registry symbols themselves don't record this in their own `package` field.)
+        core::packages::MangledName package;
         PackageCursorPosition position = PackageCursorPosition::None;
     };
 
@@ -1774,8 +1830,13 @@ private:
         auto member = state.cursor.data(ctx)->findMemberNoDealias(name);
         if (member.exists() && member.isClassOrModule()) {
             state.cursor = member.asClassOrModuleRef();
-            state.position = cursorIsPackage(ctx, state.cursor) ? PackageCursorPosition::PackageBoundary
-                                                                : PackageCursorPosition::NamespacePrefix;
+            if (cursorIsPackage(ctx, state.cursor)) {
+                state.package = core::packages::MangledName(state.cursor);
+                state.position = PackageCursorPosition::PackageBoundary;
+            } else {
+                // A namespace that isn't a package stays in the package enclosing it.
+                state.position = PackageCursorPosition::NamespacePrefix;
+            }
             return state;
         }
         // Once a path has reached a package, all non-package descendants remain owned by that package.
@@ -1795,12 +1856,12 @@ private:
         if (!cursor.exists()) {
             return {};
         }
-        auto position = PackageCursorPosition::NamespacePrefix;
-        if (cursorIsPackage(ctx, cursor)) {
-            position = enclosing.data(ctx)->isPackageNamespace() ? PackageCursorPosition::PackageBoundary
-                                                                 : PackageCursorPosition::PackageMember;
+        if (!cursorIsPackage(ctx, cursor)) {
+            return {cursor, enclosing.data(ctx)->package, PackageCursorPosition::NamespacePrefix};
         }
-        return {cursor, position};
+        auto position = enclosing.data(ctx)->isPackageNamespace() ? PackageCursorPosition::PackageBoundary
+                                                                  : PackageCursorPosition::PackageMember;
+        return {cursor, core::packages::MangledName(cursor), position};
     }
 
     static PackageCursorState cursorForBareConstant(core::Context ctx, const Nesting *nesting, core::NameRef name) {
@@ -1811,19 +1872,21 @@ private:
             if (!scope->scope.isClassOrModule()) {
                 continue;
             }
-            auto cursor = scope->scope.asClassOrModuleRef().data(ctx)->packageRegistryOwner;
+            auto scopeData = scope->scope.asClassOrModuleRef().data(ctx);
+            auto cursor = scopeData->packageRegistryOwner;
             if (!cursor.exists()) {
                 continue;
             }
             auto member = cursor.data(ctx)->findMemberNoDealias(name);
             if (member.exists() && member.isClassOrModule()) {
                 auto result = member.asClassOrModuleRef();
-                auto position = cursorIsPackage(ctx, result) ? PackageCursorPosition::PackageBoundary
-                                                             : PackageCursorPosition::NamespacePrefix;
-                return {result, position};
+                if (cursorIsPackage(ctx, result)) {
+                    return {result, core::packages::MangledName(result), PackageCursorPosition::PackageBoundary};
+                }
+                return {result, scopeData->package, PackageCursorPosition::NamespacePrefix};
             }
         }
-        return advancePackageCursor(ctx, {core::Symbols::PackageSpecRegistry()}, name);
+        return advancePackageCursor(ctx, {core::Symbols::PackageSpecRegistry(), core::packages::MangledName()}, name);
     }
 
     PackageCursorState walkUnresolvedConstantLit(core::Context ctx, ast::ExpressionPtr &tree) {
@@ -1860,8 +1923,17 @@ private:
                 }
                 scopeWasEmpty = false;
 
+                auto jobCursor = cursor.cursor;
+                auto jobPosition = cursor.position;
+                if (isOutermost && cursor.position == PackageCursorPosition::NamespacePrefix &&
+                    cursor.package.exists()) {
+                    // Nothing follows the outermost component, so it can't reach a package nested under this
+                    // namespace: the constant belongs to the package enclosing it.
+                    jobCursor = cursor.package.owner;
+                    jobPosition = PackageCursorPosition::PackageMember;
+                }
                 ConstantResolutionItem job{
-                    resolver.nesting_, constant, cursor.cursor, isOutermost, cursor.position,
+                    resolver.nesting_, constant, jobCursor, isOutermost, jobPosition,
                 };
                 job.isMixinAncestor = resolver.inMixinAncestor_;
                 auto resolved = resolveConstantJob(ctx, job, resolver.packageReferences_);
@@ -1993,13 +2065,12 @@ public:
         // storage overhead.
         //
         // In particular, `firstDefinitionLocs` does not store anything if this symbol is defined in
-        // more than one non-RBI file or if it's only defined once in this file.
+        // more than one file of the symbol's package or if it's only defined once in this file.
         // Otherwise, it stores the loc of the first definition of the symbol in this file.
-        if (!ctx.file.data(ctx).isRBI() && loadScopeDepth_ == 0 && sym.isOnlyDefinedInFile(ctx.state, ctx.file)) {
-            auto defLoc = sym.data(ctx)->loc();
+        if (!ctx.file.data(ctx).isRBI() && loadScopeDepth_ == 0) {
+            auto defLoc = core::SymbolRef(sym).onlyDefinitionInOwnPackage(ctx, ctx.file);
 
-            if (!defLoc.file().data(ctx).isRBI()) {
-                ENFORCE(defLoc.file() == ctx.file);
+            if (defLoc.exists()) {
                 auto declLoc = original.declLoc;
 
                 if (defLoc.beginPos() > declLoc.endPos()) {
@@ -2022,8 +2093,8 @@ public:
 
         bool isInclude = true;
         for (auto &ancst : original.ancestors) {
-            bool isSuperclass = (original.kind == ast::ClassDef::Kind::Class && &ancst == &original.ancestors.front() &&
-                                 !klass.data(ctx)->isSingletonClass(ctx));
+            bool isSuperclass = (original.flags.kind == ast::ClassDef::Kind::Class &&
+                                 &ancst == &original.ancestors.front() && !klass.data(ctx)->isSingletonClass(ctx));
             transformAncestor(isSuperclass ? ctx : ctx.withOwner(klass), klass, ancst, isInclude, isSuperclass);
         }
 
@@ -2189,14 +2260,12 @@ public:
         // storage overhead.
         //
         // In particular, `firstDefinitionLocs` does not store anything if this symbol is defined in
-        // more than one non-RBI file or if it's only defined once in this file.
+        // more than one file of the symbol's package or if it's only defined once in this file.
         // Otherwise, it stores the loc of the first definition of the symbol in this file.
-        if (!ctx.file.data(ctx).isRBI() && this->loadTimeScope() &&
-            id->symbol().isOnlyDefinedInFile(ctx.state, ctx.file)) {
-            auto defLoc = id->symbol().loc(ctx);
+        if (!ctx.file.data(ctx).isRBI() && this->loadTimeScope()) {
+            auto defLoc = id->symbol().onlyDefinitionInOwnPackage(ctx, ctx.file);
 
-            if (!defLoc.file().data(ctx).isRBI()) {
-                ENFORCE(defLoc.file() == ctx.file);
+            if (defLoc.exists()) {
                 auto declLoc = asgn.loc;
 
                 if (defLoc.beginPos() > declLoc.endPos()) {
@@ -2438,8 +2507,8 @@ public:
             fileq->push(move(tree), 1);
         }
 
-        workers.multiplexJob("resolveConstantsWalk", [&gs = as_const(gs), fileq, resultq]() {
-            Timer timeit(gs.tracer(), "ResolveConstantsWorker");
+        workers.multiplexJob("resolveConstantsWalk", [&logger = gs.tracer(), &gs = as_const(gs), fileq, resultq]() {
+            Timer timeit(logger, "ResolveConstantsWorker");
             ResolveConstantsWalk constants;
             ResolveWalkResult walkResult;
             vector<ast::ParsedFile> partiallyResolvedTrees;
@@ -3912,32 +3981,33 @@ public:
         }
         trees.clear();
 
-        workers.multiplexJob("resolveTypeParamsWalk", [&gs = as_const(gs), inputq, outputq]() -> void {
-            Timer timeit(gs.tracer(), "resolveTypeParamsWalkWorker");
-            ResolveTypeMembersAndFieldsWalk walk;
-            ResolveTypeMembersAndFieldsWorkerResult output;
-            ast::ParsedFile job;
-            for (auto result = inputq->try_pop(job); !result.done(); result = inputq->try_pop(job)) {
-                if (result.gotItem()) {
-                    core::Context ctx(gs, core::Symbols::root(), job.file);
-                    ast::TreeWalk::apply(ctx, walk, job.tree);
-                    output.files.emplace_back(move(job));
+        workers.multiplexJob(
+            "resolveTypeParamsWalk", [&logger = gs.tracer(), &gs = as_const(gs), inputq, outputq]() -> void {
+                Timer timeit(logger, "resolveTypeParamsWalkWorker");
+                ResolveTypeMembersAndFieldsWalk walk;
+                ResolveTypeMembersAndFieldsWorkerResult output;
+                ast::ParsedFile job;
+                for (auto result = inputq->try_pop(job); !result.done(); result = inputq->try_pop(job)) {
+                    if (result.gotItem()) {
+                        core::Context ctx(gs, core::Symbols::root(), job.file);
+                        ast::TreeWalk::apply(ctx, walk, job.tree);
+                        output.files.emplace_back(move(job));
+                    }
                 }
-            }
-            if (!output.files.empty()) {
-                output.todoAssigns = move(walk.todoAssigns_);
-                output.todoAttachedClassItems = move(walk.todoAttachedClassItems_);
-                output.todoUntypedResultTypes = move(walk.todoUntypedResultTypes_);
-                output.todoResolveCastItems = move(walk.todoResolveCastItems_);
-                output.todoResolveFieldItems = move(walk.todoResolveFieldItems_);
-                output.todoResolveStaticFieldItems = move(walk.todoResolveStaticFieldItems_);
-                output.todoResolveSimpleStaticFieldItems = move(walk.todoResolveSimpleStaticFieldItems_);
-                output.todoMethodAliasItems = move(walk.todoMethodAliasItems_);
-                output.todoSealedSubclassItems = move(walk.todoSealedSubclassItems_);
-                auto count = output.files.size();
-                outputq->push(move(output), count);
-            }
-        });
+                if (!output.files.empty()) {
+                    output.todoAssigns = move(walk.todoAssigns_);
+                    output.todoAttachedClassItems = move(walk.todoAttachedClassItems_);
+                    output.todoUntypedResultTypes = move(walk.todoUntypedResultTypes_);
+                    output.todoResolveCastItems = move(walk.todoResolveCastItems_);
+                    output.todoResolveFieldItems = move(walk.todoResolveFieldItems_);
+                    output.todoResolveStaticFieldItems = move(walk.todoResolveStaticFieldItems_);
+                    output.todoResolveSimpleStaticFieldItems = move(walk.todoResolveSimpleStaticFieldItems_);
+                    output.todoMethodAliasItems = move(walk.todoMethodAliasItems_);
+                    output.todoSealedSubclassItems = move(walk.todoSealedSubclassItems_);
+                    auto count = output.files.size();
+                    outputq->push(move(output), count);
+                }
+            });
 
         vector<ast::ParsedFile> combinedFiles;
         // The following items are not flattened; it'd be expensive to do so on large projects (they contain every
@@ -4304,6 +4374,7 @@ private:
         vector<ParsedSig::ArgSpec> sigParams(sig.argTypes);
 
         vector<ast::Local const *> defParams; // Parameters order from the method declaration
+        defParams.reserve(methodInfo->parameters.size());
         bool seenOptional = false;
 
         methodInfo->resultType = sig.returns;
@@ -4866,6 +4937,10 @@ public:
     }
     void postTransformConstantLit(core::Context ctx, const ast::ConstantLit &original) {
         ENFORCE(ResolveConstantsWalk::isAlreadyResolved(ctx, original));
+        // `ConstTreeWalk` doesn't visit a constant literal's scope, which can contain definitions.
+        if (auto unresolved = original.original()) {
+            ast::ConstTreeWalk::apply(ctx, *this, unresolved->outermostScope());
+        }
     }
 };
 

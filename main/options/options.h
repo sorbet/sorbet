@@ -156,13 +156,14 @@ struct Options {
     int autogenVersion = 0;
     bool uniquelyDefinedBehavior = false;
     std::string sorbetPackagesHint = "";
-    std::vector<std::string> extraPackageFilesDirectorySlashDeprecatedPrefixes;
     std::vector<std::string> extraPackageFilesDirectorySlashPrefixes;
     std::vector<std::string> allowRelaxedPackagerChecksFor;
     std::vector<std::string> updateVisibilityFor;
     std::vector<std::string> packagerLayers;
     // Focus on these packages when typechecking
     std::vector<std::string> focusPackages;
+    // Focus on these files when typechecking
+    std::vector<std::string> focusFiles;
     core::packages::FocusExtent focusExtent = core::packages::FocusExtent::Full;
     bool focusAssumePackageDependenciesTypecheck = false;
     std::string typedSource = "";

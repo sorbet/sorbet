@@ -1,7 +1,7 @@
 method ::<Class:<root>>#<static-init> {
 
 bb0[firstDead=2]():
-    <self>: T.class_of(<root>) = cast(<self>: NilClass, T.class_of(<root>));
+    <self>: T.class_of(<root>) = cast(<self>, T.class_of(<root>));
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: NilClass
     <unconditional> -> bb1
 
@@ -15,7 +15,7 @@ bb1[firstDead=-1]():
 method ::<Class:Test>#<static-init> {
 
 bb0[firstDead=3]():
-    <self>: T.class_of(Test) = cast(<self>: NilClass, T.class_of(Test));
+    <self>: T.class_of(Test) = cast(<self>, T.class_of(Test));
     <returnMethodTemp>$2: Symbol(:normalize_params) = :normalize_params
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: Symbol(:normalize_params)
     <unconditional> -> bb1
@@ -30,7 +30,7 @@ bb1[firstDead=-1]():
 method ::Test#normalize_params {
 
 bb0[firstDead=-1]():
-    <self>: Test = cast(<self>: NilClass, Test);
+    <self>: Test = cast(<self>, Test);
     v: T.untyped = load_arg(v)
     <cfgAlias>$6: T.class_of(Hash)[T::Hash[T.untyped, T.untyped]] = alias <C Hash>
     <ifTemp>$3: T.untyped = v: T.untyped.is_a?(<cfgAlias>$6: T.class_of(Hash)[T::Hash[T.untyped, T.untyped]])

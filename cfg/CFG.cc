@@ -43,13 +43,9 @@ void CFG::enterLocalInternal(core::LocalVariable variable, LocalRef &ref) {
     ENFORCE_NO_TIMER(!this->localVariablesFrozen);
     int id = this->localVariables.size();
     this->localVariables.emplace_back(variable);
-
-    // Default values
     this->minLoops.emplace_back();
-    this->maxLoopWrite.emplace_back(0);
 
     ENFORCE(this->localVariables.size() == this->minLoops.size());
-    ENFORCE(this->localVariables.size() == this->maxLoopWrite.size());
     ref = LocalRef(id);
 }
 
@@ -132,7 +128,7 @@ CFG::ReadsAndWrites CFG::findAllReadsAndWrites(core::Context ctx) {
             } else if (auto v = cast_instruction<BlockReturn>(bind.value)) {
                 blockReads.add(v->what.variable.id());
             } else if (auto v = cast_instruction<Cast>(bind.value)) {
-                blockReads.add(v->value.variable.id());
+                blockReads.add(v->value.id());
             } else if (auto v = cast_instruction<LoadSelf>(bind.value)) {
                 blockReads.add(v->fallback.id());
             } else if (auto v = cast_instruction<SolveConstraint>(bind.value)) {

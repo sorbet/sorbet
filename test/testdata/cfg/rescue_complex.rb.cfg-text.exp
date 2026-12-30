@@ -1,7 +1,7 @@
 method ::<Class:<root>>#<static-init> {
 
 bb0[firstDead=2]():
-    <self>: T.class_of(<root>) = cast(<self>: NilClass, T.class_of(<root>));
+    <self>: T.class_of(<root>) = cast(<self>, T.class_of(<root>));
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: NilClass
     <unconditional> -> bb1
 
@@ -15,7 +15,7 @@ bb1[firstDead=-1]():
 method ::<Class:TestRescue>#<static-init> {
 
 bb0[firstDead=-1]():
-    <self>: T.class_of(TestRescue) = cast(<self>: NilClass, T.class_of(TestRescue));
+    <self>: T.class_of(TestRescue) = cast(<self>, T.class_of(TestRescue));
     <block-pre-call-temp>$5: Sorbet::Private::Static::Void = <self>: T.class_of(TestRescue).sig()
     <selfRestore>$6: T.class_of(TestRescue) = <self>
     <unconditional> -> bb2
@@ -95,7 +95,7 @@ bb9[firstDead=11](<self>: T.class_of(TestRescue), <block-pre-call-temp>$20: Sorb
 method ::TestRescue#meth {
 
 bb0[firstDead=3]():
-    <self>: TestRescue = cast(<self>: NilClass, TestRescue);
+    <self>: TestRescue = cast(<self>, TestRescue);
     <returnMethodTemp>$2: Integer(0) = 0
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: Integer(0)
     <unconditional> -> bb1
@@ -110,7 +110,7 @@ bb1[firstDead=-1]():
 method ::TestRescue#foo {
 
 bb0[firstDead=3]():
-    <self>: TestRescue = cast(<self>: NilClass, TestRescue);
+    <self>: TestRescue = cast(<self>, TestRescue);
     <returnMethodTemp>$2: Integer(1) = 1
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: Integer(1)
     <unconditional> -> bb1
@@ -125,7 +125,7 @@ bb1[firstDead=-1]():
 method ::TestRescue#bar {
 
 bb0[firstDead=3]():
-    <self>: TestRescue = cast(<self>: NilClass, TestRescue);
+    <self>: TestRescue = cast(<self>, TestRescue);
     <returnMethodTemp>$2: Integer(2) = 2
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: Integer(2)
     <unconditional> -> bb1
@@ -140,7 +140,7 @@ bb1[firstDead=-1]():
 method ::TestRescue#baz {
 
 bb0[firstDead=3]():
-    <self>: TestRescue = cast(<self>: NilClass, TestRescue);
+    <self>: TestRescue = cast(<self>, TestRescue);
     <returnMethodTemp>$2: Integer(3) = 3
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: Integer(3)
     <unconditional> -> bb1
@@ -155,7 +155,7 @@ bb1[firstDead=-1]():
 method ::TestRescue#take_arg {
 
 bb0[firstDead=4]():
-    <self>: TestRescue = cast(<self>: NilClass, TestRescue);
+    <self>: TestRescue = cast(<self>, TestRescue);
     x: T.untyped = load_arg(x)
     <returnMethodTemp>$2: T.untyped = x
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: T.untyped
@@ -171,7 +171,7 @@ bb1[firstDead=-1]():
 method ::TestRescue#untyped_exceptions {
 
 bb0[firstDead=5]():
-    <self>: TestRescue = cast(<self>: NilClass, TestRescue);
+    <self>: TestRescue = cast(<self>, TestRescue);
     <cfgAlias>$5: T.class_of(Exception) = alias <C Exception>
     <magic>$3: T.class_of(<Magic>) = alias <C <Magic>>
     <returnMethodTemp>$2: [T.class_of(Exception)] = <magic>$3: T.class_of(<Magic>).<build-array>(<cfgAlias>$5: T.class_of(Exception))
@@ -188,7 +188,7 @@ bb1[firstDead=-1]():
 method ::TestRescue#typed_exceptions {
 
 bb0[firstDead=5]():
-    <self>: TestRescue = cast(<self>: NilClass, TestRescue);
+    <self>: TestRescue = cast(<self>, TestRescue);
     <cfgAlias>$5: T.class_of(Exception) = alias <C Exception>
     <magic>$3: T.class_of(<Magic>) = alias <C <Magic>>
     <returnMethodTemp>$2: [T.class_of(Exception)] = <magic>$3: T.class_of(<Magic>).<build-array>(<cfgAlias>$5: T.class_of(Exception))
@@ -205,7 +205,7 @@ bb1[firstDead=-1]():
 method ::TestRescue#tuple_exceptions {
 
 bb0[firstDead=6]():
-    <self>: TestRescue = cast(<self>: NilClass, TestRescue);
+    <self>: TestRescue = cast(<self>, TestRescue);
     <cfgAlias>$5: T.class_of(TypeError) = alias <C TypeError>
     <cfgAlias>$7: T.class_of(ArgumentError) = alias <C ArgumentError>
     <magic>$3: T.class_of(<Magic>) = alias <C <Magic>>
@@ -224,13 +224,13 @@ method ::TestRescue#initialize {
 
 bb0[firstDead=10]():
     @ex$3: T.nilable(StandardError) = alias @ex
-    <self>: TestRescue = cast(<self>: NilClass, TestRescue);
+    <self>: TestRescue = cast(<self>, TestRescue);
     <cfgAlias>$6: T.class_of(T) = alias <C T>
     <cfgAlias>$8: T.class_of(StandardError) = alias <C StandardError>
     keep_for_ide$4: Runtime object representing type: T.nilable(StandardError) = <cfgAlias>$6: T.class_of(T).nilable(<cfgAlias>$8: T.class_of(StandardError))
     keep_for_ide$4: T.untyped = <keep-alive> keep_for_ide$4
     <castTemp>$9: NilClass = nil
-    @ex$3: T.nilable(StandardError) = cast(<castTemp>$9: NilClass, T.nilable(StandardError));
+    @ex$3: T.nilable(StandardError) = cast(<castTemp>$9, T.nilable(StandardError));
     <returnMethodTemp>$2: T.nilable(StandardError) = @ex$3
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: T.nilable(StandardError)
     <unconditional> -> bb1
@@ -245,7 +245,7 @@ bb1[firstDead=-1]():
 method ::TestRescue#multiple_rescue {
 
 bb0[firstDead=-1]():
-    <self>: TestRescue = cast(<self>: NilClass, TestRescue);
+    <self>: TestRescue = cast(<self>, TestRescue);
     <exceptionValue>$3: T.nilable(Exception) = <get-current-exception>
     <exceptionValue>$3 -> (T.nilable(Exception) ? bb3 : bb4)
 
@@ -321,7 +321,7 @@ bb11[firstDead=1](<returnMethodTemp>$2: T.untyped):
 method ::TestRescue#multiple_rescue_classes {
 
 bb0[firstDead=-1]():
-    <self>: TestRescue = cast(<self>: NilClass, TestRescue);
+    <self>: TestRescue = cast(<self>, TestRescue);
     <exceptionValue>$3: T.nilable(Exception) = <get-current-exception>
     <exceptionValue>$3 -> (T.nilable(Exception) ? bb3 : bb4)
 
@@ -389,7 +389,7 @@ bb10[firstDead=1](<returnMethodTemp>$2: T.untyped):
 method ::TestRescue#multiple_rescue_classes_varuse {
 
 bb0[firstDead=-1]():
-    <self>: TestRescue = cast(<self>: NilClass, TestRescue);
+    <self>: TestRescue = cast(<self>, TestRescue);
     <exceptionValue>$4: T.nilable(Exception) = <get-current-exception>
     <exceptionValue>$4 -> (T.nilable(Exception) ? bb3 : bb4)
 
@@ -458,13 +458,13 @@ bb10[firstDead=3](baz: T.nilable(T.any(LoadError, SocketError))):
 method ::TestRescue#rescue_loop {
 
 bb0[firstDead=-1]():
-    <self>: TestRescue = cast(<self>: NilClass, TestRescue);
+    <self>: TestRescue = cast(<self>, TestRescue);
     <cfgAlias>$6: T.class_of(T) = alias <C T>
     <cfgAlias>$8: T.class_of(StandardError) = alias <C StandardError>
     keep_for_ide$4: Runtime object representing type: T.nilable(StandardError) = <cfgAlias>$6: T.class_of(T).nilable(<cfgAlias>$8: T.class_of(StandardError))
     keep_for_ide$4: T.untyped = <keep-alive> keep_for_ide$4
     <castTemp>$9: NilClass = nil
-    ex: T.nilable(StandardError) = cast(<castTemp>$9: NilClass, T.nilable(StandardError));
+    ex: T.nilable(StandardError) = cast(<castTemp>$9, T.nilable(StandardError));
     <block-pre-call-temp>$11: Sorbet::Private::Static::Void = <self>: TestRescue.loop()
     <selfRestore>$12: TestRescue = <self>
     <unconditional> -> bb2
@@ -553,7 +553,7 @@ bb13[firstDead=1](<self>: TestRescue, ex: T.nilable(StandardError), <block-pre-c
 method ::TestRescue#rescue_untyped_splat {
 
 bb0[firstDead=-1]():
-    <self>: TestRescue = cast(<self>: NilClass, TestRescue);
+    <self>: TestRescue = cast(<self>, TestRescue);
     <exceptionValue>$3: T.nilable(Exception) = <get-current-exception>
     <exceptionValue>$3 -> (T.nilable(Exception) ? bb3 : bb4)
 
@@ -616,7 +616,7 @@ bb9[firstDead=1](<returnMethodTemp>$2: T.untyped):
 method ::TestRescue#rescue_typed_splat {
 
 bb0[firstDead=-1]():
-    <self>: TestRescue = cast(<self>: NilClass, TestRescue);
+    <self>: TestRescue = cast(<self>, TestRescue);
     <exceptionValue>$3: T.nilable(Exception) = <get-current-exception>
     <exceptionValue>$3 -> (T.nilable(Exception) ? bb3 : bb4)
 
@@ -679,7 +679,7 @@ bb9[firstDead=1](<returnMethodTemp>$2: T.untyped):
 method ::TestRescue#rescue_typed_splat {
 
 bb0[firstDead=-1]():
-    <self>: TestRescue = cast(<self>: NilClass, TestRescue);
+    <self>: TestRescue = cast(<self>, TestRescue);
     <exceptionValue>$3: T.nilable(Exception) = <get-current-exception>
     <exceptionValue>$3 -> (T.nilable(Exception) ? bb3 : bb4)
 
@@ -742,7 +742,7 @@ bb9[firstDead=1](<returnMethodTemp>$2: T.untyped):
 method ::TestRescue#parse_rescue_ensure {
 
 bb0[firstDead=-1]():
-    <self>: TestRescue = cast(<self>: NilClass, TestRescue);
+    <self>: TestRescue = cast(<self>, TestRescue);
     <exceptionValue>$3: T.nilable(Exception) = <get-current-exception>
     <exceptionValue>$3 -> (T.nilable(Exception) ? bb3 : bb4)
 
@@ -802,7 +802,7 @@ bb9[firstDead=1](<returnMethodTemp>$2: T.untyped):
 method ::TestRescue#parse_bug_rescue_empty_else {
 
 bb0[firstDead=-1]():
-    <self>: TestRescue = cast(<self>: NilClass, TestRescue);
+    <self>: TestRescue = cast(<self>, TestRescue);
     <exceptionValue>$3: T.nilable(Exception) = <get-current-exception>
     <exceptionValue>$3 -> (T.nilable(Exception) ? bb3 : bb4)
 
@@ -859,7 +859,7 @@ bb9[firstDead=1]():
 method ::TestRescue#parse_ruby_bug_12686 {
 
 bb0[firstDead=-1]():
-    <self>: TestRescue = cast(<self>: NilClass, TestRescue);
+    <self>: TestRescue = cast(<self>, TestRescue);
     <exceptionValue>$5: T.nilable(Exception) = <get-current-exception>
     <exceptionValue>$5 -> (T.nilable(Exception) ? bb3 : bb4)
 
@@ -919,7 +919,7 @@ bb9[firstDead=2](<self>: TestRescue, <statTemp>$4: T.untyped):
 method ::TestRescue#parse_rescue_mod {
 
 bb0[firstDead=-1]():
-    <self>: TestRescue = cast(<self>: NilClass, TestRescue);
+    <self>: TestRescue = cast(<self>, TestRescue);
     <exceptionValue>$3: T.nilable(Exception) = <get-current-exception>
     <exceptionValue>$3 -> (T.nilable(Exception) ? bb3 : bb4)
 
@@ -978,7 +978,7 @@ bb9[firstDead=1](<returnMethodTemp>$2: T.untyped):
 method ::TestRescue#parse_resbody_list_var {
 
 bb0[firstDead=-1]():
-    <self>: TestRescue = cast(<self>: NilClass, TestRescue);
+    <self>: TestRescue = cast(<self>, TestRescue);
     <exceptionValue>$3: T.nilable(Exception) = <get-current-exception>
     <exceptionValue>$3 -> (T.nilable(Exception) ? bb3 : bb4)
 
@@ -1037,7 +1037,7 @@ bb9[firstDead=1](<returnMethodTemp>$2: T.untyped):
 method ::TestRescue#parse_rescue_else_ensure {
 
 bb0[firstDead=-1]():
-    <self>: TestRescue = cast(<self>: NilClass, TestRescue);
+    <self>: TestRescue = cast(<self>, TestRescue);
     <exceptionValue>$3: T.nilable(Exception) = <get-current-exception>
     <exceptionValue>$3 -> (T.nilable(Exception) ? bb3 : bb4)
 
@@ -1103,7 +1103,7 @@ bb9[firstDead=1](<returnMethodTemp>$2: T.untyped):
 method ::TestRescue#parse_rescue {
 
 bb0[firstDead=-1]():
-    <self>: TestRescue = cast(<self>: NilClass, TestRescue);
+    <self>: TestRescue = cast(<self>, TestRescue);
     <exceptionValue>$3: T.nilable(Exception) = <get-current-exception>
     <exceptionValue>$3 -> (T.nilable(Exception) ? bb3 : bb4)
 
@@ -1162,7 +1162,7 @@ bb9[firstDead=1](<returnMethodTemp>$2: T.untyped):
 method ::TestRescue#parse_resbody_var {
 
 bb0[firstDead=-1]():
-    <self>: TestRescue = cast(<self>: NilClass, TestRescue);
+    <self>: TestRescue = cast(<self>, TestRescue);
     <exceptionValue>$3: T.nilable(Exception) = <get-current-exception>
     <exceptionValue>$3 -> (T.nilable(Exception) ? bb3 : bb4)
 
@@ -1222,7 +1222,7 @@ method ::TestRescue#parse_resbody_var_1 {
 
 bb0[firstDead=-1]():
     @ex$10: T.nilable(StandardError) = alias @ex
-    <self>: TestRescue = cast(<self>: NilClass, TestRescue);
+    <self>: TestRescue = cast(<self>, TestRescue);
     <exceptionValue>$3: T.nilable(Exception) = <get-current-exception>
     <exceptionValue>$3 -> (T.nilable(Exception) ? bb3 : bb4)
 
@@ -1283,7 +1283,7 @@ bb9[firstDead=1](<returnMethodTemp>$2: T.untyped):
 method ::TestRescue#parse_rescue_mod_op_assign {
 
 bb0[firstDead=-1]():
-    <self>: TestRescue = cast(<self>: NilClass, TestRescue);
+    <self>: TestRescue = cast(<self>, TestRescue);
     <statTemp>$3: NilClass = foo
     <exceptionValue>$5: T.nilable(Exception) = <get-current-exception>
     <exceptionValue>$5 -> (T.nilable(Exception) ? bb3 : bb4)
@@ -1345,7 +1345,7 @@ bb9[firstDead=3](<statTemp>$3: NilClass, <statTemp>$4: T.untyped):
 method ::TestRescue#parse_ruby_bug_12402 {
 
 bb0[firstDead=-1]():
-    <self>: TestRescue = cast(<self>: NilClass, TestRescue);
+    <self>: TestRescue = cast(<self>, TestRescue);
     <exceptionValue>$3: T.nilable(Exception) = <get-current-exception>
     <exceptionValue>$3 -> (T.nilable(Exception) ? bb3 : bb4)
 
@@ -1406,7 +1406,7 @@ bb9[firstDead=2](foo: NilClass):
 method ::TestRescue#parse_ruby_bug_12402_1 {
 
 bb0[firstDead=-1]():
-    <self>: TestRescue = cast(<self>: NilClass, TestRescue);
+    <self>: TestRescue = cast(<self>, TestRescue);
     <statTemp>$3: NilClass = foo
     <exceptionValue>$5: T.nilable(Exception) = <get-current-exception>
     <exceptionValue>$5 -> (T.nilable(Exception) ? bb3 : bb4)
@@ -1469,7 +1469,7 @@ bb9[firstDead=3](<statTemp>$3: NilClass, <statTemp>$4: NilClass):
 method ::TestRescue#parse_ruby_bug_12402_2 {
 
 bb0[firstDead=-1]():
-    <self>: TestRescue = cast(<self>: NilClass, TestRescue);
+    <self>: TestRescue = cast(<self>, TestRescue);
     []$3: T.untyped = <self>: TestRescue.foo()
     []$4: Integer(0) = 0
     <statTemp>$9: T.untyped = []$3: T.untyped.[]([]$4: Integer(0))

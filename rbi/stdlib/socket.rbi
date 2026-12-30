@@ -5050,16 +5050,31 @@ class TCPSocket < IPSocket
   end
   def initialize(host=T.unsafe(nil), port=T.unsafe(nil), local_host=T.unsafe(nil), local_port=T.unsafe(nil)); end
 
+  # Synonym for
+  # [`TCPSocket.new`](https://docs.ruby-lang.org/en/master/TCPSocket.html#method-c-new).
+  #
+  # If a block is given, it is called with the socket and its value is returned.
+  # The socket is closed when the block terminates.
   sig do
     params(
       host: String,
-      port: Integer,
+      port: T.any(Integer, String),
       local_host: T.nilable(String),
-      local_port: T.nilable(Integer),
+      local_port: T.nilable(T.any(Integer, String)),
     )
-    .returns(::T.untyped)
+    .returns(T.attached_class)
   end
-  def self.open(host, port, local_host=nil, local_port=nil); end
+  sig do
+    type_parameters(:U).params(
+      host: String,
+      port: T.any(Integer, String),
+      local_host: T.nilable(String),
+      local_port: T.nilable(T.any(Integer, String)),
+      blk: T.proc.params(socket: T.attached_class).returns(T.type_parameter(:U)),
+    )
+    .returns(T.type_parameter(:U))
+  end
+  def self.open(host, port, local_host=nil, local_port=nil, &blk); end
 
   sig {returns(::T.untyped)}
   def socks_authenticate(); end

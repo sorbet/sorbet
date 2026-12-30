@@ -1,5 +1,6 @@
 #include "doctest/doctest.h"
 // has to go first as it violates our requirements
+#include "core/ErrorQueue.h"
 #include "core/serialize/pickler.h"
 #include "core/serialize/serialize.h"
 #include "spdlog/sinks/stdout_color_sinks.h"
@@ -16,7 +17,7 @@ TEST_CASE("U4") {
     p.putU4(0);
     p.putU4(1);
     p.putU4(4294967295);
-    UnPickler u(p.result().data(), *logger);
+    auto u = UnPickler::create(p.result(), *logger);
     CHECK_EQ(u.getU4(), 0);
     CHECK_EQ(u.getU4(), 1);
     CHECK_EQ(u.getU4(), 4294967295);
@@ -33,9 +34,10 @@ TEST_CASE("U4U1") {
     p.putU4(1);
     p.putU1(0);
     p.putU4(4294967295);
-    UnPickler u(p.result().data(), *logger);
-    CHECK_EQ(u.getU4(), 0);
-    CHECK_EQ(u.getU4(), 0);
+    auto u = UnPickler::create(p.result(), *logger);
+    // Check the wire format independently of getU4: each zero takes exactly one byte.
+    CHECK_EQ(u.getU1(), 0);
+    CHECK_EQ(u.getU1(), 0);
     CHECK_EQ(u.getStr(), "aaaaa");
     CHECK_EQ(u.getU4(), 0);
     CHECK_EQ(u.getU4(), 0);
@@ -51,7 +53,7 @@ TEST_CASE("U8") {
     p.putS8(1);
     p.putS8(-1);
     p.putS8(9223372036854775807);
-    UnPickler u(p.result().data(), *logger);
+    auto u = UnPickler::create(p.result(), *logger);
     CHECK_EQ(u.getS8(), 0);
     CHECK_EQ(u.getS8(), 1);
     CHECK_EQ(u.getS8(), -1);
@@ -66,15 +68,36 @@ TEST_CASE("Strings") {
     p.putStr("1");
     p.putStr("Z");
     p.putStr("НЯ");
-    p.putStr("\0\0\0\t\n\f\rНЯЯЯЯЯ");
-    UnPickler u(p.result().data(), *logger);
+    auto binaryString = "\0\0\0\t\n\f\rНЯЯЯЯЯ"sv;
+    p.putStr(binaryString);
+    auto u = UnPickler::create(p.result(), *logger);
     CHECK_EQ(u.getStr(), "");
     CHECK_EQ(u.getStr(), "a");
     CHECK_EQ(u.getStr(), "aaaaa");
     CHECK_EQ(u.getStr(), "1");
     CHECK_EQ(u.getStr(), "Z");
     CHECK_EQ(u.getStr(), "НЯ");
-    CHECK_EQ(u.getStr(), "\0\0\0\t\n\f\rНЯЯЯЯЯ");
+    CHECK_EQ(u.getStr(), binaryString);
+}
+
+TEST_CASE("LocOffset zigzag encoding for trees") {
+    GlobalState gs(make_shared<ErrorQueue>(*logger, *logger));
+    File file{"locs.rb", string(32, ' '), File::Type::Normal};
+    const LocOffsets rootLoc{4, 30};
+    const LocOffsets locs[] = {{4, 8}, {23, 29}, {7, 11}, LocOffsets::none(), {0, 0}, {2, 5}};
+    ast::Array::ENTRY_store elems;
+    for (auto loc : locs) {
+        elems.emplace_back(ast::make_expression<ast::Self>(loc));
+    }
+    ast::ParsedFile tree{ast::make_expression<ast::Array>(rootLoc, move(elems)), FileRef{}};
+
+    auto decoded = Serializer::loadTree(gs, file, Serializer::storeTree(file, tree));
+    auto &array = ast::cast_tree_nonnull<ast::Array>(decoded);
+    CHECK(array.loc == rootLoc);
+    REQUIRE_EQ(array.elems.size(), std::size(locs));
+    for (size_t i = 0; i < std::size(locs); ++i) {
+        CHECK(array.elems[i].loc() == locs[i]);
+    }
 }
 
 TEST_CASE("Symbol flags") {

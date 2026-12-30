@@ -12,9 +12,9 @@ using namespace std;
 namespace sorbet::realmain::lsp {
 
 namespace {
-string readFile(const string &path, const FileSystem &fs) {
+core::FileSource readFile(const string &path, const FileSystem &fs) {
     try {
-        return fs.readFile(path);
+        return core::FileSource::read(fs, path);
     } catch (FileNotFoundException e) {
         // Act as if file is completely empty.
         // NOTE: It is not appropriate to throw an error here. Sorbet does not differentiate between Watchman
@@ -23,7 +23,7 @@ string readFile(const string &path, const FileSystem &fs) {
         // An alternative would be to track deleted files in the file table as tombstoned. If we go that direction,
         // we'll need to make sure to update the handling of those files in the `workspaceFiles` vector that the
         // LSPTypechecker manages.
-        return "";
+        return {};
     }
 }
 
@@ -449,7 +449,7 @@ LSPPreprocessor::canonicalizeEdits(uint32_t v, unique_ptr<DidChangeTextDocumentP
             string fileContents = changeParams->getSource(getFileContents(localPath));
             auto fileType = core::File::Type::Normal;
             auto &slot = openFiles[localPath];
-            auto file = make_shared<core::File>(move(localPath), move(fileContents), fileType, v);
+            auto file = make_shared<core::File>(move(localPath), fileContents, fileType, v);
             file->setIsOpenInClient(true);
             edit->updates.push_back(file);
             slot = move(file);
@@ -468,7 +468,7 @@ LSPPreprocessor::canonicalizeEdits(uint32_t v, unique_ptr<DidOpenTextDocumentPar
         if (!config->isFileIgnored(localPath) && config->hasAllowedExtension(localPath)) {
             auto fileType = core::File::Type::Normal;
             auto &slot = openFiles[localPath];
-            auto file = make_shared<core::File>(move(localPath), move(openParams->textDocument->text), fileType, v);
+            auto file = make_shared<core::File>(move(localPath), openParams->textDocument->text, fileType, v);
             file->setIsOpenInClient(true);
             edit->updates.push_back(file);
             slot = move(file);

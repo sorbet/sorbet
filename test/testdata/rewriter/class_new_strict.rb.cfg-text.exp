@@ -1,7 +1,7 @@
 method ::<Class:<root>>#<static-init> {
 
 bb0[firstDead=2]():
-    <self>: T.class_of(<root>) = cast(<self>: NilClass, T.class_of(<root>));
+    <self>: T.class_of(<root>) = cast(<self>, T.class_of(<root>));
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: NilClass
     <unconditional> -> bb1
 
@@ -15,7 +15,7 @@ bb1[firstDead=-1]():
 method ::<Class:A>#<static-init> {
 
 bb0[firstDead=-1]():
-    <self>: T.class_of(A) = cast(<self>: NilClass, T.class_of(A));
+    <self>: T.class_of(A) = cast(<self>, T.class_of(A));
     <block-pre-call-temp>$5: Sorbet::Private::Static::Void = <self>: T.class_of(A).sig()
     <selfRestore>$6: T.class_of(A) = <self>
     <unconditional> -> bb2
@@ -57,7 +57,7 @@ bb5[firstDead=3](<self>: T.class_of(A), <block-pre-call-temp>$5: Sorbet::Private
 method ::<Class:A>#make {
 
 bb0[firstDead=-1]():
-    <self>: T.class_of(A) = cast(<self>: NilClass, T.class_of(A));
+    <self>: T.class_of(A) = cast(<self>, T.class_of(A));
     <cfgAlias>$5: T.class_of(Class)[T::Class[T.anything]] = alias <C Class>
     <block-pre-call-temp>$6: Sorbet::Private::Static::Void = <cfgAlias>$5: T.class_of(Class)[T::Class[T.anything]].new()
     <selfRestore>$7: T.class_of(A) = <self>
@@ -96,7 +96,7 @@ bb5[firstDead=8](<self>: T.class_of(A), <block-pre-call-temp>$6: Sorbet::Private
     keep_for_ide$10: Runtime object representing type: T::Class[Object] = <cfgAlias>$12: T.class_of(T::Class).[](<cfgAlias>$14: T.class_of(Object))
     keep_for_ide$10: T.untyped = <keep-alive> keep_for_ide$10
     <castTemp>$15: T.class_of(A) = <self>
-    <self>: T::Class[Object] = cast(<castTemp>$15: T.class_of(A), T::Class[Object]);
+    <self>: T::Class[Object] = cast(<castTemp>$15, T::Class[Object]);
     <blockReturnTemp>$16: T.noreturn = blockreturn<new> <blockReturnTemp>$8: NilClass
     <unconditional> -> bb2
 
@@ -125,7 +125,7 @@ bb9[firstDead=8](<self>: T.class_of(A), <block-pre-call-temp>$21: Sorbet::Privat
     keep_for_ide$25: Runtime object representing type: T.class_of(A) = <cfgAlias>$27: T.class_of(T).class_of(<cfgAlias>$29: T.class_of(A))
     keep_for_ide$25: T.untyped = <keep-alive> keep_for_ide$25
     <castTemp>$30: T.class_of(A) = <self>
-    <self>: T.class_of(A) = cast(<castTemp>$30: T.class_of(A), T.class_of(A));
+    <self>: T.class_of(A) = cast(<castTemp>$30, T.class_of(A));
     <blockReturnTemp>$31: T.noreturn = blockreturn<new> <blockReturnTemp>$23: NilClass
     <unconditional> -> bb6
 

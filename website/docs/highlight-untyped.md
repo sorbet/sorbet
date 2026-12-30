@@ -83,7 +83,7 @@ Where `...` is one of
 
 - `"nowhere"`
 - `"everywhere"`
-- `"everywhere-but-tests"`
+- `"everywhere-but-tests"` (like `"everywhere"`, but skips files whose path contains `/test/`)
 - `true` / `false` (for backwards compatibility only; use `"everywhere"` / `"nowhere"` when possible)
 
 For example, in Neovim, this `highlightUntyped` setting can be provided via the [`init_options` argument] to the `vim.lsp.start_client()` function, which then passes it to the underlying `initialize` request.

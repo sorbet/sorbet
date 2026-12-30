@@ -1,7 +1,7 @@
 method ::<Class:<root>>#<static-init> {
 
 bb0[firstDead=2]():
-    <self>: T.class_of(<root>) = cast(<self>: NilClass, T.class_of(<root>));
+    <self>: T.class_of(<root>) = cast(<self>, T.class_of(<root>));
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: NilClass
     <unconditional> -> bb1
 
@@ -15,7 +15,7 @@ bb1[firstDead=-1]():
 method ::<Class:Funcs>#<static-init> {
 
 bb0[firstDead=-1]():
-    <self>: T.class_of(Funcs) = cast(<self>: NilClass, T.class_of(Funcs));
+    <self>: T.class_of(Funcs) = cast(<self>, T.class_of(Funcs));
     <block-pre-call-temp>$5: Sorbet::Private::Static::Void = <self>: T.class_of(Funcs).sig()
     <selfRestore>$6: T.class_of(Funcs) = <self>
     <unconditional> -> bb2
@@ -183,7 +183,7 @@ bb21[firstDead=7](<self>: T.class_of(Funcs), <block-pre-call-temp>$57: Sorbet::P
 method ::Funcs#f {
 
 bb0[firstDead=4]():
-    <self>: Funcs = cast(<self>: NilClass, Funcs);
+    <self>: Funcs = cast(<self>, Funcs);
     x: Integer = load_arg(x)
     <returnMethodTemp>$2: Integer = x
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: Integer
@@ -199,7 +199,7 @@ bb1[firstDead=-1]():
 method ::<Class:Funcs>#f {
 
 bb0[firstDead=2]():
-    <self>: T.class_of(Funcs) = cast(<self>: NilClass, T.class_of(Funcs));
+    <self>: T.class_of(Funcs) = cast(<self>, T.class_of(Funcs));
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: NilClass
     <unconditional> -> bb1
 
@@ -213,7 +213,7 @@ bb1[firstDead=-1]():
 method ::Funcs#g {
 
 bb0[firstDead=4]():
-    <self>: Funcs = cast(<self>: NilClass, Funcs);
+    <self>: Funcs = cast(<self>, Funcs);
     s: Symbol = load_arg(s)
     <returnMethodTemp>$2: Symbol = s
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: Symbol
@@ -229,7 +229,7 @@ bb1[firstDead=-1]():
 method ::<Class:Funcs>#g {
 
 bb0[firstDead=4]():
-    <self>: T.class_of(Funcs) = cast(<self>: NilClass, T.class_of(Funcs));
+    <self>: T.class_of(Funcs) = cast(<self>, T.class_of(Funcs));
     s: Symbol = load_arg(s)
     <returnMethodTemp>$2: Symbol = s
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: Symbol
@@ -245,7 +245,7 @@ bb1[firstDead=-1]():
 method ::Funcs#h {
 
 bb0[firstDead=4]():
-    <self>: Funcs = cast(<self>: NilClass, Funcs);
+    <self>: Funcs = cast(<self>, Funcs);
     s: String = load_arg(s)
     <returnMethodTemp>$2: String = s
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: String
@@ -261,7 +261,7 @@ bb1[firstDead=-1]():
 method ::<Class:Funcs>#h {
 
 bb0[firstDead=4]():
-    <self>: T.class_of(Funcs) = cast(<self>: NilClass, T.class_of(Funcs));
+    <self>: T.class_of(Funcs) = cast(<self>, T.class_of(Funcs));
     s: String = load_arg(s)
     <returnMethodTemp>$2: String = s
     <finalReturn>: T.noreturn = return <returnMethodTemp>$2: String
@@ -277,7 +277,7 @@ bb1[firstDead=-1]():
 method ::<Class:C>#<static-init> {
 
 bb0[firstDead=5]():
-    <self>: T.class_of(C) = cast(<self>: NilClass, T.class_of(C));
+    <self>: T.class_of(C) = cast(<self>, T.class_of(C));
     <cfgAlias>$6: T.class_of(Funcs) = alias <C Funcs>
     <statTemp>$3: T.class_of(C) = <self>: T.class_of(C).include(<cfgAlias>$6: T.class_of(Funcs))
     <returnMethodTemp>$2: Symbol(:test_calls) = :test_calls
@@ -294,7 +294,7 @@ bb1[firstDead=-1]():
 method ::C#test_calls {
 
 bb0[firstDead=19]():
-    <self>: C = cast(<self>: NilClass, C);
+    <self>: C = cast(<self>, C);
     <statTemp>$5: Integer(0) = 0
     <statTemp>$3: Integer = <self>: C.f(<statTemp>$5: Integer(0))
     <cfgAlias>$8: T.class_of(Funcs) = alias <C Funcs>

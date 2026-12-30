@@ -1,6 +1,6 @@
 # typed: true
 
-module Unsatisfied
-  extend T::Generic # error: `T.class_of(Unsatisfied)` can only have ancestors if every package nested under `Unsatisfied` imports it
-  Elem = type_member # error: `Unsatisfied` can only be generic if every package nested under `Unsatisfied` imports it
+module Unsatisfied # error: `Unsatisfied` can only define behavior if every package nested under `Unsatisfied` imports it
+  extend T::Generic
+  Elem = type_member
 end

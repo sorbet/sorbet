@@ -43,7 +43,7 @@ string NameRef::showRaw(const GlobalState &gs) const {
     switch (kind()) {
         case NameKind::UTF8: {
             auto raw = dataUtf8(gs);
-            return fmt::format("<U {}>", string(raw->utf8.begin(), raw->utf8.end()));
+            return fmt::format("<U {}>", raw->utf8);
         }
         case NameKind::UNIQUE: {
             auto unique = dataUnique(gs);
