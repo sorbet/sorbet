@@ -1,0 +1,11 @@
+# Autoconf runs preprocessor-only probes with CPPFLAGS, not CFLAGS. The
+# selected Apple SDK is in the Bazel C toolchain's flags.
+for bison_cflag in $CFLAGS; do
+    case "$bison_cflag" in
+        --sysroot=*) CPPFLAGS="$CPPFLAGS $bison_cflag" ;;
+    esac
+done
+# The Darwin archiver takes its output filename as an option.
+case "${AR##*/}" in
+    libtool|llvm-libtool-darwin) ARFLAGS="$ARFLAGS -o" ;;
+esac

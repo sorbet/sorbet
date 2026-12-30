@@ -8,7 +8,8 @@ register_sorbet_dependencies()
 load("@rules_foreign_cc//foreign_cc:repositories.bzl", "rules_foreign_cc_dependencies")
 
 # We need to explicitly pull in make here for rules_foreign_cc
-# to be able to build in CI.
+# to be able to build in CI. Make 4.4's bundled glob fails to compile on
+# Darwin with LLVM 22; 4.4.1 builds without suppressing the error.
 http_archive(
     name = "gnumake_src",
     build_file_content = """\
@@ -18,9 +19,9 @@ filegroup(
     visibility = ["//visibility:public"],
 )
 """,
-    sha256 = "581f4d4e872da74b3941c874215898a7d35802f03732bdccee1d4a7979105d18",
-    strip_prefix = "make-4.4",
-    urls = ["https://mirror.bazel.build/ftpmirror.gnu.org/gnu/make/make-4.4.tar.gz"],
+    sha256 = "dd16fb1d67bfab79a72f5e8390735c49e3e8e70b4945a15ab1f81ddb78658fb3",
+    strip_prefix = "make-4.4.1",
+    urls = ["https://mirror.bazel.build/ftpmirror.gnu.org/gnu/make/make-4.4.1.tar.gz"],
 )
 
 rules_foreign_cc_dependencies()
@@ -128,20 +129,7 @@ m4_register_toolchains(
     ],
 )
 
-load("@rules_bison//bison:bison.bzl", "bison_register_toolchains")
-
-bison_register_toolchains(
-    extra_copts = [
-        # Bundled gnulib formatting code triggers the macOS SDK's sprintf
-        # deprecation warning. Revisit when upgrading Bison's gnulib.
-        "-Wno-deprecated-declarations",
-        # Bison 3.3.2's bundled gnulib triggers this warning; remove for 3.8.2.
-        "-Wno-implicit-const-int-float-conversion",
-        # Bison 3.3.2's generated parse-gram.c sets gram_nerrs without using
-        # it. Revisit this suppression when upgrading the generator.
-        "-Wno-unused-but-set-variable",
-    ],
-)
+register_toolchains("//third_party/bison:toolchain")
 
 load("@com_google_protobuf//:protobuf_deps.bzl", "protobuf_deps")
 
