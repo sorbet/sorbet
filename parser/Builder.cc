@@ -239,16 +239,9 @@ public:
                     error(ruby_parser::dclass::NumberedParamWithItParam, id->loc);
                 }
 
-                auto raw_numparam_stack = driver_->numparam_stack.stackCopy();
-
-                // ignore current block scope
-                // (the stack can be empty after error recovery leaves a block without its closing token)
-                if (!raw_numparam_stack.empty()) {
-                    raw_numparam_stack.pop_back();
-                }
-
-                std::reverse(raw_numparam_stack.begin(), raw_numparam_stack.end());
-                for (auto outer_scope : raw_numparam_stack) {
+                auto outerScopes = driver_->numparam_stack.outerScopes();
+                for (auto it = outerScopes.rbegin(); it != outerScopes.rend(); ++it) {
+                    const auto &outer_scope = *it;
                     if (outer_scope.staticContext) {
                         // Found an outer scope that can't have numparams
                         // like def, class, etc.
@@ -268,9 +261,7 @@ public:
 
                 driver_->lex.declare(name_str);
                 auto intro = make_unique<LVar>(node->loc, id->name);
-                auto decls = driver_->alloc.node_list();
-                decls->emplace_back(std::move(intro));
-                driver_->numparam_stack.regis(name_str[1] - '0', std::move(decls));
+                driver_->numparam_stack.regis(name_str[1] - '0', std::move(intro));
             } else if (isItParam && driver_->lex.context.allowNumparams && !driver_->numparam_stack.seen_it_param()) {
                 // Handle 'it' parameter (Ruby 3.4+) - allow in nested blocks, but not duplicate in same scope
                 if (driver_->numparam_stack.seen_ordinary_params()) {
@@ -286,10 +277,8 @@ public:
 
                 driver_->lex.declare(name_str);
                 auto intro = make_unique<LVar>(node->loc, id->name);
-                auto decls = driver_->alloc.node_list();
-                decls->emplace_back(std::move(intro));
                 // Register 'it' as implicit parameter 1
-                driver_->numparam_stack.regis(1, std::move(decls));
+                driver_->numparam_stack.regis(1, std::move(intro));
                 // Mark that 'it' is being used in this scope
                 driver_->numparam_stack.set_it_param();
             }

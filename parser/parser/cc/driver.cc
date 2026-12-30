@@ -221,9 +221,8 @@ void base_driver::local_push() {
     lex.extend_static();
     lex.cmdarg.push(false);
     lex.cond.push(false);
-    auto decls = alloc.node_list();
     bool staticContext = true;
-    numparam_stack.push(decls, staticContext, nullptr);
+    numparam_stack.push(staticContext, nullptr);
 }
 
 void base_driver::local_pop() {

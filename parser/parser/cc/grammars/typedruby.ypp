@@ -991,7 +991,7 @@ lbrace_cmd_block_start:
  cmd_brace_block: lbrace_cmd_block_start
                     {
                       bool staticContext = false;
-                      driver.numparam_stack.push(driver.alloc.node_list(), staticContext, $1->token);
+                      driver.numparam_stack.push(staticContext, $1->token);
                     }
                     brace_body tRCURLY
                     {
@@ -2778,9 +2778,9 @@ opt_block_args_tail:
                       auto &lambda_arrow = $1; // The `->` token with context
                       auto &delimited_block = $4;
                       if (driver.numparam_stack.seen_it_param()) {
-                        delimited_block->args = driver.build.itparams(self, driver.numparam_stack.top()->opening_token, driver.numparam_stack.top()->decls);
+                        delimited_block->args = driver.build.itparams(self, driver.numparam_stack.top()->opening_token, &driver.numparam_stack.top()->decls);
                       } else if (driver.numparam_stack.seen_numparams()) {
-                        delimited_block->args = driver.build.numparams(self, driver.numparam_stack.top()->opening_token, driver.numparam_stack.top()->decls);
+                        delimited_block->args = driver.build.numparams(self, driver.numparam_stack.top()->opening_token, &driver.numparam_stack.top()->decls);
                       } else {
                         delimited_block->args = std::move($2);
                       }
@@ -2814,7 +2814,7 @@ opt_block_args_tail:
                     {
                       driver.lex.extend_dynamic();
                       bool staticContext = false;
-                      driver.numparam_stack.push(driver.alloc.node_list(), staticContext, $1);
+                      driver.numparam_stack.push(staticContext, $1);
                       $$ = driver.alloc.token_with_context($1, driver.lex.context.dup());
                       driver.lex.context.inLambda = true;
                       driver.lex.context.allowNumparams = true;
@@ -2865,7 +2865,7 @@ opt_block_args_tail:
         do_block: k_do_block
                     {
                       bool staticContext = false;
-                      driver.numparam_stack.push(driver.alloc.node_list(), staticContext, $1->token);
+                      driver.numparam_stack.push(staticContext, $1->token);
                     }
                     do_body kend_or_eof
                     {
@@ -2995,7 +2995,7 @@ lcurly_block_start:
      brace_block: lcurly_block_start
                     {
                       bool staticContext = false;
-                      driver.numparam_stack.push(driver.alloc.node_list(), staticContext, $1->token);
+                      driver.numparam_stack.push(staticContext, $1->token);
                     }
                     brace_body tRCURLY
                     {
@@ -3021,7 +3021,7 @@ lcurly_block_start:
                 | k_do
                     {
                       bool staticContext = false;
-                      driver.numparam_stack.push(driver.alloc.node_list(), staticContext, $1->token);
+                      driver.numparam_stack.push(staticContext, $1->token);
                     }
                     do_body kend_or_eof
                     {
@@ -3040,10 +3040,10 @@ lcurly_block_start:
                     opt_block_param bodystmt
                     {
                       if (driver.numparam_stack.seen_it_param()) {
-                        auto itparams = driver.build.itparams(self, driver.numparam_stack.top()->opening_token, driver.numparam_stack.top()->decls);
+                        auto itparams = driver.build.itparams(self, driver.numparam_stack.top()->opening_token, &driver.numparam_stack.top()->decls);
                         $$ = driver.alloc.delimited_block(nullptr, std::move(itparams), std::move($3->body), nullptr);
                       } else if (driver.numparam_stack.seen_numparams()) {
-                        auto numparams = driver.build.numparams(self, driver.numparam_stack.top()->opening_token, driver.numparam_stack.top()->decls);
+                        auto numparams = driver.build.numparams(self, driver.numparam_stack.top()->opening_token, &driver.numparam_stack.top()->decls);
                         $$ = driver.alloc.delimited_block(nullptr, std::move(numparams), std::move($3->body), nullptr);
                       } else {
                         $$ = driver.alloc.delimited_block(nullptr, std::move($2), std::move($3->body), nullptr);
@@ -3059,10 +3059,10 @@ lcurly_block_start:
                     opt_block_param bodystmt
                     {
                       if (driver.numparam_stack.seen_it_param()) {
-                        auto itparams = driver.build.itparams(self, driver.numparam_stack.top()->opening_token, driver.numparam_stack.top()->decls);
+                        auto itparams = driver.build.itparams(self, driver.numparam_stack.top()->opening_token, &driver.numparam_stack.top()->decls);
                         $$ = driver.alloc.delimited_block(nullptr, std::move(itparams), std::move($3->body), nullptr);
                       } else if (driver.numparam_stack.seen_numparams()) {
-                        auto numparams = driver.build.numparams(self, driver.numparam_stack.top()->opening_token, driver.numparam_stack.top()->decls);
+                        auto numparams = driver.build.numparams(self, driver.numparam_stack.top()->opening_token, &driver.numparam_stack.top()->decls);
                         $$ = driver.alloc.delimited_block(nullptr, std::move(numparams), std::move($3->body), nullptr);
                       } else {
                         $$ = driver.alloc.delimited_block(nullptr, std::move($2), std::move($3->body), nullptr);

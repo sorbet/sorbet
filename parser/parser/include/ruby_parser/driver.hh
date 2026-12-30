@@ -207,7 +207,7 @@ class max_numparam_stack {
         // - 1-9: Numbered parameters (_1 through _9)
         // - INT_MAX: 'it' parameter
         int max;
-        ruby_parser::node_list *decls;
+        ruby_parser::node_list decls;
         bool staticContext = false;
         token_t opening_token = nullptr;
     };
@@ -262,12 +262,11 @@ public:
     }
 
     // Register a numparam in the current scope
-    void regis(int numparam, ruby_parser::node_list *decls) {
+    void regis(int numparam, NodePtr decl) {
         if (stack.empty()) {
-            push(decls, false, nullptr);
-        } else {
-            top()->decls->concat(decls);
+            push(false, nullptr);
         }
+        top()->decls.emplace_back(std::move(decl));
         if (numparam > top()->max) {
             top()->max = numparam;
         }
@@ -279,8 +278,8 @@ public:
     }
 
     // Push a new scope on the stack (top = 0)
-    void push(ruby_parser::node_list *decls, bool staticContext, token_t opening_token) {
-        stack.push_back(NumparamScope{0, decls, staticContext, opening_token});
+    void push(bool staticContext, token_t opening_token) {
+        stack.push_back(NumparamScope{0, {}, staticContext, opening_token});
     }
 
     // Pop the current scope
@@ -290,8 +289,8 @@ public:
         }
     }
 
-    std::vector<NumparamScope> stackCopy() {
-        return stack;
+    absl::Span<const NumparamScope> outerScopes() const {
+        return absl::MakeConstSpan(stack).first(stack.empty() ? 0 : stack.size() - 1);
     }
 };
 
