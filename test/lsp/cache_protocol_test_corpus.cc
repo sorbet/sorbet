@@ -274,6 +274,38 @@ TEST_CASE_FIXTURE(CacheProtocolTest, "LSPUsesCache") {
     }
 }
 
+TEST_CASE_FIXTURE(CacheProtocolTest, "An empty Ruby file retains no unchanged built-in symbol hashes") {
+    auto path = fmt::format("{}/empty.rb", rootPath);
+    auto source = "# typed: true\n";
+    auto opts = lspWrapper->opts;
+    opts->inputFileNames.push_back(path);
+    writeFilesToFS({{"empty.rb", source}});
+    assertErrorDiagnostics(initializeLSP(), {});
+    lspWrapper = nullptr; // Release the cache lock.
+
+    auto logger = make_shared<spdlog::logger>("test");
+    auto workers = WorkerPool::create(0, *logger);
+    auto fresh = make_shared<core::File>(string(path), source, core::File::Type::Normal);
+    hashing::Hashing::computeFileHashes({fresh}, *logger, *workers, *opts);
+
+    unique_ptr<const OwnedKeyValueStore> kvstore = realmain::cache::maybeCreateKeyValueStore(logger, *opts);
+    auto gs = make_unique<core::GlobalState>(make_shared<core::ErrorQueue>(*logger, *logger));
+    payload::createInitialGlobalState(*gs, *opts, kvstore);
+    auto record = kvstore->read(core::serialize::Serializer::fileKey(*fresh));
+    REQUIRE(record.has_value());
+    core::File cached(string(path), source, core::File::Type::Normal);
+    REQUIRE(core::serialize::Serializer::loadTree(*gs, cached, *record) != nullptr);
+
+    const auto &baseline = realmain::pipeline::fileHashBaseline(*logger);
+    REQUIRE_FALSE(baseline.empty());
+    for (auto *file : {fresh.get(), &cached}) {
+        INFO((file == &cached ? "cached FileHash" : "fresh FileHash"));
+        REQUIRE(file->getFileHash() != nullptr);
+        const auto &symbols = file->getFileHash()->localSymbolTableHashes.retypecheckableSymbolHashes;
+        CHECK(ranges::none_of(symbols, [&](const auto &entry) { return ranges::binary_search(baseline, entry); }));
+    }
+}
+
 TEST_CASE_FIXTURE(CacheProtocolTest, "Cache preserves a redefinition of BasicObject#initialize") {
     auto path = fmt::format("{}/basic_object.rb", rootPath);
     auto source = R"(# typed: true
