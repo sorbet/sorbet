@@ -292,8 +292,9 @@ struct LocalSymbolTableHashes {
     // Since WithoutUniqueNameHash is sensitive to constant name kinds, `class Foo` and `def Foo`
     // are different names.
     //
-    // It's stored as a vector instead of a map to optimize for set_difference and compact storage
-    // representation.
+    // Store only differences from the resolved built-ins: omit an unchanged name, store the new
+    // fingerprint for an added or changed name, and keep the built-in fingerprint for a removed name.
+    // Comparing two sorted vectors then identifies the same changed names as comparing full tables.
     //
     // The hierarchyHash stores only enough information to know whether to take the fast path or not.
     // These symbol hashes store enough to know whether _anything_ changed, which lets us use a set

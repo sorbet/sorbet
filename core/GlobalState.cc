@@ -2513,7 +2513,8 @@ packages::UnfreezePackages GlobalState::unfreezePackages() {
     return packageDB_.unfreeze();
 }
 
-unique_ptr<LocalSymbolTableHashes> GlobalState::hash(uint32_t foundClassesHash) const {
+unique_ptr<LocalSymbolTableHashes> GlobalState::hash(uint32_t foundClassesHash,
+                                                     absl::Span<const SymbolHash> baseline) const {
     constexpr bool DEBUG_HASHING_TAIL = false;
     uint32_t hierarchyHash = foundClassesHash;
     uint32_t classModuleHash = 0;
@@ -2615,6 +2616,12 @@ unique_ptr<LocalSymbolTableHashes> GlobalState::hash(uint32_t foundClassesHash) 
     }
 
     unique_ptr<LocalSymbolTableHashes> result = make_unique<LocalSymbolTableHashes>();
+    for (const auto &[nameHash, builtinHash] : baseline) {
+        auto [it, inserted] = retypecheckableSymbolHashesMap.try_emplace(nameHash, builtinHash);
+        if (!inserted && LocalSymbolTableHashes::patchHash(it->second) == builtinHash) {
+            retypecheckableSymbolHashesMap.erase(it);
+        }
+    }
     result->retypecheckableSymbolHashes.reserve(retypecheckableSymbolHashesMap.size());
     for (const auto &[nameHash, symbolHash] : retypecheckableSymbolHashesMap) {
         result->retypecheckableSymbolHashes.emplace_back(nameHash, LocalSymbolTableHashes::patchHash(symbolHash));
