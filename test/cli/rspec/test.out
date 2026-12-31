@@ -1091,7 +1091,7 @@ test/cli/rspec/rspec4.rb:18: Method `shared_examples` does not exist on `T.class
           ^
 
 test/cli/rspec/rspec4.rb:19: Revealed type: `T.untyped` https://srb.help/7014
-    19 |      T.reveal_type(my_param) # error: `NilClass`
+    19 |      T.reveal_type(my_param) # error: `T.untyped`
               ^^^^^^^^^^^^^^^^^^^^^^^
   Got `T.untyped` originating from:
     test/cli/rspec/rspec4.rb:18:
@@ -1115,7 +1115,7 @@ test/cli/rspec/rspec4.rb:22: Method `let` does not exist on `T.class_of(MyClass:
           ^
 
 test/cli/rspec/rspec4.rb:23: Revealed type: `T.untyped` https://srb.help/7014
-    23 |        T.reveal_type(my_param) # error: `NilClass`
+    23 |        T.reveal_type(my_param) # error: `T.untyped`
                 ^^^^^^^^^^^^^^^^^^^^^^^
   Got `T.untyped` originating from:
     test/cli/rspec/rspec4.rb:18:
@@ -1936,29 +1936,29 @@ test/cli/rspec/rspec2.rb:166: Method `no_such_method` does not exist on `A::<des
      166 |      is_expected.to eq(0) # error: Method `no_such_method` does not exist on `A::<describe 'its with typed subject'>::ThingWithSize`
                 ^^^^^^^^^^^
 
-test/cli/rspec/rspec4.rb:19: Revealed type: `NilClass` https://srb.help/7014
-    19 |      T.reveal_type(my_param) # error: `NilClass`
+test/cli/rspec/rspec4.rb:19: Revealed type: `T.untyped` https://srb.help/7014
+    19 |      T.reveal_type(my_param) # error: `T.untyped`
               ^^^^^^^^^^^^^^^^^^^^^^^
-  Got `NilClass` originating from:
-    test/cli/rspec/rspec4.rb:18: Possibly uninitialized (`NilClass`) in:
+  Got `T.untyped` originating from:
+    test/cli/rspec/rspec4.rb:18:
     18 |    shared_examples "my shared example" do |my_param|
-            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+            ^
 
-test/cli/rspec/rspec4.rb:23: Revealed type: `NilClass` https://srb.help/7014
-    23 |        T.reveal_type(my_param) # error: `NilClass`
+test/cli/rspec/rspec4.rb:23: Revealed type: `T.untyped` https://srb.help/7014
+    23 |        T.reveal_type(my_param) # error: `T.untyped`
                 ^^^^^^^^^^^^^^^^^^^^^^^
-  Got `NilClass` originating from:
-    test/cli/rspec/rspec4.rb:22: Possibly uninitialized (`NilClass`) in:
+  Got `T.untyped` originating from:
+    test/cli/rspec/rspec4.rb:22:
     22 |      let(:uses_my_param) {
-              ^^^^^^^^^^^^^^^^^^
+              ^
 
 test/cli/rspec/rspec4.rb:27: Revealed type: `T.untyped` https://srb.help/7014
     27 |        T.reveal_type(my_param) # error: `T.untyped`
                 ^^^^^^^^^^^^^^^^^^^^^^^
   Got `T.untyped` originating from:
-    test/cli/rspec/rspec4.rb:18:
-    18 |    shared_examples "my shared example" do |my_param|
-                                                    ^^^^^^^^
+    test/cli/rspec/rspec4.rb:26:
+    26 |      it "works for #{my_param}" do
+              ^
 
 test/cli/rspec/rspec4.rb:29: Method `this_does_not_exist` does not exist on `MyClass::<describe 'single shared example with context'>::<shared_examples 'my shared example'>` https://srb.help/7003
     29 |        this_does_not_exist
@@ -1972,57 +1972,57 @@ test/cli/rspec/rspec4.rb:41: Revealed type: `T.untyped` https://srb.help/7014
     41 |        T.reveal_type(param1) # error: `T.untyped`
                 ^^^^^^^^^^^^^^^^^^^^^
   Got `T.untyped` originating from:
-    test/cli/rspec/rspec4.rb:36:
-    36 |    shared_context "context with 2 params" do |param1, param2|
-                                                       ^^^^^^
+    test/cli/rspec/rspec4.rb:40:
+    40 |      it "uses the params" do
+              ^
 
 test/cli/rspec/rspec4.rb:42: Revealed type: `T.untyped` https://srb.help/7014
     42 |        T.reveal_type(param2) # error: `T.untyped`
                 ^^^^^^^^^^^^^^^^^^^^^
   Got `T.untyped` originating from:
-    test/cli/rspec/rspec4.rb:36:
-    36 |    shared_context "context with 2 params" do |param1, param2|
-                                                               ^^^^^^
+    test/cli/rspec/rspec4.rb:40:
+    40 |      it "uses the params" do
+              ^
 
 test/cli/rspec/rspec4.rb:65: Revealed type: `T.untyped` https://srb.help/7014
     65 |        T.reveal_type(param1) # error: `T.untyped`
                 ^^^^^^^^^^^^^^^^^^^^^
   Got `T.untyped` originating from:
-    test/cli/rspec/rspec4.rb:57:
-    57 |    shared_context "context with 5 params" do |param1, param2, param3, param4, param5|
-                                                       ^^^^^^
+    test/cli/rspec/rspec4.rb:64:
+    64 |      it "uses the params" do
+              ^
 
 test/cli/rspec/rspec4.rb:66: Revealed type: `T.untyped` https://srb.help/7014
     66 |        T.reveal_type(param2) # error: `T.untyped`
                 ^^^^^^^^^^^^^^^^^^^^^
   Got `T.untyped` originating from:
-    test/cli/rspec/rspec4.rb:57:
-    57 |    shared_context "context with 5 params" do |param1, param2, param3, param4, param5|
-                                                               ^^^^^^
+    test/cli/rspec/rspec4.rb:64:
+    64 |      it "uses the params" do
+              ^
 
 test/cli/rspec/rspec4.rb:67: Revealed type: `T.untyped` https://srb.help/7014
     67 |        T.reveal_type(param3) # error: `T.untyped`
                 ^^^^^^^^^^^^^^^^^^^^^
   Got `T.untyped` originating from:
-    test/cli/rspec/rspec4.rb:57:
-    57 |    shared_context "context with 5 params" do |param1, param2, param3, param4, param5|
-                                                                       ^^^^^^
+    test/cli/rspec/rspec4.rb:64:
+    64 |      it "uses the params" do
+              ^
 
 test/cli/rspec/rspec4.rb:68: Revealed type: `T.untyped` https://srb.help/7014
     68 |        T.reveal_type(param4) # error: `T.untyped`
                 ^^^^^^^^^^^^^^^^^^^^^
   Got `T.untyped` originating from:
-    test/cli/rspec/rspec4.rb:57:
-    57 |    shared_context "context with 5 params" do |param1, param2, param3, param4, param5|
-                                                                               ^^^^^^
+    test/cli/rspec/rspec4.rb:64:
+    64 |      it "uses the params" do
+              ^
 
 test/cli/rspec/rspec4.rb:69: Revealed type: `T.untyped` https://srb.help/7014
     69 |        T.reveal_type(param5) # error: `T.untyped`
                 ^^^^^^^^^^^^^^^^^^^^^
   Got `T.untyped` originating from:
-    test/cli/rspec/rspec4.rb:57:
-    57 |    shared_context "context with 5 params" do |param1, param2, param3, param4, param5|
-                                                                                       ^^^^^^
+    test/cli/rspec/rspec4.rb:64:
+    64 |      it "uses the params" do
+              ^
 
 test/cli/rspec/rspec3.rb:24: Method `this_does_not_exist` does not exist on `MyClass::<describe 'single shared example with context'>::<shared_examples 'my shared example'>::<context 'context'>` https://srb.help/7003
     24 |          this_does_not_exist

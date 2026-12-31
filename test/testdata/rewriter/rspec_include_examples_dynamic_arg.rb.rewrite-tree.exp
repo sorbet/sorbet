@@ -23,6 +23,14 @@ class <emptyTree><<C <root>>> < (::<todo sym>)
   end
 
   module ::<root>::<C <shared_examples 'runner'>><<C <todo sym>>> < ()
+    suite_name = ::T.unsafe(nil)
+
+    begin
+      "nested"
+      class <emptyTree>::<C <context 'nested'>><<C <todo sym>>> < (<emptyTree>::<C RSpec>::<C Core>::<C ExampleGroup>, ::<root>::<C <shared_examples 'runner'>>)
+        suite_name = ::T.unsafe(nil)
+      end
+    end
   end
 
   begin

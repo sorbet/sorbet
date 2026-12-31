@@ -405,6 +405,66 @@ ast::ExpressionPtr rewriteIncludeExamples(core::MutableContext ctx, ast::Send *s
     return ast::MK::Send1(send->loc, move(send->recv), core::Names::include(), send->funLoc, move(name));
 }
 
+// Makes the block params of a `shared_examples` visible in the methods and classes synthesized from
+// its body, none of which can see the block's locals. When given code that looks like
+//
+//     shared_examples "table" do |rows|
+//       let(:first) { rows.first }
+//     end
+//
+// this declares `rows = T.unsafe(nil)` at the top of both the module and the `first` method.
+class SharedExamplesParamDeclarer {
+    const ast::MethodDef::PARAMS_store &params;
+
+public:
+    SharedExamplesParamDeclarer(const ast::MethodDef::PARAMS_store &params) : params(params) {}
+
+    // Skips the names in `shadowing`, so that a method's own params keep their types.
+    ast::InsSeq::STATS_store declarations(core::LocOffsets loc,
+                                          const ast::MethodDef::PARAMS_store &shadowing = {}) const {
+        ast::InsSeq::STATS_store stats;
+        for (auto &param : params) {
+            auto name = ast::MK::arg2Name(param);
+            if (absl::c_any_of(shadowing, [name](auto &other) { return ast::MK::arg2Name(other) == name; })) {
+                continue;
+            }
+            stats.emplace_back(ast::MK::Assign(loc, ast::MK::Local(loc, name), ast::MK::UntypedNil(loc)));
+        }
+        return stats;
+    }
+
+    void postTransformMethodDef(core::MutableContext ctx, ast::ExpressionPtr &tree) {
+        auto &method = ast::cast_tree_nonnull<ast::MethodDef>(tree);
+        auto stats = declarations(method.loc.copyWithZeroLength(), method.params);
+        if (!stats.empty()) {
+            method.rhs = ast::MK::InsSeq(method.loc, move(stats), move(method.rhs));
+        }
+    }
+
+    void postTransformClassDef(core::MutableContext ctx, ast::ExpressionPtr &tree) {
+        auto &klass = ast::cast_tree_nonnull<ast::ClassDef>(tree);
+        prepend(klass.loc.copyWithZeroLength(), klass.rhs);
+    }
+
+    void prepend(core::LocOffsets loc, ast::ClassDef::RHS_store &rhs) const {
+        auto stats = declarations(loc);
+        rhs.insert(rhs.begin(), make_move_iterator(stats.begin()), make_move_iterator(stats.end()));
+    }
+};
+
+void declareSharedExamplesParams(core::MutableContext ctx, core::LocOffsets loc,
+                                 const ast::MethodDef::PARAMS_store &params, ast::ClassDef::RHS_store &rhs) {
+    if (params.empty()) {
+        return;
+    }
+
+    SharedExamplesParamDeclarer declarer(params);
+    for (auto &stat : rhs) {
+        ast::TreeWalk::apply(ctx, declarer, stat);
+    }
+    declarer.prepend(loc, rhs);
+}
+
 ast::ExpressionPtr prepareParameterizedBody(core::MutableContext ctx, core::NameRef eachName, ast::ExpressionPtr body,
                                             const ast::MethodDef::PARAMS_store &args,
                                             absl::Span<const ast::ExpressionPtr> destructuringStmts,
@@ -415,14 +475,6 @@ ast::ExpressionPtr runSingle(core::MutableContext ctx, bool isClass, const ast::
 
 ast::ExpressionPtr invalidUnderParameterizedBody(core::MutableContext ctx, core::NameRef eachName,
                                                  ast::ExpressionPtr stmt) {
-    if (isSharedExamplesName(eachName)) {
-        // To avoid causing undue errors in codebases that already use `shared_examples`, we don't
-        // report an error. Only report for test_each-style usages, because codebases will have
-        // explicitly opted into using that to get their types to check (no pre-existing usages that
-        // cause tricky migrations).
-        return stmt;
-    }
-
     // if any of the above tests were not satisfied, then mark this statement as being invalid here
     if (auto e = ctx.beginIndexerError(stmt.loc(), core::errors::Rewriter::BadTestEach)) {
         e.setHeader("Only valid `{}`, `{}`, `{}`, and `{}` blocks can appear within `{}`", "it", "before", "after",
@@ -462,8 +514,10 @@ ast::ExpressionPtr runUnderParameterized(core::MutableContext ctx, core::NameRef
         }
     }
 
-    // test_each is a Sorbet-specific DSL, not RSpec, so use minitest-style strict arity
-    auto maybeName = nameForTestHelperMethod(ctx, *send, /* rspecMode */ false);
+    // `test_each` is Sorbet-specific, but inside an RSpec describe its `it`s are RSpec's, so they
+    // accept metadata tags like any other `it`.
+    bool rspecMode = insideDescribe && ctx.state.cacheSensitiveOptions.rspecRewriterEnabled;
+    auto maybeName = nameForTestHelperMethod(ctx, *send, rspecMode);
     if (maybeName.exists() && send->hasBlock()) {
         auto name = maybeName;
 
@@ -718,7 +772,9 @@ ast::ExpressionPtr runSingle(core::MutableContext ctx, bool isClass, const ast::
             // and then reconstruct the send but with a modified body
             auto body = prepareParameterizedBody(ctx, send->fun, std::move(block->body), block->params, {}, iteratee,
                                                  insideDescribe);
-            return ast::MK::Send(send->loc, ast::MK::Self(send->recv.loc()), send->fun, send->funLoc, 1,
+            // `test_each` is a class method, which a shared examples module does not have.
+            return ast::MK::Send(send->loc, makeTestClassAncestor(send->recv.loc(), maybeSharedExamplesName), send->fun,
+                                 send->funLoc, 1,
                                  ast::MK::SendArgs(move(send->getPosArg(0)), ast::MK::Block(block->loc, std::move(body),
                                                                                             std::move(block->params))),
                                  send->flags);
@@ -991,35 +1047,16 @@ ast::ExpressionPtr runSingle(core::MutableContext ctx, bool isClass, const ast::
 
             auto declLoc = declLocForSendWithBlock(*send);
 
-            ast::ExpressionPtr body;
-            if (block->params.empty()) {
-                // We're not in a class (we're making a module).
-                //
-                // We're also not in a describe, but we're going to lie and say we are, because
-                // we currently only use that to gate other Minitest/RSpec features behind a
-                // check where we're _really_ sure that we're probably in a test context (vs
-                // some unrelated, similarly-named DSL)
-                body = prepareBody(ctx, /* isClass */ false, name.deepCopy(), move(block->body),
-                                   /* insideDescribe */ true);
-            } else {
-                // We want to "fake" a test_each to approximate support for `shared_examples` that
-                // accept parameters. Inside the body, it's basically the same as a test_each over a
-                // single element.
-                //
-                // We hardcode `insideDescribe=true` here so that bare `shared_examples` nested
-                // inside an outer parameterized `shared_context` reach the bare-arm of `runSingle`
-                // (which gates on `insideDescribe || recvIsRSpec`) instead of being dropped. If
-                // this argument ever becomes propagated, the bare-nested-in-parameterized fixture
-                // (`rspec_shared_examples_bare_in_parameterized_context*.rb`) should catch the
-                // regression.
-                auto iterateeLoc = block->params.front().loc().join(block->params.back().loc());
-                ast::Array::ENTRY_store entries;
-                entries.emplace_back(ast::MK::UntypedNil(iterateeLoc));
-                auto iteratee = ast::MK::Array(iterateeLoc, move(entries));
-                body = prepareParameterizedBody(ctx, send->fun, move(block->body), block->params, {}, iteratee,
-                                                /* insideDescribe */ true);
-            }
+            // We're not in a class (we're making a module).
+            //
+            // We're also not in a describe, but we're going to lie and say we are, because
+            // we currently only use that to gate other Minitest/RSpec features behind a
+            // check where we're _really_ sure that we're probably in a test context (vs
+            // some unrelated, similarly-named DSL)
+            auto body = prepareBody(ctx, /* isClass */ false, name.deepCopy(), move(block->body),
+                                    /* insideDescribe */ true);
             auto rhs = flattenDescribeBody(move(body));
+            declareSharedExamplesParams(ctx, declLoc.copyWithZeroLength(), block->params, rhs);
 
             if (ctx.state.cacheSensitiveOptions.requiresAncestorEnabled) {
                 // Don't generate this if the option isn't enabled.
