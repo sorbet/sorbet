@@ -7,24 +7,41 @@ class <emptyTree><<C <root>>> < (::<todo sym>)
   end
 
   module ::<root>::<C <shared_examples 'outer parameterized context'>><<C <todo sym>>> < ()
+    setup_version = ::T.unsafe(nil)
+
     module ::<root>::<C <shared_examples 'nested context inside parameterized'>><<C <todo sym>>> < ()
       def value<<todo method>>(&<blk>)
-        42
+        begin
+          setup_version = ::T.unsafe(nil)
+          42
+        end
       end
+
+      setup_version = ::T.unsafe(nil)
 
       <runtime method definition of value>
     end
 
     module ::<root>::<C <shared_examples 'nested examples inside parameterized'>><<C <todo sym>>> < ()
       def <it 'works'><<todo method>>(&<blk>)
-        <emptyTree>
+        begin
+          setup_version = ::T.unsafe(nil)
+          <emptyTree>
+        end
       end
+
+      setup_version = ::T.unsafe(nil)
     end
 
     module ::<root>::<C <shared_examples 'nested examples_for inside parameterized'>><<C <todo sym>>> < ()
       def <it 'also works'><<todo method>>(&<blk>)
-        <emptyTree>
+        begin
+          setup_version = ::T.unsafe(nil)
+          <emptyTree>
+        end
       end
+
+      setup_version = ::T.unsafe(nil)
     end
   end
 
