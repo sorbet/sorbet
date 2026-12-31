@@ -4257,6 +4257,17 @@ public:
     }
 } Array_compact;
 
+class Hash_compact : public IntrinsicMethod {
+public:
+    void apply(const GlobalState &gs, const DispatchArgs &args, DispatchResult &res) const override {
+        auto ap = cast_type<AppliedType>(args.thisType);
+        ENFORCE(ap->klass == Symbols::Hash() || ap->klass.data(gs)->derivesFrom(gs, Symbols::Hash()));
+        ENFORCE(ap->targs.size() >= 3);
+
+        res.returnType = Types::hashOf(gs, ap->targs[0], Types::dropNil(gs, ap->targs[1]));
+    }
+} Hash_compact;
+
 class Array_zip : public IntrinsicMethod {
 public:
     void apply(const GlobalState &gs, const DispatchArgs &args, DispatchResult &res) const override {
@@ -4738,6 +4749,7 @@ const vector<Intrinsic> intrinsics{
     {Symbols::Shape(), Intrinsic::Kind::Instance, Names::toH(), &Shape_to_h},
 
     {Symbols::Hash(), Intrinsic::Kind::Instance, Names::dig(), &Hash_dig},
+    {Symbols::Hash(), Intrinsic::Kind::Instance, Names::compact(), &Hash_compact},
 
     {Symbols::Array(), Intrinsic::Kind::Instance, Names::dig(), &Array_dig},
     {Symbols::Array(), Intrinsic::Kind::Instance, Names::flatten(), &Array_flatten},
