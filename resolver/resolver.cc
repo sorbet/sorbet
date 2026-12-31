@@ -4279,7 +4279,7 @@ private:
         optional<OverloadedMethodArgInformation> args;
 
         void merge(OverloadedMethodSigInformation &other) {
-            this->hasKwArgs &= other.hasKwArgs;
+            this->hasKwArgs |= other.hasKwArgs;
             this->allArgsMatched &= other.allArgsMatched;
             this->hasMissingArgument |= other.hasMissingArgument;
         }

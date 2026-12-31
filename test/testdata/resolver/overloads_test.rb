@@ -69,6 +69,16 @@ class Wrap1
 #             ^ error: Overloaded functions cannot have keyword arguments
   def needs_one_block_per_pair(x:); end # error: against an overloaded signature
 
+  sig {params(x: Integer).void}
+  sig {params(x: Integer, y: String).void}
+  #                       ^ error: Overloaded functions cannot have keyword arguments
+  def keyword_only_in_second_sig(x, y: ''); end # error: against an overloaded signature
+
+  sig {params(x: Integer, y: String).void}
+  #                       ^ error: Overloaded functions cannot have keyword arguments
+  sig {params(x: Integer).void}
+  def keyword_only_in_first_sig(x, y: ''); end # error: against an overloaded signature
+
   # We currently require type equivalence for parameters in sigs for overloaded methods
   # with keyword arguments.  This is probably a little too strong, but fixing it would
   # require some careful thought.

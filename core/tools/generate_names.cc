@@ -468,6 +468,9 @@ NameDef names[] = {
     {"compact"},
     {"zip"},
 
+    // Float#round
+    {"round"},
+
     // Pattern matching
     {"patternMatch", "<pattern-match>"},
 

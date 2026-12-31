@@ -4323,6 +4323,16 @@ public:
     }
 } Array_transpose;
 
+class Float_round : public IntrinsicMethod {
+public:
+    void apply(const GlobalState &gs, const DispatchArgs &args, DispatchResult &res) const override {
+        // Without ndigits, Float#round returns an Integer regardless of the half: keyword.
+        if (args.numPosArgs == 0) {
+            res.returnType = Types::Integer();
+        }
+    }
+} Float_round;
+
 class Symbol_eqeq : public IntrinsicMethod {
 public:
     void apply(const GlobalState &gs, const DispatchArgs &args, DispatchResult &res) const override {
@@ -4746,6 +4756,7 @@ const vector<Intrinsic> intrinsics{
     {Symbols::Array(), Intrinsic::Kind::Instance, Names::zip(), &Array_zip},
     {Symbols::Array(), Intrinsic::Kind::Instance, Names::transpose(), &Array_transpose},
 
+    {Symbols::Float(), Intrinsic::Kind::Instance, Names::round(), &Float_round},
     {Symbols::Symbol(), Intrinsic::Kind::Instance, Names::eqeq(), &Symbol_eqeq},
     {Symbols::String(), Intrinsic::Kind::Instance, Names::eqeq(), &String_eqeq},
 
