@@ -120,7 +120,7 @@ class Tempfile
   sig do
     params(
       basename: T.any(String, [String, String]),
-      tmpdir: T.nilable(String),
+      tmpdir: T.nilable(T.any(String, Pathname)),
       mode: Integer,
       options: T.untyped,
     )
@@ -130,7 +130,7 @@ class Tempfile
     type_parameters(:T)
     .params(
       basename: T.any(String, [String, String]),
-      tmpdir: T.nilable(String),
+      tmpdir: T.nilable(T.any(String, Pathname)),
       mode: Integer,
       options: T.untyped,
       blk: T.proc.params(arg0: File).returns(T.type_parameter(:T)),
@@ -171,7 +171,7 @@ class Tempfile
   sig do
     params(
       basename: T.any(String, [String, String]),
-      tmpdir: T.nilable(String),
+      tmpdir: T.nilable(T.any(String, Pathname)),
       mode: Integer,
       options: T.untyped,
     )
@@ -181,7 +181,7 @@ class Tempfile
     type_parameters(:T)
     .params(
       basename: T.any(String, [String, String]),
-      tmpdir: T.nilable(String),
+      tmpdir: T.nilable(T.any(String, Pathname)),
       mode: Integer,
       options: T.untyped,
       blk: T.nilable(T.proc.params(arg0: Tempfile).returns(T.type_parameter(:T))),
@@ -193,7 +193,7 @@ class Tempfile
   sig do
     params(
       basename: T.any(String, [String, String]),
-      tmpdir: T.nilable(String),
+      tmpdir: T.nilable(T.any(String, Pathname)),
       mode: Integer,
       options: T.untyped,
     )
