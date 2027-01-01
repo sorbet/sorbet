@@ -71,14 +71,14 @@ class Dir
   sig do
     params(
       prefix_suffix: T.nilable(T.any(String, T::Array[String])),
-      tmpdir: T.nilable(String),
+      tmpdir: T.nilable(T.any(String, Pathname)),
     )
     .returns(String)
   end
   sig do
     type_parameters(:U).params(
       prefix_suffix: T.nilable(T.any(String, T::Array[String])),
-      tmpdir: T.nilable(String),
+      tmpdir: T.nilable(T.any(String, Pathname)),
       blk: T.proc.params(dir: String).returns(T.type_parameter(:U)),
     )
     .returns(T.type_parameter(:U))

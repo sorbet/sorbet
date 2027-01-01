@@ -23,3 +23,11 @@ def test_dir_glob
   end
   Dir.glob('*.rb')
 end
+
+sig {returns(String)}
+def test_dir_mktmpdir
+  Dir.mktmpdir('foo', Pathname.new('/tmp')) do |dir|
+    T.assert_type!(dir, String)
+  end
+  Dir.mktmpdir('foo', Pathname.new('/tmp'))
+end
