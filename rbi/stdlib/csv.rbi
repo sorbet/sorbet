@@ -548,12 +548,18 @@ class CSV < Object
   # data transcoded as it is read. For example, `encoding: "UTF-32BE:UTF-8"`
   # would read UTF-32BE data from the file but transcode it to UTF-8 before
   # [`CSV`](https://docs.ruby-lang.org/en/2.7.0/CSV.html) parses it.
+  sig { params(path: String).returns(T::Array[T::Array[T.nilable(String)]]) }
   sig do
     params(
         path: String,
         options: T::Hash[Symbol, T.untyped],
     )
-    .returns(T::Array[T::Array[T.nilable(String)]])
+    .returns(
+      T.any(
+        CSV::Table,
+        T::Array[T::Array[T.untyped]],
+      )
+    )
   end
   def self.read(path, options=T.unsafe(nil)); end
 
@@ -1082,6 +1088,7 @@ class CSV::Row < Object
   def header_row?; end
 
   # Returns the headers of this row.
+  sig { returns(T::Array[T.untyped]) }
   def headers; end
 
   # Alias for:
@@ -1136,11 +1143,29 @@ class CSV::Row < Object
   #
   # Also aliased as:
   # [`to_hash`](https://docs.ruby-lang.org/en/2.7.0/CSV/Row.html#method-i-to_hash)
-  def to_h; end
+  sig do
+    type_parameters(:K, :V)
+      .params(
+        blk: T.proc.params(header: T.untyped, field: T.untyped)
+              .returns([T.type_parameter(:K), T.type_parameter(:V)])
+      )
+      .returns(T::Hash[T.type_parameter(:K), T.type_parameter(:V)])
+  end
+  sig { returns(T::Hash[T.untyped, T.untyped]) }
+  def to_h(&blk); end
 
   # Alias for:
   # [`to_h`](https://docs.ruby-lang.org/en/2.7.0/CSV/Row.html#method-i-to_h)
-  def to_hash; end
+  sig do
+    type_parameters(:K, :V)
+      .params(
+        blk: T.proc.params(header: T.untyped, field: T.untyped)
+              .returns([T.type_parameter(:K), T.type_parameter(:V)])
+      )
+      .returns(T::Hash[T.type_parameter(:K), T.type_parameter(:V)])
+  end
+  sig { returns(T::Hash[T.untyped, T.untyped]) }
+  def to_hash(&blk); end
 
   # Alias for:
   # [`to_csv`](https://docs.ruby-lang.org/en/2.7.0/CSV/Row.html#method-i-to_csv)
