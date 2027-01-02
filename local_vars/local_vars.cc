@@ -6,6 +6,7 @@
 #include "common/typecase.h"
 #include "core/core.h"
 #include "core/errors/namer.h"
+#include <new>
 
 using namespace std;
 
@@ -71,6 +72,21 @@ class LocalNameInserter {
         return ctx.state.freshNameUnique(core::UniqueNameKind::MangledKeywordArg, name, pos);
     }
 
+    static void resolveLocal(ast::ExpressionPtr &tree, core::LocalVariable local) {
+        using ast::Local;
+        using ast::UnresolvedIdent;
+        // We're going to reuse the memory formely allocated for the `UnresolvedIdent` for the
+        // new `Local`; we need to ensure that such an allocation can be reused.
+        static_assert(sizeof(Local) == sizeof(UnresolvedIdent));
+        static_assert(alignof(Local) == alignof(UnresolvedIdent));
+
+        auto *ident = tree.toUnique<UnresolvedIdent>().release();
+        ENFORCE(ident->kind == UnresolvedIdent::Kind::Local);
+        auto loc = ident->loc;
+        destroy_at(ident);
+        tree = ast::ExpressionPtr::fromUnique(unique_ptr<Local>(::new (ident) Local(loc, local)));
+    }
+
     // Map through the reference structure, naming the locals, and preserving
     // the outer structure for the namer proper.
     NamedParam nameArg(core::MutableContext ctx, const vector<NamedParam> &seen, ast::ExpressionPtr arg, uint32_t pos) {
@@ -85,7 +101,7 @@ class LocalNameInserter {
                     named.name = name;
                     named.local = enterLocal(name);
                     named.loc = nm.loc;
-                    *cursor = ast::make_expression<ast::Local>(nm.loc, named.local);
+                    resolveLocal(*cursor, named.local);
                     cursor = nullptr;
                 },
                 [&](ast::RestParam &rest) {
@@ -550,7 +566,7 @@ public:
                 cur = enterLocal(nm.name);
             }
             ENFORCE(cur.exists());
-            tree = ast::make_expression<ast::Local>(nm.loc, cur);
+            resolveLocal(tree, cur);
         }
     }
 
