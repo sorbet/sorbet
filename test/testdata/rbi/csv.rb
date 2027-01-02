@@ -14,6 +14,13 @@ end
 T.reveal_type(CSV.read('source.csv')) # error: Revealed type: `T::Array[T::Array[T.nilable(String)]]`
 T.reveal_type(CSV.read('source.csv', headers: true)) # error: Revealed type: `T.any(CSV::Table, T::Array[T::Array[T.untyped]])`
 
+row = CSV::Row.new(['1', '2'], [1, 2])
+T.reveal_type(row.headers) # error: Revealed type: `T::Array[T.untyped]`
+T.reveal_type(row.to_h) # error: Revealed type: `T::Hash[T.untyped, T.untyped]`
+T.reveal_type(row.to_h { |header, field| [:header, 'field'] }) # error: Revealed type: `T::Hash[Symbol, String]`
+T.reveal_type(row.to_hash) # error: Revealed type: `T::Hash[T.untyped, T.untyped]`
+T.reveal_type(row.to_hash { |header, field| [:header, 'field'] }) # error: Revealed type: `T::Hash[Symbol, String]`
+
 csv = CSV::Table.new([CSV::Row.new(['1', '2'], [1, 2]), CSV::Row.new(['1', '2'], [2, 3])])
 T.assert_type!(csv, CSV::Table)
 
